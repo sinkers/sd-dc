@@ -21,7 +21,12 @@ is a real conflict in the plan as drawn and is reported as an error.
       gates: [rules]                  # permanent openings in it
       barrier_solids: [rules]         # the fence as a solid; judged by its lines
       no_go:                          # overhead lines, pole exclusion zones
-        - {name: ..., rules: [rules], clearance_m: null}
+        - {name: ..., rules: [rules], clearance_m: null,
+           isolated: {from: TASK, to: TASK, permit: TASK}}
+          # isolated: the line is dead from the start of `from` to the end of
+          # `to`; `permit` (the isolation agreed with the operator) must finish
+          # before `from` starts. Lifts inside the window are not judged
+          # against the zone, but each is listed as relying on the isolation.
           # no part of the crane's footprint inside a closed zone; nearer to
           # the linework than clearance_m is an error, and with no clearance
           # given the nearest approach is reported for someone to confirm
@@ -207,13 +212,15 @@ class Site:
 
 def check(plan, tasks, by_id, part_state, overlays, overlay_state, solids, cal,
           matches, compile_rules):
-    """Returns (checks, setups): findings, and {task id: set-up} for the viewer."""
+    """Returns (checks, setups, notes): findings, {task id: set-up} and the
+    fence openings and line isolations, for the viewer."""
     logistics = plan.get("logistics") or {}
     cfg = logistics.get("crane") or {}
     craned = sorted((t for t in tasks if t.crane), key=lambda t: t.es)
     checks, setups = [], {}
+    notes = {"openings": [], "isolations": [], "fence_solids": []}
     if not craned:
-        return checks, setups
+        return checks, setups, notes
 
     def err(kind, text):
         checks.append({"level": "error", "check": kind, "text": text})
@@ -233,7 +240,12 @@ def check(plan, tasks, by_id, part_state, overlays, overlay_state, solids, cal,
         if not o.get("open"):
             err("crane-plan", f"fence opening {o.get('name', '')} has no task that "
                               f"takes the fence down (open:)")
+    notes["openings"] = [{"name": o.get("name", ""), "box": o["box"],
+                          "open": o.get("open"), "close": o.get("close")}
+                         for o in openings if o.get("box")]
     fence_rules = compile_rules(logistics.get("barrier_solids"))
+    notes["fence_solids"] = [p["name"] for p in solids
+                             if fence_rules and matches(p, fence_rules)]
     site = Site(solids, part_state, overlays, overlay_state, by_id,
                 compile_rules(logistics.get("barriers")),
                 compile_rules(logistics.get("gates")), matches, openings,
@@ -281,6 +293,13 @@ def check(plan, tasks, by_id, part_state, overlays, overlay_state, solids, cal,
         under = sorted({h for pad in pads for h in site.hits(pad, t.es, CLEAR_LOW, 1e9, skip)})
         if under:
             err("crane-setup", f"{tag}: outrigger pads land on {', '.join(under)}")
+        # The outrigger beams run about 1.2 m up between the body and the
+        # pads: nothing taller may stand inside the spread.
+        tall = [h for h in site.hits(s["outriggers"], t.es, 1200.0, 1200.0, skip)
+                if h not in hit]
+        if tall:
+            err("crane-setup", f"{tag}: {', '.join(tall)} stands inside the outrigger "
+                               f"spread, in the way of the beams")
         fence = site.crossings(s["outriggers"], t.es)
         if fence:
             err("crane-setup", f"{tag}: the {SX / 1000:g} x {SY / 1000:g} m outrigger spread "
@@ -303,9 +322,36 @@ def check(plan, tasks, by_id, part_state, overlays, overlay_state, solids, cal,
         rules = compile_rules(zone.get("rules"))
         lines = [o for o in overlays if rules and matches(o, rules)]
         clearance = zone.get("clearance_m")
+        name = zone.get("name", "no-go zone")
+        window = None
+        iso = zone.get("isolated")
+        if iso:
+            a, b, permit = (by_id.get(iso.get(k)) for k in ("from", "to", "permit"))
+            missing = [iso.get(k) for k, v in (("from", a), ("to", b)) if v is None]
+            if missing:
+                err("crane-nogo", f"{name}: isolation task {', '.join(map(str, missing))} "
+                                  f"is not in the plan (or not in this mode)")
+            else:
+                window = (a.es, b.ef)
+                notes["isolations"].append({
+                    "name": name, "from": iso.get("from"), "to": iso.get("to"),
+                    "overlays": [o["name"] for o in lines]})
+                if permit is None:
+                    err("crane-nogo", f"{name}: the isolation has no permit task "
+                                      f"(isolated: {{permit: ...}}) agreed before it")
+                elif permit.ef > a.es:
+                    err("crane-nogo", f"{name}: the isolation permit {permit.id} "
+                                      f"finishes {cal.date(max(permit.ef - 1, 0))}, after "
+                                      f"the isolation starts with {a.id} ({cal.date(a.es)})")
         for t in lifts:
             s = setups.get(t.id)
             if not s:
+                continue
+            if window and window[0] <= t.es and t.ef <= window[1]:
+                checks.append({"level": "warn", "check": "crane-nogo",
+                               "text": f"{t.id} {t.crane.get('setup', '')}: lifts under the "
+                                       f"isolation of {name}; it may not go ahead "
+                                       f"without it"})
                 continue
             x, y = s["at"]
             foot = [min(x - L / 2, x - SX / 2 - PAD / 2), y - SY / 2 - PAD / 2,
@@ -325,7 +371,6 @@ def check(plan, tasks, by_id, part_state, overlays, overlay_state, solids, cal,
                         dd = _seg_rect_distance(a, b, foot)
                         if near is None or dd < near[0]:
                             near = (dd, o["label"])
-            name = zone.get("name", "no-go zone")
             if entered:
                 err("crane-nogo", f"{tag}: the crane's footprint enters {name} "
                                   f"({', '.join(sorted(set(entered)))})")
@@ -399,4 +444,4 @@ def check(plan, tasks, by_id, part_state, overlays, overlay_state, solids, cal,
                               f"before its first lift ({nxt.id}, {cal.date(nxt.es)}); "
                               f"mobilise it later or make the lifts before it a "
                               f"separate visit")
-    return checks, setups
+    return checks, setups, notes

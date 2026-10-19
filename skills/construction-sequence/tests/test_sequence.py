@@ -272,6 +272,27 @@ def test_no_go_zones_and_overhead_line_clearance():
     assert "enters poles" in found["crane-nogo"]
 
 
+def test_an_isolated_line_lets_lifts_inside_the_window_go_ahead():
+    ring = {"name": "NG", "label": "Pole no-go", "path": ["Site"], "bbox": [4000, -6000, 0, 6000, -4000, 0],
+            "lines": [[[4000, -6000, 0], [6000, -6000, 0], [6000, -4000, 0], [4000, -4000, 0], [4000, -6000, 0]]]}
+    p = crane_plan([3000, -2000])
+    p["logistics"]["no_go"] = [{"name": "poles", "rules": [{"label": "no-go"}],
+                                "isolated": {"from": "P1", "to": "P1", "permit": "E1"}}]
+    r, found = crane_checks(p, overlays=OVERLAYS + [ring])
+    assert "lifts under the isolation of poles" in found["crane-nogo"]
+    assert not [c for c in r["checks"] if c["level"] == "error"]
+    p["logistics"]["no_go"][0]["isolated"]["permit"] = "M"          # agreed too late
+    r, _ = crane_checks(p, overlays=OVERLAYS + [ring])
+    assert any("after the isolation starts" in c["text"] for c in r["checks"])
+
+
+def test_something_tall_inside_the_outrigger_spread_is_an_error():
+    parts = PARTS + [{"name": "Post", "label": "Light post", "path": ["Site"],
+                      "bbox": [5000, -4300, 0, 5200, -4100, 6000]}]
+    _, found = crane_checks(crane_plan([3000, -2000]), parts)
+    assert "Light post stands inside the outrigger spread" in found["crane-setup"]
+
+
 def test_a_blocked_truck_spot_is_an_error():
     parts = PARTS + [{"name": "Kiosk", "label": "Kiosk", "path": ["Site"],
                       "bbox": [13000, -4000, 0, 16000, -2000, 2500]}]

@@ -459,7 +459,7 @@ def compile_plan(plan, parts, overlays, mode=None):
 
     # Crane logistics: set-ups, pads, the drive in and out, truck parking,
     # idle time. All against what stands on the day (tools/crane.py).
-    crane_checks, setups = crane.check(plan, tasks, by_id, part_state, overlays,
+    crane_checks, setups, crane_notes = crane.check(plan, tasks, by_id, part_state, overlays,
                                        overlay_state, solids, cal, matches,
                                        compile_rules)
     checks.extend(crane_checks)
@@ -507,6 +507,9 @@ def compile_plan(plan, parts, overlays, mode=None):
         "model": plan.get("model", {}),
         # Passed through for the viewer: crane access route, lane, sizes.
         "logistics": plan.get("logistics", {}),
+        "openings": crane_notes["openings"],
+        "isolations": crane_notes["isolations"],
+        "fence_solids": crane_notes["fence_solids"],
     }
 
 

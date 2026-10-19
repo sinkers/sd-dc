@@ -125,7 +125,7 @@ not passed. Clear every error and review every warning with the user:
 | `access` | Something stands in an item's service clearance once built (bounding boxes, so a screen, not a clash detection) |
 | `crane-plan` (error) | A crane lift with no set-up (no outrigger linework, no `crane: {at}`), or one that lifts nothing |
 | `crane-carrier` (error) | The crane's body at a set-up stands over something already built or existing |
-| `crane-setup` (error) | An outrigger pad lands on something, or the outrigger spread crosses a fence line |
+| `crane-setup` (error) | An outrigger pad lands on something, something taller than the beams stands inside the spread, or the spread crosses a fence line |
 | `crane-route` (error) | Driving in, between set-ups or out, the crane passes through something standing, or crosses a fence line outside a gate |
 | `truck-park` (error) | The delivery truck's spot on the lane is blocked or crosses a fence |
 | `crane-idle` (error) | A crane mobilised long before its first lift, or standing between lifts: split it into visits |

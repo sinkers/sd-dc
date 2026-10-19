@@ -158,6 +158,7 @@ function usePlan(mode) {
   buildOverlays();
   buildCranes();
   buildZones();
+  buildNotes();
   $('bar').innerHTML = '';
   $('checks').innerHTML = '';
   buildPanels();
@@ -547,6 +548,59 @@ function updateCrane(d) {
   setTag(text, pos);
 }
 
+// Fence sections taken down for the crane, and overhead lines isolated for
+// the lifts: shown while they apply.
+const notes = { openings: [], isolated: [] };
+function buildNotes() {
+  for (const o of notes.openings) scene.remove(o.group);
+  notes.openings = [];
+  notes.isolated = [];
+  for (const o of plan.openings || []) {
+    const [x0, y0, x1, y1] = o.box;
+    const pts = [[x0, y0], [x1, y0], [x1, y1], [x0, y1], [x0, y0]]
+      .map(([x, y]) => fcToWorld(x, y, 80));
+    const line = new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts),
+      new THREE.LineDashedMaterial({ color: 0xff9f43, dashSize: 1.2, gapSize: 0.8 }));
+    line.computeLineDistances();
+    const g = new THREE.Group();
+    g.add(line);
+    // Label on the outer (lower y) edge, at ground level, clear of the crane.
+    g.add(label('fence down', fcToWorld((x0 + x1) / 2, y0, 300)));
+    g.visible = false;
+    scene.add(g);
+    const a = tasks.get(o.open), b = tasks.get(o.close);
+    notes.openings.push({ group: g, from: a ? a.s : Infinity, to: b ? b.f : Infinity });
+  }
+  for (const iso of plan.isolations || []) {
+    const a = tasks.get(iso.from), b = tasks.get(iso.to);
+    if (a && b) notes.isolated.push({ from: a.s, to: b.f, overlays: iso.overlays });
+  }
+}
+
+function updateNotes(d) {
+  let down = false;
+  for (const o of notes.openings) {
+    o.group.visible = d >= o.from && d < o.to;
+    down = down || o.group.visible;
+  }
+  // The fence is one mesh, so while any section is down it is hidden and
+  // its set-out line, with the open sections dashed, stands for it.
+  for (const n of plan.fence_solids || []) {
+    const p = parts.get(n);
+    if (p && down) p.node.visible = false;
+  }
+  const dead = new Set();
+  for (const iso of notes.isolated) {
+    if (d >= iso.from && d < iso.to) for (const n of iso.overlays) dead.add(n);
+  }
+  for (const [name, g] of lines) {
+    const off = dead.has(name);
+    for (const ln of g.children) ln.material.opacity = off ? 0.35 : 1;
+    for (const ln of g.children) ln.material.transparent = off;
+    if (off && !g.userData.state.always) g.visible = true;
+  }
+}
+
 function buildZones() {
   zoneGroup = new THREE.Group();
   const blocked = new Set(plan.checks.filter((c) => c.check === 'access').map((c) => c.part));
@@ -642,6 +696,7 @@ function setDate(offset) {
     g.visible = on;
   }
   updateCrane(d);
+  updateNotes(d);
   const last = plan.layers[plan.layers.length - 1];
   zoneGroup.visible = $('zones').checked && last.start && d >= day(last.start);
 
