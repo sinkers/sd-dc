@@ -93,6 +93,15 @@ Rules (`builds`, `removes`, `temp`, `existing`, `exclude`, `context`):
 - `existing`, `exclude` and `context` may be split by mode:
   `{all: [...], refit: [...], ground_up: [...]}`.
 
+Cranes. A lifting task carries `crane: {model, setup, lifts}`; its set-up is
+the outrigger linework in its `temp` rules, and the viewer animates each load
+it builds or removes (truck in, hoist, slew, lower, truck out). Crane tasks
+close together form one visit; mark a visit's mobilise and demobilise tasks
+with `crane: {role: mobilise}` and `crane: {role: demobilise}` and the crane
+drives in and out on them along `logistics.crane.route_in` and `lane_y`
+(model mm). Mobilise for the lifts, not for the site: the compiler warns when
+a crane would stand idle more than `max_idle_days` (default 5).
+
 Dependencies are quoted strings: `"C1"` (finish to start), `"C1+5"` (five
 clear working days after), `"C1:SS+3"` (three days after C1 starts), and
 `"B3?"` (only if B3 is in this mode).
@@ -111,6 +120,8 @@ Clear every error and review every warning with the user:
 | `unassigned` | A solid no task builds and that is not existing or excluded |
 | `empty-rule` | A task's rules match nothing: usually a label that changed in the model |
 | `access` | Something stands in an item's service clearance once built (bounding boxes, so a screen, not a clash detection) |
+| `crane-setup` | An outrigger footprint overlaps something standing by lift day, such as a plinth; check the pads land clear |
+| `crane-idle` | A crane mobilised long before its first lift, or standing between lifts: split it into visits |
 
 ### 4. Build and review the 4D view
 

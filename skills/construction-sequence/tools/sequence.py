@@ -455,8 +455,8 @@ def compile_plan(plan, parts, overlays, mode=None):
     # Boxes, so it is a prompt to check pad positions, not a clash.
     by_name = {o["name"]: o for o in overlays}
     for t in tasks:
-        if not t.crane:
-            continue
+        if not t.crane or t.crane.get("role"):
+            continue                    # only lifting tasks set up and lift
         rigs = [by_name[n] for n, rec in overlay_state.items()
                 if t.id in rec.get("temp", []) and n in by_name
                 and by_name[n].get("bbox")
@@ -481,6 +481,31 @@ def compile_plan(plan, parts, overlays, mode=None):
                                "text": f"{t.id} {t.crane.get('setup', '')}: outrigger "
                                        f"footprint overlaps {', '.join(sorted(set(under)))}; "
                                        f"check the pads land clear"})
+
+    # A crane mobilised long before its first lift is a crane on hire doing
+    # nothing (and parked where the works still need to go).
+    max_idle = int(((plan.get("logistics") or {}).get("crane") or {})
+                   .get("max_idle_days", 5))
+    craned = sorted((t for t in tasks if t.crane), key=lambda t: t.es)
+    for prev, nxt in zip(craned, craned[1:]):
+        gap = nxt.es - prev.ef
+        if (gap > max_idle and not prev.crane.get("role")
+                and nxt.crane.get("role") != "mobilise"):
+            checks.append({"level": "warn", "check": "crane-idle",
+                           "text": f"the crane stands {gap} working days between "
+                                   f"{prev.id} and {nxt.id} ({cal.date(nxt.es)}); "
+                                   f"demobilise after {prev.id} and mobilise again "
+                                   f"before {nxt.id}"})
+    for i, t in enumerate(craned):
+        if t.crane.get("role") != "mobilise":
+            continue
+        nxt = next((u for u in craned[i + 1:] if not u.crane.get("role")), None)
+        if nxt and nxt.es - t.ef > max_idle:
+            checks.append({"level": "warn", "check": "crane-idle",
+                           "text": f"{t.id} mobilises the crane {nxt.es - t.ef} working "
+                                   f"days before its first lift ({nxt.id}, "
+                                   f"{cal.date(nxt.es)}); mobilise it later or "
+                                   f"make the lifts before it a separate visit"})
 
     gone = {n for n, rec in part_state.items() if rec.get("remove")}
     zones, clashes = access_zones(solids, plan.get("service_access") or [],

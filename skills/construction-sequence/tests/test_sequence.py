@@ -199,6 +199,29 @@ def test_crane_setup_over_a_built_plinth_is_flagged():
     assert hits and "PLINTH GEN 1" in hits[0]
 
 
+def test_a_crane_mobilised_long_before_its_lift_is_flagged():
+    p = plan()
+    p["layers"][1]["tasks"].append({"id": "K0", "name": "Mobilise crane", "days": 1,
+                                    "after": ["E1"], "source": "test",
+                                    "crane": {"role": "mobilise"}})
+    p["layers"][2]["tasks"][0]["crane"] = {"setup": "CS1"}
+    idle = [c["text"] for c in sq.compile_plan(p, PARTS, OVERLAYS, "refit")["checks"]
+            if c["check"] == "crane-idle"]
+    assert len(idle) == 1 and "before its first lift (P1" in idle[0]
+    p["layers"][1]["tasks"][-1]["after"] = ["C2+6"]           # just in time
+    assert not [c for c in sq.compile_plan(p, PARTS, OVERLAYS, "refit")["checks"]
+                if c["check"] == "crane-idle"]
+
+
+def test_a_crane_standing_between_lifts_is_flagged():
+    p = plan()
+    p["layers"][0]["tasks"][0]["crane"] = {"setup": "CS1"}      # an early removal lift
+    p["layers"][2]["tasks"][0]["crane"] = {"setup": "CS1"}
+    idle = [c["text"] for c in sq.compile_plan(p, PARTS, OVERLAYS, "refit")["checks"]
+            if c["check"] == "crane-idle"]
+    assert len(idle) == 1 and "between E1 and P1" in idle[0]
+
+
 def test_the_template_compiles():
     import yaml
     here = os.path.join(os.path.dirname(__file__), "..", "templates",

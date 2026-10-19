@@ -19,6 +19,17 @@ model:
   overlays: out/overlays.json
   glb: out/model.packed.glb
 
+logistics:
+  crane:
+    model: <crane>
+    carrier_m: [15.5, 2.75]        # length, width
+    outriggers_m: [8.0, 7.6]       # spread
+    pivot_height_m: 3.2
+    route_in: []                   # [[x, y], ...] model mm, from the road to the lane
+    lane_y: null                   # the lane the crane and trucks use on site, model mm
+    truck_offset_m: 16             # where the delivery truck parks, from the crane
+    max_idle_days: 5               # longer between crane tasks: a separate visit
+
 existing:
   all: []                   # the utility's or a neighbour's assets
   refit: []                 # what stands today on a refit
@@ -71,10 +82,16 @@ layers:
     name: Modules craned in
     colour: "#d1495b"
     tasks:
+      - id: K0
+        name: Mobilise crane
+        days: 1
+        after: ["F2"]
+        source: ALLOWANCE
+        crane: {model: <crane>, role: mobilise}
       - id: K1
         name: Crane set-up 1 lifts
         days: 1
-        after: ["F2"]
+        after: ["K0"]
         source: ALLOWANCE
         lift: true
         builds: []

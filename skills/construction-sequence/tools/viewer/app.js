@@ -36,11 +36,17 @@ scene.add(new THREE.HemisphereLight(0xdfe8f2, 0x3a3328, 1.1));
 const sun = new THREE.DirectionalLight(0xffffff, 1.6);
 sun.position.set(-60, 120, 80);
 scene.add(sun);
-addEventListener('resize', () => {
+// Centre the scene in the open area: right of the side panel on a wide
+// screen, above the timeline.
+function fitView() {
   camera.aspect = innerWidth / innerHeight;
+  const left = innerWidth > 900 ? 354 : 0;
+  camera.setViewOffset(innerWidth, innerHeight, -left / 2, 55, innerWidth, innerHeight);
   camera.updateProjectionMatrix();
   renderer.setSize(innerWidth, innerHeight);
-});
+}
+addEventListener('resize', fitView);
+fitView();
 
 // ---------------------------------------------------------------- state
 let plan, overlays, model, t0, t1, current = 0, playing = false;
@@ -243,8 +249,10 @@ function label(text, at) {
   ctx.fillText(text, 18, c.height / 2);
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
-  const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, depthTest: false }));
-  sprite.scale.set(c.width / c.height * 2.4, 2.4, 1);
+  // Same size on screen however far the camera is.
+  const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, depthTest: false,
+    sizeAttenuation: false }));
+  sprite.scale.set(c.width / c.height * 0.04, 0.04, 1);
   sprite.position.copy(at);
   sprite.renderOrder = 10;
   return sprite;
@@ -261,6 +269,17 @@ function buildCranes() {
   if (!crane.tasks.length) return;
   const cfg = (plan.logistics && plan.logistics.crane) || {};
   crane.cfg = cfg;
+  // Visits: crane tasks close together are one stay on site. The crane
+  // drives in for each visit and out at its end, on the visit's mobilise and
+  // demobilise tasks (crane: {role: ...}) where it has them, otherwise at the
+  // start of its first lift and the end of its last.
+  const idle = (cfg.max_idle_days || 5) * 7 / 5 + 1;          // working -> calendar
+  crane.visits = [];
+  for (const t of crane.tasks) {
+    const v = crane.visits[crane.visits.length - 1];
+    if (v && t.s - v.tasks[v.tasks.length - 1].f <= idle) v.tasks.push(t);
+    else crane.visits.push({ tasks: [t] });
+  }
   const [L, W] = cfg.carrier_m || [15.5, 2.75];
   const [SX, SY] = cfg.outriggers_m || [8, 7.6];
   crane.pivotH = cfg.pivot_height_m || 3.2;
@@ -271,6 +290,7 @@ function buildCranes() {
 
   // Set-up of each lifting task: the centre of its outrigger linework.
   for (const t of crane.tasks) {
+    if (t.crane.role) { t.loads = []; continue; }
     const rig = overlays.find((o) => /outrigger/i.test(o.label) &&
       plan.overlays[o.name] && (plan.overlays[o.name].temp || []).includes(t.id));
     const b = rig && rig.bbox;
@@ -318,6 +338,14 @@ function buildCranes() {
   const bed = solidBox([11, 1.2, 2.5], 0x5d6670); bed.position.y = 0.9; truck.add(bed);
   const tcab = solidBox([2.4, 2.6, 2.5], 0x8aa2b8); tcab.position.set(6.7, 1.6, 0); truck.add(tcab);
   g.add(truck);
+  for (const v of crane.visits) {
+    v.lifts = v.tasks.filter((t) => !t.crane.role && t.setupAt);
+    v.mob = v.tasks.find((t) => t.crane.role === 'mobilise');
+    v.demob = v.tasks.find((t) => t.crane.role === 'demobilise');
+    v.s = v.tasks[0].s;
+    v.f = v.tasks[v.tasks.length - 1].f;
+  }
+  crane.visits = crane.visits.filter((v) => v.lifts.length);
   const tag = label(cfg.model || 'Crane', new THREE.Vector3());
   g.add(tag);
   g.visible = false;
@@ -380,122 +408,130 @@ function moveLoad(load, centre, visible) {
   }
 }
 
+function liftFrame(task, pos, w) {
+  // One frame of the task's lifts at progress w (0..1). Each load gets an
+  // equal slot: the truck comes up the lane (loaded for a delivery, empty for
+  // a removal), the load is hoisted, slewed round the turret and lowered, and
+  // the truck drives off (empty, or loaded with what came out).
+  const n = task.loads.length;
+  if (!n) return null;
+  const k = Math.min(Math.floor(w * n), n - 1);
+  for (let i = 0; i < n; i++) {
+    const ld = task.loads[i];
+    if (i < k) moveLoad(ld, ld.centre, !ld.out);
+    if (i > k) moveLoad(ld, ld.centre, ld.out);
+  }
+  const ld = task.loads[k];
+  const v = w * n - k;
+  const pivot = pos.clone().setY(crane.pivotH);
+  const side = ld.centre.x >= pos.x ? 1 : -1;
+  const lane = crane.laneZ != null ? crane.laneZ : pos.z + 6;
+  const parked = pos.x + side * crane.truckOff;
+  const onTruck = new THREE.Vector3(parked, 2.1 + ld.height / 2, lane);
+  const placed = ld.centre.clone();
+  const high = Math.max(ld.box.max.y, crane.pivotH) + 3 + ld.height / 2;
+  const [a, b] = ld.out ? [placed, onTruck] : [onTruck, placed];
+  const slew = (f) => {
+    const pa = a.clone().sub(pivot), pb = b.clone().sub(pivot);
+    const ra = Math.hypot(pa.x, pa.z), rb = Math.hypot(pb.x, pb.z);
+    const ta = Math.atan2(pa.z, pa.x);
+    let tb = Math.atan2(pb.z, pb.x);
+    if (tb - ta > Math.PI) tb -= 2 * Math.PI;
+    if (ta - tb > Math.PI) tb += 2 * Math.PI;
+    const r = ra + (rb - ra) * f, th = ta + (tb - ta) * f;
+    return new THREE.Vector3(pivot.x + r * Math.cos(th), high, pivot.z + r * Math.sin(th));
+  };
+  let truckX = parked, c, loaded;          // loaded: the load rides the truck
+  if (v < 0.15) {                          // truck arrives
+    truckX = parked + side * 40 * (1 - v / 0.15);
+    c = ld.out ? placed.clone() : onTruck.clone().setX(truckX);
+    loaded = !ld.out;
+  } else if (v < 0.3) {                    // hoist
+    c = a.clone().lerp(a.clone().setY(high), (v - 0.15) / 0.15);
+  } else if (v < 0.75) {                   // slew
+    c = slew((v - 0.3) / 0.45);
+  } else if (v < 0.9) {                    // lower
+    c = b.clone().setY(high).lerp(b, (v - 0.75) / 0.15);
+  } else {                                 // truck leaves
+    truckX = parked + side * 40 * ((v - 0.9) / 0.1);
+    c = ld.out ? onTruck.clone().setX(truckX) : placed.clone();
+    loaded = ld.out;
+  }
+  moveLoad(ld, c, true);
+  crane.truck.visible = true;
+  crane.truck.position.set(truckX, 0, lane);
+  crane.truck.rotation.y = side > 0 ? Math.PI : 0;
+  const hooked = v >= 0.15 && v < 0.9;
+  const hookAt = c.clone().setY(c.y + ld.height / 2 + 0.4);
+  const tip = hooked ? hookAt.clone().setY(Math.max(hookAt.y + 4, crane.pivotH + 3))
+    : new THREE.Vector3(parked, high + 4, lane);
+  crane.hook.visible = hooked;
+  crane.hook.geometry.setFromPoints([tip, hooked ? hookAt : tip]);
+  const name = parts.get(ld.names[0]) ? parts.get(ld.names[0]).label : '';
+  let text = ` · ${ld.out ? 'removing' : 'lifting'} ${name}`;
+  if (hooked) {
+    const radius = Math.hypot(hookAt.x - pivot.x, hookAt.z - pivot.z);
+    text += ` · radius ${(Math.round(radius * 2) / 2).toFixed(1)} m`;
+  }
+  return { tip, text, loaded };
+}
+
 function updateCrane(d) {
   if (!crane.group) return;
   const cfg = crane.cfg;
-  const mob = tasks.get(cfg.mobilise) || crane.tasks[0];
-  const demob = tasks.get(cfg.demobilise);
-  const last = crane.tasks[crane.tasks.length - 1];
   const g = crane.group;
-  if (d < mob.s || (demob ? d >= demob.f : d >= last.f + 1)) { g.visible = false; return; }
+  const visit = crane.visits.find((v) => d >= v.s && d < v.f);
+  if (!visit) { g.visible = false; return; }
   g.visible = true;
   crane.truck.visible = false;
   crane.hook.visible = false;
 
+  const lifts = visit.lifts;
+  const first = lifts[0], last = lifts[lifts.length - 1];
+  const span = (t) => t.f - t.s;
+  // Arrival and departure windows: their own tasks, or a fifth of the first
+  // and last lifting tasks.
+  const arrive = visit.mob ? [visit.mob.s, visit.mob.f] : [first.s, first.s + 0.2 * span(first)];
+  const leave = visit.demob ? [visit.demob.s, visit.demob.f] : [last.f - 0.2 * span(last), last.f];
+  const route = crane.route;
   let pos, heading = Math.PI, deployed = false, boomTip = null, text = cfg.model || 'Crane';
-  const cur = [...crane.tasks].reverse().find((t) => t.s <= d);
-  const prev = cur && crane.tasks[crane.tasks.indexOf(cur) - 1];
-  const setup = cur && cur.setupAt;
 
-  const first = crane.tasks[0];
-  if (mob !== first && d >= mob.s && d < first.s && first.setupAt) {
-    // Mobilising: in along the route and the lane, then set up and wait.
-    const path = crane.route.length
-      ? [...crane.route, ...lanePath(crane.route[crane.route.length - 1], first.setupAt).slice(1)]
+  if (d >= arrive[0] && d < arrive[1]) {
+    const path = route.length
+      ? [...route, ...lanePath(route[route.length - 1], first.setupAt).slice(1)]
       : [first.setupAt];
-    const u = (d - mob.s) / (mob.f - mob.s);
-    if (u < 1) {
-      const at = along(path, u);
-      pos = at.p; heading = at.heading; text += ' · driving in';
-    } else {
-      pos = first.setupAt.clone(); deployed = true;
-      text += ` · ${first.crane.setup || ''} · set up`;
-    }
-  } else if (demob && d >= demob.s) {
-    // Out the way it came: down to the lane, back to the gate, out the route.
-    const from = last.setupAt;
-    const back = [...crane.route].reverse();
-    const path = back.length ? [...lanePath(from, back[0]), ...back.slice(1)] : [from];
-    const at = along(path, (d - demob.s) / (demob.f - demob.s));
+    const at = along(path, (d - arrive[0]) / (arrive[1] - arrive[0]));
+    pos = at.p; heading = at.heading; text += ' · driving in';
+  } else if (d >= leave[0] && d < leave[1]) {
+    const back = [...route].reverse();
+    const path = back.length ? [...lanePath(last.setupAt, back[0]), ...back.slice(1)]
+      : [last.setupAt];
+    const at = along(path, (d - leave[0]) / (leave[1] - leave[0]));
     pos = at.p; heading = at.heading; text += ' · leaving site';
-  } else if (cur && setup && d < cur.f) {
-    const u = (d - cur.s) / (cur.f - cur.s);
-    const moving = cur === mob || !prev || !prev.setupAt || prev.setupAt.distanceTo(setup) > 0.5;
-    const tf = moving ? 0.25 : 0;
-    if (u < tf) {
-      const start = cur === mob && crane.route.length
-        ? [...crane.route, ...lanePath(crane.route[crane.route.length - 1], setup).slice(1)]
-        : lanePath(prev ? prev.setupAt : setup, setup);
-      const at = along(start, u / tf);
-      pos = at.p; heading = at.heading;
-      text += cur === mob ? ' · driving in' : ` · to ${cur.crane.setup || ''}`;
+  } else {
+    const cur = [...lifts].reverse().find((t) => t.s <= d) || first;
+    const prev = lifts[lifts.indexOf(cur) - 1];
+    // The part of this task's window left for work, after any arrival or
+    // before any departure that falls inside it.
+    const ws = cur === first && !visit.mob ? arrive[1] : cur.s;
+    const wf = cur === last && !visit.demob ? leave[0] : cur.f;
+    if (d >= wf || d < ws) {
+      pos = cur.setupAt.clone(); deployed = true;
+      text += ` · ${cur.crane.setup || ''} · idle`;
     } else {
-      pos = setup.clone(); deployed = true;
-      text += ` · ${cur.crane.setup || ''}`;
-      const w = (u - tf) / (1 - tf);
-      const n = cur.loads.length;
-      const k = Math.min(Math.floor(w * n), n - 1);
-      for (let i = 0; i < n; i++) {
-        const ld = cur.loads[i];
-        if (i < k) moveLoad(ld, ld.out ? ld.centre : ld.centre, !ld.out);
-        if (i > k) moveLoad(ld, ld.centre, ld.out);
-      }
-      if (n) {
-        const ld = cur.loads[k];
-        const v = w * n - k;
-        const pivot = pos.clone().setY(crane.pivotH);
-        const side = ld.centre.x >= pos.x ? 1 : -1;
-        const lane = crane.laneZ != null ? crane.laneZ : pos.z + 6;
-        const truckAt = new THREE.Vector3(pos.x + side * crane.truckOff, 0, lane);
-        const onTruck = truckAt.clone().setY(2.1 + ld.height / 2);
-        const high = Math.max(ld.box.max.y, crane.pivotH) + 3 + ld.height / 2;
-        const placed = ld.centre.clone();
-        // Leg of the lift: [truck arrives, hoist, slew, lower, truck leaves]
-        const [a, b] = ld.out ? [placed, onTruck] : [onTruck, placed];
-        let c;
-        const slew = (f) => {
-          const pa = a.clone().sub(pivot), pb = b.clone().sub(pivot);
-          const ra = Math.hypot(pa.x, pa.z), rb = Math.hypot(pb.x, pb.z);
-          let ta = Math.atan2(pa.z, pa.x), tb = Math.atan2(pb.z, pb.x);
-          if (tb - ta > Math.PI) tb -= 2 * Math.PI;
-          if (ta - tb > Math.PI) tb += 2 * Math.PI;
-          const r = ra + (rb - ra) * f, th = ta + (tb - ta) * f;
-          return new THREE.Vector3(pivot.x + r * Math.cos(th), high, pivot.z + r * Math.sin(th));
-        };
-        let truckX = truckAt.x;
-        if (v < 0.15) {
-          const f = v / 0.15;
-          if (!ld.out) truckX = truckAt.x + side * 40 * (1 - f);
-          c = a.clone();
-          if (!ld.out) c.x = truckX;
-        } else if (v < 0.3) {
-          c = a.clone().lerp(a.clone().setY(high), (v - 0.15) / 0.15);
-        } else if (v < 0.75) {
-          c = slew((v - 0.3) / 0.45);
-        } else if (v < 0.9) {
-          c = b.clone().setY(high).lerp(b, (v - 0.75) / 0.15);
-        } else {
-          const f = (v - 0.9) / 0.1;
-          c = b.clone();
-          if (ld.out) { truckX = truckAt.x + side * 40 * f; c.x = truckX; }
-        }
-        moveLoad(ld, c, true);
-        crane.truck.visible = true;
-        crane.truck.position.set(truckX, 0, lane);
-        crane.truck.rotation.y = side > 0 ? Math.PI : 0;
-        const hookAt = c.clone().setY(c.y + ld.height / 2 + 0.4);
-        boomTip = hookAt.clone().setY(Math.max(hookAt.y + 4, crane.pivotH + 3));
-        crane.hook.visible = v >= 0.15 && v < 0.9;
-        crane.hook.geometry.setFromPoints([boomTip, hookAt]);
-        const radius = Math.hypot(hookAt.x - pivot.x, hookAt.z - pivot.z);
-        if (crane.hook.visible) text += ` · radius ${(Math.round(radius * 2) / 2).toFixed(1)} m`;
+      const u = (d - ws) / (wf - ws);
+      const moving = prev && prev.setupAt.distanceTo(cur.setupAt) > 0.5;
+      const tf = moving ? 0.25 : 0;
+      if (u < tf) {
+        const at = along(lanePath(prev.setupAt, cur.setupAt), u / tf);
+        pos = at.p; heading = at.heading; text += ` · to ${cur.crane.setup || ''}`;
+      } else {
+        pos = cur.setupAt.clone(); deployed = true;
+        text += ` · ${cur.crane.setup || ''}`;
+        const lift = liftFrame(cur, pos, (u - tf) / (1 - tf));
+        if (lift) { boomTip = lift.tip; text += lift.text; }
       }
     }
-  } else if (cur && setup) {
-    pos = setup.clone(); deployed = true;
-    text += ` · ${cur.crane.setup || ''} · idle`;
-  } else {
-    g.visible = false; return;
   }
   crane.carrier.position.copy(pos);
   crane.carrier.rotation.y = deployed ? Math.PI : heading;
@@ -716,7 +752,7 @@ $('play').addEventListener('click', () => {
   playing = !playing;
   $('play').textContent = playing ? 'Pause' : 'Play';
 });
-for (const id of ['ghost', 'context', 'zones']) $(id).addEventListener('change', () => setDate(current));
+for (const id of ['ghost', 'context', 'zones', 'follow']) $(id).addEventListener('change', () => setDate(current));
 addEventListener('keydown', (e) => {
   if (e.target.tagName === 'INPUT' && e.target.type !== 'checkbox') return;
   if (e.key === ' ') { e.preventDefault(); $('play').click(); }
@@ -731,9 +767,15 @@ function animate(now = performance.now()) {
   if (playing) {
     // Six days a second, slowing to half a day a second while a crane lifts.
     const d = t0 + current;
-    const lifting = crane.tasks.some((t) => d >= t.s && d < t.f);
+    const lifting = crane.tasks.some((t) => !t.crane.role && d >= t.s && d < t.f);
     setDate(current + dt * (lifting ? 0.5 : 6));
     if (current >= t1 - t0) { playing = false; $('play').textContent = 'Play'; }
+  }
+  if ($('follow').checked && crane.group && crane.group.visible) {
+    const at = crane.carrier.position;
+    const shift = new THREE.Vector3(at.x, 0, at.z).sub(controls.target).multiplyScalar(0.06);
+    controls.target.add(shift);
+    camera.position.add(shift);
   }
   controls.update();
   renderer.render(scene, camera);
@@ -741,7 +783,7 @@ function animate(now = performance.now()) {
 }
 
 // For scripted checks and screenshots: step the view to a date offset.
-window.sequenceView = { setDate, crane, get plan() { return plan; } };
+window.sequenceView = { setDate, crane, camera, controls, get plan() { return plan; } };
 
 main().catch((err) => {
   $('loading').textContent = `Could not load the sequence: ${err.message}`;
