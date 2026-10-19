@@ -1,14 +1,14 @@
 // Construction sequence: the model as it stands on any date of the plan.
 //
 // Reads plan-<mode>.json (sequence.py), overlays.json (extract_overlays.py) and
-// the model GLB (model-review), all beside this page. FreeCAD is millimetres,
+// the model GLB (model-review), all beside this page. Choose the opening mode
+// with ?mode=ground_up or #ground_up. FreeCAD is millimetres,
 // z up; the GLB root carries scale 0.001 and a z-up to y-up turn, so overlays
 // and zones go through the same mapping: (x, y, z) mm -> (x, z, -y) m.
 
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 
 const $ = (id) => document.getElementById(id);
 const MODES = { refit: 'Refit', ground_up: 'Ground-up' };
@@ -57,45 +57,49 @@ async function json(url) {
   return r.json();
 }
 
-async function availableModes() {
-  const out = [];
-  for (const m of Object.keys(MODES)) {
-    try { if ((await fetch(`plan-${m}.json`, { method: 'HEAD' })).ok) out.push(m); } catch {}
-  }
-  return out;
-}
+const plans = {};           // mode -> compiled plan
 
 async function main() {
-  const modes = await availableModes();
+  // Every plan the build wrote; a mode with no tasks has no file.
+  for (const m of Object.keys(MODES)) {
+    try { plans[m] = await json(`plan-${m}.json`); } catch {}
+  }
+  const modes = Object.keys(plans);
   if (!modes.length) throw new Error('no plan-*.json beside this page');
-  const want = new URLSearchParams(location.search).get('mode');
-  const mode = modes.includes(want) ? want : modes[0];
-  plan = await json(`plan-${mode}.json`);
+  const hash = location.hash.slice(1);
+  const want = new URLSearchParams(location.search).get('mode') || hash;
+  const first = modes.includes(want) ? want : modes[0];
   overlays = (await json('overlays.json').catch(() => ({ overlays: [] }))).overlays;
   for (const m of modes) {
     const b = document.createElement('button');
     b.textContent = MODES[m];
-    b.className = m === mode ? 'on' : '';
-    b.onclick = () => { location.search = `?mode=${m}`; };
+    b.dataset.mode = m;
+    b.onclick = () => usePlan(m);
     $('modes').appendChild(b);
   }
-  for (const l of plan.layers) layerOf.set(l.id, l);
-  for (const t of plan.tasks) {
-    t.s = day(t.start);
-    t.f = t.days ? day(t.finish) + 1 : day(t.finish) + 1;   // exclusive
-    tasks.set(t.id, t);
-  }
-  t0 = day(plan.start);
-  t1 = day(plan.finish) + 1;
-  $('site').textContent = plan.site;
-  $('span').textContent = `${MODES[plan.mode]}: ${fmt(plan.start)} to ${fmt(plan.finish)}, ` +
-    `${plan.working_days} working days`;
-  $('slider').max = t1 - t0;
-  $('slider').step = 0.05;
 
-  const glb = (plan.model.glb || 'model.glb').split('/').pop();
-  const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
-  model = (await loader.loadAsync(glb)).scene;
+  // model.glb, or the plan's own GLB name. The meshopt decoder is only
+  // attached when the file needs it: it compiles WebAssembly, which some
+  // hosts refuse.
+  const glb = plans[first].model && plans[first].model.glb
+    ? plans[first].model.glb.split('/').pop() : 'model.glb';
+  const loader = new GLTFLoader();
+  // A host that will not serve .glb gets the model as base64 text
+  // (model.glb.txt), decoded here.
+  const head = await fetch(glb).then(async (r) => {
+    if (!r.ok) throw new Error(`${glb}: ${r.status}`);
+    if (!glb.endsWith('.txt')) return r.arrayBuffer();
+    const bin = atob((await r.text()).trim());
+    const out = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+    return out.buffer;
+  });
+  if (new TextDecoder().decode(new Uint8Array(head, 0, Math.min(head.byteLength, 200000)))
+    .includes('EXT_meshopt_compression')) {
+    const { MeshoptDecoder } = await import('three/addons/libs/meshopt_decoder.module.js');
+    loader.setMeshoptDecoder(MeshoptDecoder);
+  }
+  model = (await loader.parseAsync(head, '')).scene;
   scene.add(model);
   model.updateMatrixWorld(true);
   model.traverse((o) => {
@@ -112,15 +116,44 @@ async function main() {
       box: new THREE.Box3().setFromObject(o), label: o.userData.label || name });
   });
 
+  buildGround();
+  frame();
+  usePlan(first);
+  $('loading').remove();
+  animate();
+}
+
+// Switch the page to one mode's plan: the model stays, everything the plan
+// decides (states, linework, cranes, zones, panels) is rebuilt.
+function usePlan(mode) {
+  plan = plans[mode];
+  for (const b of $('modes').children) b.className = b.dataset.mode === mode ? 'on' : '';
+  for (const g of lines.values()) scene.remove(g);
+  for (const c of cranes) scene.remove(c.group);
+  if (zoneGroup) scene.remove(zoneGroup);
+  lines.clear(); cranes.length = 0; tasks.clear(); layerOf.clear();
+  for (const l of plan.layers) layerOf.set(l.id, l);
+  for (const t of plan.tasks) {
+    t.s = day(t.start);
+    t.f = day(t.finish) + 1;                       // exclusive
+    tasks.set(t.id, t);
+  }
+  t0 = day(plan.start);
+  t1 = day(plan.finish) + 1;
+  $('site').textContent = plan.site;
+  $('span').textContent = `${MODES[plan.mode]}: ${fmt(plan.start)} to ${fmt(plan.finish)}, ` +
+    `${plan.working_days} working days`;
+  $('slider').max = t1 - t0;
+  $('slider').step = 0.05;
   buildOverlays();
   buildCranes();
   buildZones();
-  buildGround();
-  frame();
+  $('bar').innerHTML = '';
+  $('checks').innerHTML = '';
   buildPanels();
-  $('loading').remove();
-  setDate(0);
-  animate();
+  playing = false;
+  $('play').textContent = 'Play';
+  setDate(Math.min(current, t1 - t0));
 }
 
 // ---------------------------------------------------------------- builders
