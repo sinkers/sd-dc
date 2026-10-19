@@ -18,7 +18,16 @@ is a real conflict in the plan as drawn and is reported as an error.
         truck_offset_m: 16
         max_idle_days: 5
       barriers: [rules]               # fence linework the crane may not cross
-      gates: [rules]                  # openings in it
+      gates: [rules]                  # permanent openings in it
+      barrier_solids: [rules]         # the fence as a solid; judged by its lines
+      no_go:                          # overhead lines, pole exclusion zones
+        - {name: ..., rules: [rules], clearance_m: null}
+          # no part of the crane's footprint inside a closed zone; nearer to
+          # the linework than clearance_m is an error, and with no clearance
+          # given the nearest approach is reported for someone to confirm
+      openings:                       # fence taken down for a while
+        - {name: ..., box: [x0, y0, x1, y1], open: TASK, close: TASK}
+          # down from the start of `open` to the end of `close`
 
 A lifting task carries `crane: {setup: CS1}` and finds its set-up from the
 outrigger linework in its `temp` rules, or from `crane: {at: [x, y]}`.
@@ -68,6 +77,36 @@ def _clip(p, q, r):
     return t0, t1
 
 
+def _seg_rect_distance(p, q, r):
+    """Shortest plan distance from segment p-q to rectangle r (0 if it enters)."""
+    if _clip(p, q, r) is not None:
+        return 0.0
+
+    def pt_rect(x, y):
+        dx = max(r[0] - x, 0, x - r[2])
+        dy = max(r[1] - y, 0, y - r[3])
+        return (dx * dx + dy * dy) ** 0.5
+
+    def pt_seg(x, y):
+        vx, vy = q[0] - p[0], q[1] - p[1]
+        L2 = vx * vx + vy * vy
+        t = 0 if not L2 else max(0, min(1, ((x - p[0]) * vx + (y - p[1]) * vy) / L2))
+        cx, cy = p[0] + t * vx, p[1] + t * vy
+        return ((x - cx) ** 2 + (y - cy) ** 2) ** 0.5
+
+    corners = [(r[0], r[1]), (r[0], r[3]), (r[2], r[1]), (r[2], r[3])]
+    return min([pt_rect(*p), pt_rect(*q)] + [pt_seg(*c) for c in corners])
+
+
+def _inside(pt, ring):
+    x, y = pt
+    inside = False
+    for (x1, y1), (x2, y2) in zip(ring, ring[1:] + ring[:1]):
+        if (y1 > y) != (y2 > y) and x < (x2 - x1) * (y - y1) / (y2 - y1) + x1:
+            inside = not inside
+    return inside
+
+
 def _swept(points, width):
     """A rectangle per leg of a path, the vehicle's width wide."""
     h = width / 2
@@ -88,8 +127,14 @@ class Site:
     """What stands, and which fences are up, on a given working day."""
 
     def __init__(self, solids, part_state, overlays, overlay_state, by_id,
-                 barrier_rules, gate_rules, matches):
-        self.solids, self.state, self.by_id = solids, part_state, by_id
+                 barrier_rules, gate_rules, matches, openings=(), fence_solids=()):
+        self.state, self.by_id = part_state, by_id
+        self.solids = [p for p in solids if p["name"] not in set(fence_solids)]
+        self.openings = []                     # (box, from day, to day)
+        for o in openings:
+            a, b = by_id.get(o.get("open")), by_id.get(o.get("close"))
+            if a is not None:
+                self.openings.append((o["box"], a.es, b.ef if b is not None else 10 ** 9))
         self.barriers = []                     # (segments, overlay state)
         self.gates = []
         for o in overlays:
@@ -152,6 +197,9 @@ class Site:
                 if any(g[0] <= mid[0] <= g[2] and g[1] <= mid[1] <= g[3]
                        for g in self.gates):
                     continue
+                if any(f <= day < t and g[0] <= mid[0] <= g[2] and g[1] <= mid[1] <= g[3]
+                       for g, f, t in self.openings):
+                    continue                   # that section is down today
                 out.append(label)
                 break
         return sorted(set(out))
@@ -176,9 +224,20 @@ def check(plan, tasks, by_id, part_state, overlays, overlay_state, solids, cal,
     route = [tuple(p) for p in cfg.get("route_in") or []]
     off = cfg.get("truck_offset_m", 16) * 1000
     max_idle = int(cfg.get("max_idle_days", 5))
+    openings = logistics.get("openings") or []
+    for o in openings:
+        for key in ("open", "close"):
+            if o.get(key) and o[key] not in by_id:
+                err("crane-plan", f"fence opening {o.get('name', '')}: {key} task "
+                                  f"{o[key]} is not in the plan (or not in this mode)")
+        if not o.get("open"):
+            err("crane-plan", f"fence opening {o.get('name', '')} has no task that "
+                              f"takes the fence down (open:)")
+    fence_rules = compile_rules(logistics.get("barrier_solids"))
     site = Site(solids, part_state, overlays, overlay_state, by_id,
                 compile_rules(logistics.get("barriers")),
-                compile_rules(logistics.get("gates")), matches)
+                compile_rules(logistics.get("gates")), matches, openings,
+                [p["name"] for p in solids if fence_rules and matches(p, fence_rules)])
     by_name = {o["name"]: o for o in overlays}
 
     # Set-ups and loads of each lifting task.
@@ -238,6 +297,49 @@ def check(plan, tasks, by_id, part_state, overlays, overlay_state, solids, cal,
                                       f"{off / 1000:g} m {'east' if side > 0 else 'west'} "
                                       f"of the crane, is blocked by {', '.join(blocked)}")
 
+    # Overhead lines and exclusion zones: the crane's footprint at each
+    # set-up (body and outrigger spread) against the no-go linework.
+    for zone in logistics.get("no_go") or []:
+        rules = compile_rules(zone.get("rules"))
+        lines = [o for o in overlays if rules and matches(o, rules)]
+        clearance = zone.get("clearance_m")
+        for t in lifts:
+            s = setups.get(t.id)
+            if not s:
+                continue
+            x, y = s["at"]
+            foot = [min(x - L / 2, x - SX / 2 - PAD / 2), y - SY / 2 - PAD / 2,
+                    max(x + L / 2, x + SX / 2 + PAD / 2), y + SY / 2 + PAD / 2]
+            tag = f"{t.id} {t.crane.get('setup', '')}".strip()
+            near, entered = None, []
+            for o in lines:
+                for ln in o["lines"]:
+                    pts = [(p[0], p[1]) for p in ln]
+                    closed = len(pts) > 3 and abs(pts[0][0] - pts[-1][0]) < 1 \
+                        and abs(pts[0][1] - pts[-1][1]) < 1
+                    if closed and (_inside((x, y), pts) or any(
+                            foot[0] <= px <= foot[2] and foot[1] <= py <= foot[3]
+                            for px, py in pts)):
+                        entered.append(o["label"])
+                    for a, b in zip(pts, pts[1:]):
+                        dd = _seg_rect_distance(a, b, foot)
+                        if near is None or dd < near[0]:
+                            near = (dd, o["label"])
+            name = zone.get("name", "no-go zone")
+            if entered:
+                err("crane-nogo", f"{tag}: the crane's footprint enters {name} "
+                                  f"({', '.join(sorted(set(entered)))})")
+            elif near is not None and clearance is not None and near[0] < clearance * 1000:
+                err("crane-nogo", f"{tag}: the crane's footprint comes within "
+                                  f"{near[0] / 1000:.1f} m of {near[1]} ({name}), inside "
+                                  f"the {clearance:g} m clearance")
+            elif near is not None and clearance is None and near[0] < 10000:
+                checks.append({"level": "warn", "check": "crane-nogo",
+                               "text": f"{tag}: the crane's footprint comes within "
+                                       f"{near[0] / 1000:.1f} m of {near[1]} ({name}); "
+                                       f"no clearance is set, confirm the approach "
+                                       f"distance with the network operator"})
+
     # Visits, and the drives in, along and out.
     visits = []
     for t in craned:
@@ -261,7 +363,10 @@ def check(plan, tasks, by_id, part_state, overlays, overlay_state, solids, cal,
                 legs.append((f"moving from {a.id} to {b.id}", lane_path(pa, pb, lane), b.es))
         last = tuple(setups[vl[-1].id]["at"])
         out = lane_path(last, route[-1], lane) + list(reversed(route))[1:] if route else []
-        legs.append((f"leaving after {vl[-1].id}", out, demob.es if demob else vl[-1].ef))
+        # Without a demobilise task it leaves at the end of its last lift, as
+        # the viewer shows it.
+        legs.append((f"leaving after {vl[-1].id}", out,
+                     demob.es if demob else max(vl[-1].ef - 1, vl[-1].es)))
         for what, path, day in legs:
             if len(path) < 2:
                 continue

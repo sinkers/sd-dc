@@ -212,6 +212,7 @@ def crane_checks(p, parts=PARTS, overlays=None):
     return r, {c["check"]: c["text"] for c in r["checks"] if c["check"].startswith(("crane", "truck"))}
 
 
+
 def test_a_clear_crane_plan_passes_and_gives_the_viewer_its_setup():
     r, found = crane_checks(crane_plan([3000, -2000]))
     assert found == {}
@@ -237,6 +238,38 @@ def test_the_route_may_cross_a_fence_only_at_a_gate():
     _, found = crane_checks(crane_plan([3000, -2000],
                                        route_in=[[40000, -20000], [40000, -3000]]))
     assert "passes through Fence" in found["crane-route"]
+
+
+def test_a_fence_section_taken_down_lets_the_crane_through_while_it_is_down():
+    route = [[40000, -20000], [40000, -3000]]
+    p = crane_plan([3000, -2000], route_in=route)
+    p["logistics"]["openings"] = [{"name": "S", "box": [38000, -6000, 42000, -4000],
+                                   "open": "E1", "close": "P1"}]
+    _, found = crane_checks(p)
+    assert "crane-route" not in found
+    p["logistics"]["openings"][0].update(open="M", close="M")   # down only after
+    _, found = crane_checks(p)
+    assert "passes through Fence" in found["crane-route"]
+    p["logistics"]["openings"][0]["open"] = "NOPE"
+    _, found = crane_checks(p)
+    assert "not in the plan" in found["crane-plan"]
+
+
+def test_no_go_zones_and_overhead_line_clearance():
+    line = {"name": "OH", "label": "HV line", "path": ["Site"], "bbox": [-30000, -9000, 0, 60000, -9000, 0],
+            "lines": [[[-30000, -9000, 0], [60000, -9000, 0]]]}
+    ring = {"name": "NG", "label": "Pole no-go", "path": ["Site"], "bbox": [4000, -6000, 0, 6000, -4000, 0],
+            "lines": [[[4000, -6000, 0], [6000, -6000, 0], [6000, -4000, 0], [4000, -4000, 0], [4000, -6000, 0]]]}
+    p = crane_plan([3000, -2000])
+    p["logistics"]["no_go"] = [{"name": "HV", "rules": [{"label": "^HV line$"}]}]
+    _, found = crane_checks(p, overlays=OVERLAYS + [line])
+    assert "comes within 4.0 m of HV line" in found["crane-nogo"]       # warn: no clearance
+    p["logistics"]["no_go"][0]["clearance_m"] = 6
+    _, found = crane_checks(p, overlays=OVERLAYS + [line])
+    assert "inside the 6 m clearance" in found["crane-nogo"]
+    p["logistics"]["no_go"] = [{"name": "poles", "rules": [{"label": "no-go"}]}]
+    _, found = crane_checks(p, overlays=OVERLAYS + [ring])
+    assert "enters poles" in found["crane-nogo"]
 
 
 def test_a_blocked_truck_spot_is_an_error():

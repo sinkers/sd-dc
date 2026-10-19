@@ -129,6 +129,13 @@ not passed. Clear every error and review every warning with the user:
 | `crane-route` (error) | Driving in, between set-ups or out, the crane passes through something standing, or crosses a fence line outside a gate |
 | `truck-park` (error) | The delivery truck's spot on the lane is blocked or crosses a fence |
 | `crane-idle` (error) | A crane mobilised long before its first lift, or standing between lifts: split it into visits |
+| `crane-nogo` (error) | The crane's footprint enters a drawn exclusion zone, or comes nearer an overhead line than the plan's `clearance_m`; with no clearance set, the nearest approach is a warning to confirm with the network operator |
+
+Fence sections can be taken down for the crane: `logistics.openings` names a
+box, the task that takes it down and the task that reinstates it, and the
+crane may cross fence lines inside it only while it is down. Moving a crane to
+make room often moves it towards something else, such as an overhead line, so
+re-run the gate after every change.
 
 The crane checks need `logistics.crane` (carrier and outrigger sizes, route,
 lane) and `logistics.barriers` / `logistics.gates` (fence linework and its
