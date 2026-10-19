@@ -450,6 +450,38 @@ def compile_plan(plan, parts, overlays, mode=None):
                             f"{cal.date(start)}) sits on {names[u]['label']} "
                             f"({theirs}, finishes {cal.date(max(by_id[theirs].ef - 1, 0))})"})
 
+    # Crane set-ups: the outrigger footprint drawn for a lifting task should
+    # not land on anything standing by then (a plinth, a slab edge, plant).
+    # Boxes, so it is a prompt to check pad positions, not a clash.
+    by_name = {o["name"]: o for o in overlays}
+    for t in tasks:
+        if not t.crane:
+            continue
+        rigs = [by_name[n] for n, rec in overlay_state.items()
+                if t.id in rec.get("temp", []) and n in by_name
+                and by_name[n].get("bbox")
+                and re.search(r"outrigger", by_name[n]["label"], re.I)]
+        for rig in rigs:
+            r = rig["bbox"]
+            under = []
+            for p in solids:
+                if _area(p["bbox"]) > 10 * _area(r):
+                    continue            # a perimeter (fence, boundary) round it, not under it
+                rec = part_state[p["name"]]
+                b = p["bbox"]
+                standing = rec.get("build") == "existing" or (
+                    rec.get("build") in by_id and by_id[rec["build"]].ef <= t.es)
+                gone_by = rec.get("remove") in by_id and by_id[rec["remove"]].ef <= t.es
+                if (standing and not gone_by and b[5] > 200 and b[2] < 1500
+                        and min(b[3], r[3]) - max(b[0], r[0]) > 0
+                        and min(b[4], r[4]) - max(b[1], r[1]) > 0):
+                    under.append(p["label"])
+            if under:
+                checks.append({"level": "warn", "check": "crane-setup",
+                               "text": f"{t.id} {t.crane.get('setup', '')}: outrigger "
+                                       f"footprint overlaps {', '.join(sorted(set(under)))}; "
+                                       f"check the pads land clear"})
+
     gone = {n for n, rec in part_state.items() if rec.get("remove")}
     zones, clashes = access_zones(solids, plan.get("service_access") or [],
                                   solids, gone)
@@ -490,6 +522,8 @@ def compile_plan(plan, parts, overlays, mode=None):
         "parts": part_state, "overlays": overlay_state,
         "access_zones": zones, "checks": checks,
         "model": plan.get("model", {}),
+        # Passed through for the viewer: crane access route, lane, sizes.
+        "logistics": plan.get("logistics", {}),
     }
 
 

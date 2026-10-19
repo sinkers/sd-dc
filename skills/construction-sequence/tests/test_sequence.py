@@ -188,6 +188,17 @@ def test_report_lists_tasks_and_checks():
     assert "| Plant | P1 Lift generator **critical** |" in md and "## Checks" in md
 
 
+def test_crane_setup_over_a_built_plinth_is_flagged():
+    overlays = OVERLAYS + [{"name": "Rig", "label": "CS1_Outriggers", "path": ["Works", "W04"],
+                            "bbox": [4000, 0, 0, 9000, 4000, 0],
+                            "lines": [[[0, 0, 0], [1, 1, 0]]]}]
+    p = plan()
+    p["layers"][2]["tasks"][0]["crane"] = {"setup": "CS1"}
+    r = sq.compile_plan(p, PARTS, overlays, "refit")
+    hits = [c["text"] for c in r["checks"] if c["check"] == "crane-setup"]
+    assert hits and "PLINTH GEN 1" in hits[0]
+
+
 def test_the_template_compiles():
     import yaml
     here = os.path.join(os.path.dirname(__file__), "..", "templates",
