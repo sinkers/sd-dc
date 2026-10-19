@@ -291,10 +291,8 @@ function buildCranes() {
   // Set-up of each lifting task: the centre of its outrigger linework.
   for (const t of crane.tasks) {
     if (t.crane.role) { t.loads = []; continue; }
-    const rig = overlays.find((o) => /outrigger/i.test(o.label) &&
-      plan.overlays[o.name] && (plan.overlays[o.name].temp || []).includes(t.id));
-    const b = rig && rig.bbox;
-    t.setupAt = b ? fcToWorld((b[0] + b[3]) / 2, (b[1] + b[4]) / 2) : null;
+    // The set-up the compiler checked (crane.py), so the view shows what passed.
+    t.setupAt = t.setup ? fcToWorld(t.setup.at[0], t.setup.at[1]) : null;
     const lifted = [], removed = [];
     for (const [name, st] of Object.entries(plan.parts)) {
       if (st.build === t.id) lifted.push(name);

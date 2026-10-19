@@ -29,6 +29,8 @@ logistics:
     lane_y: null                   # the lane the crane and trucks use on site, model mm
     truck_offset_m: 16             # where the delivery truck parks, from the crane
     max_idle_days: 5               # longer between crane tasks: a separate visit
+  barriers: []                     # fence linework the crane may cross only at a gate
+  gates: []                        # gate openings in it
 
 existing:
   all: []                   # the utility's or a neighbour's assets

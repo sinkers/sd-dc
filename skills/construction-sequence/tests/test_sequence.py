@@ -188,15 +188,69 @@ def test_report_lists_tasks_and_checks():
     assert "| Plant | P1 Lift generator **critical** |" in md and "## Checks" in md
 
 
-def test_crane_setup_over_a_built_plinth_is_flagged():
-    overlays = OVERLAYS + [{"name": "Rig", "label": "CS1_Outriggers", "path": ["Works", "W04"],
-                            "bbox": [4000, 0, 0, 9000, 4000, 0],
-                            "lines": [[[0, 0, 0], [1, 1, 0]]]}]
+def crane_plan(at, **logistics):
+    """The demo plan with the generator lifted by a crane set up at `at`, a
+    lane at y=-3 m, a fence along y=-5 m with a gate at x 18-22 m."""
     p = plan()
-    p["layers"][2]["tasks"][0]["crane"] = {"setup": "CS1"}
-    r = sq.compile_plan(p, PARTS, overlays, "refit")
-    hits = [c["text"] for c in r["checks"] if c["check"] == "crane-setup"]
-    assert hits and "PLINTH GEN 1" in hits[0]
+    p["layers"][2]["tasks"][0]["crane"] = {"setup": "CS1", "at": at}
+    p["logistics"] = {"crane": {"carrier_m": [10, 2.5], "outriggers_m": [6, 5],
+                                "lane_y": -3000, "truck_offset_m": 12,
+                                "route_in": [[20000, -20000], [20000, -3000]]},
+                      "barriers": [{"label": "^Fence"}], "gates": [{"label": "^Gate"}]}
+    p["logistics"]["crane"].update(logistics)
+    return p
+
+
+FENCE = [{"name": "F", "label": "Fence", "path": ["Site"], "bbox": [-30000, -5000, 0, 60000, -5000, 0],
+          "lines": [[[-30000, -5000, 0], [60000, -5000, 0]]]},
+         {"name": "G", "label": "Gate", "path": ["Site"], "bbox": [18000, -5000, 0, 22000, -5000, 0],
+          "lines": [[[18000, -5000, 0], [22000, -5000, 0]]]}]
+
+
+def crane_checks(p, parts=PARTS, overlays=None):
+    r = sq.compile_plan(p, parts, (overlays or OVERLAYS) + FENCE, "refit")
+    return r, {c["check"]: c["text"] for c in r["checks"] if c["check"].startswith(("crane", "truck"))}
+
+
+def test_a_clear_crane_plan_passes_and_gives_the_viewer_its_setup():
+    r, found = crane_checks(crane_plan([3000, -2000]))
+    assert found == {}
+    p1 = {t["id"]: t for t in r["tasks"]}["P1"]
+    assert p1["setup"]["at"] == [3000, -2000] and "Gen" in p1["setup"]["loads"]
+
+
+def test_the_crane_body_over_a_plinth_is_an_error():
+    _, found = crane_checks(crane_plan([3000, 2000]))
+    assert "stands over PLINTH GEN 1" in found["crane-carrier"]
+
+
+def test_outrigger_pads_on_a_plinth_or_across_a_fence_are_errors():
+    _, found = crane_checks(crane_plan([2000, -1000], outriggers_m=[6, 6]))
+    assert "pads land on PLINTH GEN 1" in found["crane-setup"]
+    _, found = crane_checks(crane_plan([3000, -2000], outriggers_m=[6, 7]))
+    assert "crosses Fence" in found["crane-setup"]
+
+
+def test_the_route_may_cross_a_fence_only_at_a_gate():
+    _, found = crane_checks(crane_plan([3000, -2000]))
+    assert "crane-route" not in found
+    _, found = crane_checks(crane_plan([3000, -2000],
+                                       route_in=[[40000, -20000], [40000, -3000]]))
+    assert "passes through Fence" in found["crane-route"]
+
+
+def test_a_blocked_truck_spot_is_an_error():
+    parts = PARTS + [{"name": "Kiosk", "label": "Kiosk", "path": ["Site"],
+                      "bbox": [13000, -4000, 0, 16000, -2000, 2500]}]
+    _, found = crane_checks(crane_plan([3000, -2000]), parts)
+    assert "blocked by Kiosk" in found["truck-park"]
+
+
+def test_a_crane_lift_without_a_setup_is_an_error():
+    p = crane_plan(None)
+    del p["layers"][2]["tasks"][0]["crane"]["at"]
+    _, found = crane_checks(p)
+    assert "has no set-up" in found["crane-plan"]
 
 
 def test_a_crane_mobilised_long_before_its_lift_is_flagged():

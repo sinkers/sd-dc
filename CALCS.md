@@ -293,15 +293,19 @@ item keeps its service clearance once everything is in.
 (forward and backward pass on a working-day calendar; finish-to-start,
 start-to-start and finish-to-finish with lags; float and critical path),
 `supports` (a part may not start before what it sits on finishes),
-`access_zones` (clearance boxes round each item against every other solid).
+`access_zones` (clearance boxes round each item against every other solid),
+and `crane.check` (crane body, outrigger pads and spread, the route in, between
+set-ups and out, truck parking and idle time, against what stands on the day
+and the fence lines). `build.sh` runs every check before it writes a view and
+stops on any error.
 
 **Inputs.** A plan file per site (private), the model's part table from
 `model-review` and its linework from `extract_overlays.py`. Every duration
 carries a source; a task without one is refused.
 
 **Verification.** `cd skills/construction-sequence && python3 -m pytest tests`
-(13 tests): calendar with holidays, lags, milestones, cycles, refit and
-ground-up variants, the support and access screens, on an invented site.
+(21 tests): calendar with holidays, lags, milestones, cycles, refit and
+ground-up variants, the support, access and crane checks, on an invented site.
 
 **Limits.** Axis-aligned bounding boxes, so the support and access checks are
 screens that point at a place to look, not clash detection. No resource

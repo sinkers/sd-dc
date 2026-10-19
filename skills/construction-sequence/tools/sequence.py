@@ -40,6 +40,9 @@ from dataclasses import dataclass, field
 
 import yaml
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import crane  # noqa: E402  (beside this file)
+
 DAYS = {"mon": 0, "tue": 1, "wed": 2, "thu": 3, "fri": 4, "sat": 5, "sun": 6}
 DEP = re.compile(r"^\s*(?P<id>[^:+\-\s?][^:+\s?]*?)\s*(?::(?P<kind>FS|SS|FF))?"
                  r"\s*(?:(?P<sign>[+-])\s*(?P<lag>\d+))?\s*(?P<opt>\?)?\s*$", re.I)
@@ -47,6 +50,10 @@ DEP = re.compile(r"^\s*(?P<id>[^:+\-\s?][^:+\s?]*?)\s*(?::(?P<kind>FS|SS|FF))?"
 
 class PlanError(ValueError):
     """A plan that cannot be compiled: the message says what to fix."""
+
+
+class NoTasks(PlanError):
+    """The plan has no tasks in this mode (a refit-only plan, say)."""
 
 
 # ------------------------------------------------------------------ rules
@@ -207,7 +214,7 @@ def load_tasks(plan, mode):
                 temp=compile_rules(t.get("temp")), lift=bool(t.get("lift")),
                 crane=t.get("crane"), note=t.get("note", "")))
     if not tasks:
-        raise PlanError("the plan has no tasks for this mode")
+        raise NoTasks("the plan has no tasks for this mode")
     return layers, tasks, all_ids
 
 
@@ -450,62 +457,12 @@ def compile_plan(plan, parts, overlays, mode=None):
                             f"{cal.date(start)}) sits on {names[u]['label']} "
                             f"({theirs}, finishes {cal.date(max(by_id[theirs].ef - 1, 0))})"})
 
-    # Crane set-ups: the outrigger footprint drawn for a lifting task should
-    # not land on anything standing by then (a plinth, a slab edge, plant).
-    # Boxes, so it is a prompt to check pad positions, not a clash.
-    by_name = {o["name"]: o for o in overlays}
-    for t in tasks:
-        if not t.crane or t.crane.get("role"):
-            continue                    # only lifting tasks set up and lift
-        rigs = [by_name[n] for n, rec in overlay_state.items()
-                if t.id in rec.get("temp", []) and n in by_name
-                and by_name[n].get("bbox")
-                and re.search(r"outrigger", by_name[n]["label"], re.I)]
-        for rig in rigs:
-            r = rig["bbox"]
-            under = []
-            for p in solids:
-                if _area(p["bbox"]) > 10 * _area(r):
-                    continue            # a perimeter (fence, boundary) round it, not under it
-                rec = part_state[p["name"]]
-                b = p["bbox"]
-                standing = rec.get("build") == "existing" or (
-                    rec.get("build") in by_id and by_id[rec["build"]].ef <= t.es)
-                gone_by = rec.get("remove") in by_id and by_id[rec["remove"]].ef <= t.es
-                if (standing and not gone_by and b[5] > 200 and b[2] < 1500
-                        and min(b[3], r[3]) - max(b[0], r[0]) > 0
-                        and min(b[4], r[4]) - max(b[1], r[1]) > 0):
-                    under.append(p["label"])
-            if under:
-                checks.append({"level": "warn", "check": "crane-setup",
-                               "text": f"{t.id} {t.crane.get('setup', '')}: outrigger "
-                                       f"footprint overlaps {', '.join(sorted(set(under)))}; "
-                                       f"check the pads land clear"})
-
-    # A crane mobilised long before its first lift is a crane on hire doing
-    # nothing (and parked where the works still need to go).
-    max_idle = int(((plan.get("logistics") or {}).get("crane") or {})
-                   .get("max_idle_days", 5))
-    craned = sorted((t for t in tasks if t.crane), key=lambda t: t.es)
-    for prev, nxt in zip(craned, craned[1:]):
-        gap = nxt.es - prev.ef
-        if (gap > max_idle and not prev.crane.get("role")
-                and nxt.crane.get("role") != "mobilise"):
-            checks.append({"level": "warn", "check": "crane-idle",
-                           "text": f"the crane stands {gap} working days between "
-                                   f"{prev.id} and {nxt.id} ({cal.date(nxt.es)}); "
-                                   f"demobilise after {prev.id} and mobilise again "
-                                   f"before {nxt.id}"})
-    for i, t in enumerate(craned):
-        if t.crane.get("role") != "mobilise":
-            continue
-        nxt = next((u for u in craned[i + 1:] if not u.crane.get("role")), None)
-        if nxt and nxt.es - t.ef > max_idle:
-            checks.append({"level": "warn", "check": "crane-idle",
-                           "text": f"{t.id} mobilises the crane {nxt.es - t.ef} working "
-                                   f"days before its first lift ({nxt.id}, "
-                                   f"{cal.date(nxt.es)}); mobilise it later or "
-                                   f"make the lifts before it a separate visit"})
+    # Crane logistics: set-ups, pads, the drive in and out, truck parking,
+    # idle time. All against what stands on the day (tools/crane.py).
+    crane_checks, setups = crane.check(plan, tasks, by_id, part_state, overlays,
+                                       overlay_state, solids, cal, matches,
+                                       compile_rules)
+    checks.extend(crane_checks)
 
     gone = {n for n, rec in part_state.items() if rec.get("remove")}
     zones, clashes = access_zones(solids, plan.get("service_access") or [],
@@ -532,6 +489,7 @@ def compile_plan(plan, parts, overlays, mode=None):
                           f"{'' if not g else ('+' if g > 0 else '') + str(g)}"
                           for a, k, g in t.after],
                 "source": t.source, "lift": t.lift, "crane": t.crane,
+                "setup": setups.get(t.id),
                 "note": t.note, "parts": claimed[t.id]}
 
     out_tasks = [task_out(t) for t in sorted(tasks, key=lambda t: (t.es, t.id))]
@@ -603,6 +561,9 @@ def main(argv=None):
         parts = load("parts")["part_table"]
         overlays = load("overlays")["overlays"] if model.get("overlays") else []
         result = compile_plan(plan, parts, overlays, a.mode)
+    except NoTasks as exc:
+        print(f"{exc}", file=sys.stderr)
+        return 3
     except PlanError as exc:
         print(f"plan error: {exc}", file=sys.stderr)
         return 2

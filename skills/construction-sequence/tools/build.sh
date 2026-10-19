@@ -3,6 +3,11 @@
 # publish.
 #
 #   build.sh PLAN.yaml [--fcstd MODEL.FCStd] [--show GROUP]... [--skip-export]
+#            [--check] [--strict]
+#
+# The checks are a gate: step 3 compiles and checks every mode, and the view
+# is only written when no check fails. --check stops after the checks;
+# --strict fails on warnings too.
 #
 # 1. model-review exports the solids    -> <out>/model.glb, model.packed.glb, model.parts.json
 # 2. extract_overlays.py the 2D linework -> <out>/overlays.json
@@ -22,12 +27,14 @@ MODEL_REVIEW="${MODEL_REVIEW:-$HERE/../../../model-review}"
 
 PLAN="${1:?usage: build.sh PLAN.yaml [--fcstd MODEL] [--show GROUP]... [--skip-export]}"
 shift
-FCSTD="" SKIP=0 SHOW=()
+FCSTD="" SKIP=0 SHOW=() CHECK_ONLY=0 STRICT=0
 while [ $# -gt 0 ]; do
   case "$1" in
     --fcstd) FCSTD="$2"; shift 2 ;;
     --show) SHOW+=("$2"); shift 2 ;;
     --skip-export) SKIP=1; shift ;;
+    --check) CHECK_ONLY=1; shift ;;
+    --strict) STRICT=1; shift ;;
     *) echo "unknown option $1" >&2; exit 2 ;;
   esac
 done
@@ -50,12 +57,35 @@ if [ "$SKIP" -eq 0 ]; then
     "$FREECADCMD" "$HERE/extract_overlays.py" 2>&1 | grep -E "wrote|skip" || true
 fi
 
-echo "== 3. sequence"
+echo "== 3. sequence and checks"
 status=0
 for mode in refit ground_up; do
-  python3 "$HERE/sequence.py" "$PLAN" --mode "$mode" --out "$OUT" || status=$?
+  rm -f "$OUT/plan-$mode.json" "$OUT/plan-$mode.md"      # never check a stale plan
+  rc=0
+  python3 "$HERE/sequence.py" "$PLAN" --mode "$mode" --out "$OUT" || rc=$?
+  case "$rc" in
+    0|1) ;;                                   # compiled; 1 means a check failed
+    3) echo "  ($mode: no tasks in this mode)"; continue ;;
+    *) status=1; continue ;;                  # the plan itself is wrong
+  esac
+  if [ -f "$OUT/plan-$mode.json" ]; then
+    python3 - "$OUT/plan-$mode.json" "$STRICT" <<'PY' || status=1
+import json, sys
+plan = json.load(open(sys.argv[1]))
+strict = sys.argv[2] == "1"
+bad = [c for c in plan["checks"] if c["level"] == "error" or (strict and c["level"] == "warn")]
+for c in plan["checks"]:
+    print(f"  {c['level']:5s} {c['check']:13s} {c['text']}")
+sys.exit(1 if bad else 0)
+PY
+  fi
 done
+if [ "$status" -ne 0 ]; then
+  echo "checks failed: fix the plan (or the model) and run again; no view written" >&2
+  exit 1
+fi
+[ "$CHECK_ONLY" -eq 1 ] && { echo "checks passed"; exit 0; }
+
 echo "== 4. viewer"
 cp "$HERE/viewer/index.html" "$HERE/viewer/app.js" "$OUT/"
 echo "serve with: python3 -m http.server -d \"$OUT\" 8790   then open http://127.0.0.1:8790/"
-exit "$status"

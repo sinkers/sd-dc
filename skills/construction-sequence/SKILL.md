@@ -106,13 +106,16 @@ Dependencies are quoted strings: `"C1"` (finish to start), `"C1+5"` (five
 clear working days after), `"C1:SS+3"` (three days after C1 starts), and
 `"B3?"` (only if B3 is in this mode).
 
-### 3. Compile and check
+### 3. Compile and check (the gate)
 
 ```bash
-python3 tools/sequence.py sequence.yaml --mode refit --out out
+tools/build.sh sequence.yaml --skip-export --check     # every mode, checks only
 ```
 
-Clear every error and review every warning with the user:
+The checks run before any view is made. `build.sh` compiles every mode, prints
+every finding and stops without writing the view if any check is an error
+(`--strict` stops on warnings too). Never publish or hand over a view that has
+not passed. Clear every error and review every warning with the user:
 
 | Check | Means |
 |---|---|
@@ -120,8 +123,17 @@ Clear every error and review every warning with the user:
 | `unassigned` | A solid no task builds and that is not existing or excluded |
 | `empty-rule` | A task's rules match nothing: usually a label that changed in the model |
 | `access` | Something stands in an item's service clearance once built (bounding boxes, so a screen, not a clash detection) |
-| `crane-setup` | An outrigger footprint overlaps something standing by lift day, such as a plinth; check the pads land clear |
-| `crane-idle` | A crane mobilised long before its first lift, or standing between lifts: split it into visits |
+| `crane-plan` (error) | A crane lift with no set-up (no outrigger linework, no `crane: {at}`), or one that lifts nothing |
+| `crane-carrier` (error) | The crane's body at a set-up stands over something already built or existing |
+| `crane-setup` (error) | An outrigger pad lands on something, or the outrigger spread crosses a fence line |
+| `crane-route` (error) | Driving in, between set-ups or out, the crane passes through something standing, or crosses a fence line outside a gate |
+| `truck-park` (error) | The delivery truck's spot on the lane is blocked or crosses a fence |
+| `crane-idle` (error) | A crane mobilised long before its first lift, or standing between lifts: split it into visits |
+
+The crane checks need `logistics.crane` (carrier and outrigger sizes, route,
+lane) and `logistics.barriers` / `logistics.gates` (fence linework and its
+openings). They are judged against what stands on the day of each move or
+lift, and the viewer animates the set-ups the checks passed.
 
 ### 4. Build and review the 4D view
 
@@ -149,6 +161,7 @@ for a confidential site.
 | `tools/build.sh` | Model and plan to the viewer folder |
 | `tools/extract_overlays.py` | FreeCAD 2D linework to `overlays.json` (freecadcmd) |
 | `tools/sequence.py` | Plan to dated programme, part map and checks |
+| `tools/crane.py` | The crane and truck logistics checks |
 | `tools/viewer/` | The 4D viewer (three.js, from a pinned CDN version) |
 | `templates/sequence.template.yaml` | A blank plan |
 | `references/layers.md` | The standard layers, their contents, dependencies and temporary works |
