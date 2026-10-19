@@ -1,0 +1,99 @@
+# PRIVATE: project data. Do not commit to a public repository.
+#
+# <Site name>: construction sequence. Built with skills/construction-sequence.
+# Model: <path to the .FCStd, and its revision>
+#
+# Duration sources used below:
+#   <programme name>  <file, revision>
+#   ALLOWANCE         a planning allowance, OPEN until confirmed
+
+site: <Site name>
+mode: ground_up             # or refit; build.sh compiles both if tasks exist
+start: 2027-01-04           # source:
+calendar:
+  workdays: [mon, tue, wed, thu, fri]
+  holidays: []              # public holidays in the window, YYYY-MM-DD
+
+model:
+  parts: out/model.parts.json
+  overlays: out/overlays.json
+  glb: out/model.packed.glb
+
+existing:
+  all: []                   # the utility's or a neighbour's assets
+  refit: []                 # what stands today on a refit
+
+exclude:
+  all: []                   # review markers, superseded groups
+
+context:
+  all: []                   # linework shown throughout: boundary, fence
+
+layers:
+  - id: L0
+    name: Site establishment and enabling
+    colour: "#b8860b"
+    tasks:
+      - id: E1
+        name: Site establishment, compound and gates
+        days: 10
+        source: ALLOWANCE
+        temp: []            # compound, laydown, gate overlays
+
+  - id: L1
+    name: Civil works, drainage and trenching
+    colour: "#8b5a2b"
+    tasks:
+      - id: C1
+        name: Underground drainage
+        days: 10
+        after: ["E1"]
+        source: ALLOWANCE
+        builds: []
+
+  - id: L2
+    name: Foundations, plinths and slabs
+    colour: "#9e9e9e"
+    tasks:
+      - id: F1
+        name: Plinths and pads
+        days: 15
+        after: ["C1:SS+5"]
+        source: ALLOWANCE
+        builds: []
+      - id: F2
+        name: Cure before lifting
+        days: 10
+        after: ["F1"]
+        source: ALLOWANCE (confirm with the engineer)
+
+  - id: L4
+    name: Modules craned in
+    colour: "#d1495b"
+    tasks:
+      - id: K1
+        name: Crane set-up 1 lifts
+        days: 1
+        after: ["F2"]
+        source: ALLOWANCE
+        lift: true
+        builds: []
+        temp: []            # outriggers, lift radii, no-go zones
+        crane: {model: <crane>, setup: CS1}
+
+  - id: L8
+    name: Operation and servicing access
+    colour: "#0f9d8a"
+    tasks:
+      - id: O1
+        name: Servicing access and replacement routes
+        days: 5
+        after: ["K1"]
+        source: display period, not a works task
+        temp: []            # forklift lanes, tanker path, failed-module laydown
+
+service_access:
+  - name: Generator service
+    targets: [{path: "^GEN \\d"}]
+    clearance_m: 1.0        # source: vendor installation manual
+    ignore: []

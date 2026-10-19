@@ -29,6 +29,9 @@ run "piping — router, service, MCP + REST"            piping python3 -m pytest
 # tray data only; the Ezystrut catalogue is vendor data and not needed.
 run "trays — supports off the ground"                  trays python3 -m pytest -q tests
 
+# skills: the construction-sequence compiler, on an invented site.
+run "skills — construction sequence"                   skills/construction-sequence python3 -m pytest -q tests
+
 # digital-twin needs its package importable. Prefer an installed dthall; fall
 # back to PYTHONPATH so a plain checkout still runs.
 if python3 -c "import dthall" 2>/dev/null; then

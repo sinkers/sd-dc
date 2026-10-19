@@ -37,6 +37,7 @@ catalogue skip there and must be run locally after
 | [C6](#c6-air-cooling-cfd) | Air cooling CFD | OpenFOAM v2406 (Docker) | RANS, k-ω SST, buoyant; ASHRAE TC9.9 | Checked; no mesh independence |
 | [C7](#c7-hall-thermal-digital-twin) | Hall thermal reduced-order model | Python, numpy; scipy to calibrate (`digital-twin/`) | 58-state lumped model, RK2 | Calibrated to C6 at one point |
 | [C8](#c8-liquid-cooling-hydraulics-and-plant) | Liquid cooling hydraulics and plant | Python, numpy (`liquid-twin/`) | Darcy–Weisbach, Newton network solve, ε-NTU | Checked; some inputs placeholder |
+| [C10](#c10-construction-sequence-and-servicing-access) | Construction sequence, servicing access | Python, stdlib + PyYAML (`skills/construction-sequence/`) | Working-day CPM schedule; bounding-box support and clearance screens | Checked (screens, not clash detection) |
 | [C9](#c9-power-and-demand-response-simulation) | Grid, BESS, UPS, GPU load, demand response | Python, stdlib (`power-sim/`) | Energy balance per step; DP dispatch | Not on main yet (PR #3) |
 
 No commercial solver or power-systems package is used. Only C6 runs on an
@@ -282,6 +283,29 @@ On branch `power-sim` (PR #3), not on main yet. Grid, BESS, UPS, generator and
 GPU load over a day; battery dispatch by perfect-foresight dynamic programming;
 AEMO prices. Standard library only, no load flow, fault level or dynamics.
 To be added here when it merges.
+
+## C10. Construction sequence and servicing access
+
+**Decides** the order a site is built in, layer by layer, and whether each
+item keeps its service clearance once everything is in.
+
+**Engine.** `skills/construction-sequence/tools/sequence.py`: `schedule`
+(forward and backward pass on a working-day calendar; finish-to-start,
+start-to-start and finish-to-finish with lags; float and critical path),
+`supports` (a part may not start before what it sits on finishes),
+`access_zones` (clearance boxes round each item against every other solid).
+
+**Inputs.** A plan file per site (private), the model's part table from
+`model-review` and its linework from `extract_overlays.py`. Every duration
+carries a source; a task without one is refused.
+
+**Verification.** `cd skills/construction-sequence && python3 -m pytest tests`
+(13 tests): calendar with holidays, lags, milestones, cycles, refit and
+ground-up variants, the support and access screens, on an invented site.
+
+**Limits.** Axis-aligned bounding boxes, so the support and access checks are
+screens that point at a place to look, not clash detection. No resource
+levelling. Durations are only as good as their source.
 
 ---
 

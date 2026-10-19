@@ -1,0 +1,147 @@
+---
+name: construction-sequence
+description: Build a layered construction sequence for a data centre site from its FreeCAD model, and show it as a 4D view that plays the site going up date by date - site establishment, earthworks, trenching and drainage, roads, foundations and plinths, building structure and envelope, modules craned in, plant and services built inside the halls, IT equipment delivery, commissioning, and the servicing access left at the end. Use when someone wants a construction plan, build sequence, staging or 4D view of a site, asks how a site gets built or in what order, wants to see crane lifts, laydown, trenches or delivery routes over time, or wants to check that plant can be serviced and replaced once built. Works for a new build (ground_up) and for a refit of an existing site (refit).
+---
+
+# Construction sequence
+
+A construction sequence answers three questions about a site model: in what
+order does it get built, what temporary works does that need (cranes, laydown,
+trenches, routes, no-go zones), and once it is finished, can every item be
+reached, serviced and replaced. This skill writes the sequence as a plan file,
+compiles it against the model with checks, and produces a 4D view that plays the
+site going up, one layer at a time.
+
+The output is three things:
+
+1. `sequence.yaml`, the plan: layers of tasks, each with a duration, its
+   predecessors, a source for the duration, and rules saying which model parts
+   it builds, removes or uses temporarily.
+2. `plan-<mode>.json` and `plan-<mode>.md`: the dated programme, the part to
+   task map, and the checks.
+3. A static 4D viewer (`index.html`, `app.js`, the model GLB, the overlays),
+   served from one folder.
+
+## Ground rules
+
+1. **Project data never goes in this repository.** The repository is public.
+   The plan, the model export and every output go in the project's folder or a
+   private working folder outside the repo. Put
+   `# PRIVATE: project data. Do not commit to a public repository.` at the top
+   of every plan file.
+2. **Never invent a duration.** Every task needs `days` and `source`. A
+   duration from a programme cites the programme and task; one from a vendor
+   cites the vendor; a planning allowance says `ALLOWANCE` and is listed as
+   OPEN for the user to confirm. `sequence.py` refuses a task without either.
+3. **Look before you ask.** Search the project folder for a programme (MS
+   Project, Gantt exports), a lift plan, a logistics plan and vendor delivery
+   data before asking. Propose what you find, with its source.
+4. **Read the model's own structure.** Rules match FreeCAD group labels and
+   part labels, so the plan follows the model. If the model already holds works
+   layers (crane set-ups, lift radii, trench lines, laydown pads), use them as
+   temporary works rather than drawing new ones.
+5. **Existing is a state, not an omission.** On a refit, what already stands is
+   `existing` and shown from day one; what is demolished is `removes`. The same
+   plan can carry a `ground_up` variant (tasks marked `modes: [ground_up]`) for
+   a whole-site build sequence.
+
+## Workflow
+
+### 1. Export the model
+
+```bash
+tools/build.sh PLAN.yaml --fcstd MODEL.FCStd --show "<hidden works group>" ...
+```
+
+The first two steps of `build.sh` export the model: solids through
+`../../model-review` (GLB plus a part table with each part's tree path and
+world bounding box) and 2D linework through `tools/extract_overlays.py`.
+`--show` forces a group the saved view hides into both exports, typically the
+works-sequence group and existing items that will be removed. Run it with a
+minimal plan (site, start, model paths, one layer) to get the part table, then
+write the real plan from what the model contains.
+
+To see what is there:
+
+```bash
+python3 -c "import json,collections; m=json.load(open('out/model.parts.json'))['part_table'];
+[print(v,k) for k,v in sorted(collections.Counter(' / '.join(p['path'][:3]) for p in m).items())]"
+```
+
+### 2. Write the plan
+
+Start from `templates/sequence.template.yaml`. Use `references/layers.md` for
+the standard layers, what each normally builds, typical dependencies and the
+temporary works to look for. Then quiz the user, a round at a time, only for
+what the model and documents do not answer:
+
+| Round | Ask about |
+|---|---|
+| Programme | Start date, working days, holidays, any fixed dates (energisation, RFS) |
+| Existing | What stands today, what is removed, what belongs to the utility or a neighbour |
+| Site logistics | Gates and access, laydown, compound, haul and delivery routes, no-go zones (overhead lines, easements) |
+| Lifting | Crane type, set-up positions, lift list (item, weight, radius), whether the model holds a lift plan |
+| Packages | Who builds what and in what order: civil, structure, mechanical, electrical, IT |
+| Deliveries | Module sizes and weights, long-lead dates, IT delivery windows |
+| Servicing | Clearance per item from vendor manuals, replacement routes, failed-module laydown |
+
+Rules (`builds`, `removes`, `temp`, `existing`, `exclude`, `context`):
+- `{path: "Group label"}` matches any group on the part's tree path exactly;
+  `{path: "^regex"}` matches by regex.
+- `{label: "regex"}` searches the part's label; `{name: "Box042"}` is exact.
+- Keys inside one rule are AND; a list of rules is OR.
+- `existing`, `exclude` and `context` may be split by mode:
+  `{all: [...], refit: [...], ground_up: [...]}`.
+
+Dependencies are quoted strings: `"C1"` (finish to start), `"C1+5"` (five
+clear working days after), `"C1:SS+3"` (three days after C1 starts), and
+`"B3?"` (only if B3 is in this mode).
+
+### 3. Compile and check
+
+```bash
+python3 tools/sequence.py sequence.yaml --mode refit --out out
+```
+
+Clear every error and review every warning with the user:
+
+| Check | Means |
+|---|---|
+| `support` (error) | A part starts before the part it sits on is finished: a lift before its plinth has cured, pipework before its skid |
+| `unassigned` | A solid no task builds and that is not existing or excluded |
+| `empty-rule` | A task's rules match nothing: usually a label that changed in the model |
+| `access` | Something stands in an item's service clearance once built (bounding boxes, so a screen, not a clash detection) |
+
+### 4. Build and review the 4D view
+
+```bash
+tools/build.sh sequence.yaml --skip-export
+python3 -m http.server -d out 8790      # http://127.0.0.1:8790/?mode=refit
+```
+
+Step through it with the user. Play runs six days a second and slows to half a
+day a second during crane lifts. Check the order reads right at each layer
+change, lifted items come in from above, temporary works appear only while
+their task runs, and the final layer shows every service zone.
+
+### 5. Hand over
+
+Give the user: the programme table (`plan-<mode>.md`), the list of OPEN
+allowances, the checks, and the viewer. The viewer is static, so it can be
+published behind the organisation's sign-in; never on an unguessable URL
+for a confidential site.
+
+## Files
+
+| File | Does |
+|---|---|
+| `tools/build.sh` | Model and plan to the viewer folder |
+| `tools/extract_overlays.py` | FreeCAD 2D linework to `overlays.json` (freecadcmd) |
+| `tools/sequence.py` | Plan to dated programme, part map and checks |
+| `tools/viewer/` | The 4D viewer (three.js, from a pinned CDN version) |
+| `templates/sequence.template.yaml` | A blank plan |
+| `references/layers.md` | The standard layers, their contents, dependencies and temporary works |
+| `tests/test_sequence.py` | The compiler, on an invented site |
+
+Requires FreeCAD 1.x (`freecadcmd`), PyYAML, and `model-review` beside the
+skill (`MODEL_REVIEW=` to point elsewhere).
