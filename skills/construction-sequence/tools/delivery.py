@@ -13,6 +13,9 @@ stands on the day, including what the same task has already put in place.
                                        # leg against truck_facing is a reverse
           outside: [[x, y], ...]       # forklift path from the truck to the door
           inside: [x, y]               # first point inside the door
+          note: text                   # shown in the viewer while it is used
+          off_hardstand: reason        # where the forklift may leave the
+                                       # hardstand: a warning with the reason
       hardstand: [rules]               # surfaces the forklift must stay on outside:
                                        # footprint outlines (build.sh --footprint)
                                        # or solids' plan boxes
@@ -272,8 +275,13 @@ def check(plan, tasks, by_id, part_state, overlays, overlay_state, solids, cal,
             off = _off_surface(outside, polys, FW / 2)
             if off:
                 why = (f"; hardstand not built until {cal.date(min(late))}" if late else "")
-                err("delivery-surface", f"{t.id}: from the truck to {door_id} the forklift "
-                                        f"leaves the hardstand at {off}{why}")
+                text = (f"{t.id}: from the truck to {door_id} the forklift leaves the "
+                        f"hardstand at {off}{why}")
+                if d.get("off_hardstand") and not late:
+                    checks.append({"level": "warn", "check": "delivery-surface",
+                                   "text": f"{text}: {d['off_hardstand']}"})
+                else:
+                    err("delivery-surface", text)
         aisles = spec.get("aisles") or []
         placed = set()                      # this task's loads already in place
         result = []
@@ -367,6 +375,7 @@ def check(plan, tasks, by_id, part_state, overlays, overlay_state, solids, cal,
                            "crate": ld["unit"] == "pallet", "handoff": handoff})
         out[t.id] = {"door": door_id, "truck_at": truck, "loads": result,
                      "truck_facing": facing, "truck_in": [list(q) for q in truck_in],
+                     "note": d.get("note"),
                      "outside": [list(map(round, q)) for q in outside],
                      "door_box": [round(v) for v in db]}
     return checks, out

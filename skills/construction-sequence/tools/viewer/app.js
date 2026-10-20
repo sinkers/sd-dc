@@ -648,8 +648,8 @@ function buildDeliveries() {
   // a truck that backs in: say so over where it stands
   for (const t of fork.tasks) {
     const dl = t.delivery;
-    if (!dl.truck_at || (dl.truck_in || []).length < 2) continue;
-    t.tx = label('Truck backs in through the gate; unloaded on the hardstand',
+    if (!dl.truck_at || (!dl.note && (dl.truck_in || []).length < 2)) continue;
+    t.tx = label(dl.note || 'Delivery truck comes in; unloaded on the hardstand',
       fcToWorld(dl.truck_at[0], dl.truck_at[1]).setY(8.5), '#e0e6ec');
     t.tx.visible = false;
     fork.group.add(t.tx);         // rebuilt with the plan

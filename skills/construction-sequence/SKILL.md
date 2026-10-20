@@ -129,7 +129,12 @@ the gateway. The truck is checked all the way in, against what stands and
 against fence lines outside a gate. `logistics.hardstand` names the surfaces
 the forklift must keep to outside, built by the day. Export a slab's real
 outline with `build.sh --footprint REGEX`, because a slab's bounding box
-covers most of the site. The `support` check uses the same outlines.
+covers most of the site. The `support` check uses the same outlines. Where
+the forklift must cross ground that is not hardstand (a verge between the
+truck and a gate), a door's `off_hardstand: <reason>` turns that error into a
+warning carrying the reason. A door's `note` is the message the viewer shows
+while the door is in use. Gate rules match a gate drawn as a solid as well as
+one drawn as linework; the gate's leaf is not counted as standing in the way.
 
 Weather. `weather: dry` marks a task that goes ahead on dry days only, such
 as racks carried across the yard from the truck. The programme table flags

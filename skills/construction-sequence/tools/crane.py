@@ -18,7 +18,7 @@ is a real conflict in the plan as drawn and is reported as an error.
         truck_offset_m: 16
         max_idle_days: 5
       barriers: [rules]               # fence linework the crane may not cross
-      gates: [rules]                  # permanent openings in it
+      gates: [rules]                  # permanent openings in it (linework or solids)
       barrier_solids: [rules]         # the fence as a solid; judged by its lines
       no_go:                          # overhead lines, pole exclusion zones
         - {name: ..., rules: [rules], clearance_m: null,
@@ -134,14 +134,19 @@ class Site:
     def __init__(self, solids, part_state, overlays, overlay_state, by_id,
                  barrier_rules, gate_rules, matches, openings=(), fence_solids=()):
         self.state, self.by_id = part_state, by_id
-        self.solids = [p for p in solids if p["name"] not in set(fence_solids)]
+        # a gate drawn as a solid (a sliding gate's leaf) is open when used:
+        # an opening in the fence, not something standing in the way
+        gate_solids = [p for p in solids if gate_rules and matches(p, gate_rules)]
+        skip = set(fence_solids) | {p["name"] for p in gate_solids}
+        self.solids = [p for p in solids if p["name"] not in skip]
         self.openings = []                     # (box, from day, to day)
         for o in openings:
             a, b = by_id.get(o.get("open")), by_id.get(o.get("close"))
             if a is not None:
                 self.openings.append((o["box"], a.es, b.ef if b is not None else 10 ** 9))
         self.barriers = []                     # (segments, overlay state)
-        self.gates = []
+        self.gates = [[p["bbox"][0] - 1000, p["bbox"][1] - 1000, p["bbox"][3] + 1000,
+                       p["bbox"][4] + 1000] for p in gate_solids]
         for o in overlays:
             st = overlay_state.get(o["name"], {})
             if barrier_rules and matches(o, barrier_rules):

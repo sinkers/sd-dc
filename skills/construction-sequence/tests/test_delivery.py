@@ -216,3 +216,23 @@ def test_service_clearances_cite_their_requirements():
     assert set(r["requirements"]["rows"]) == {"R-1"}          # only what a rule cites
     zone = next(z for z in r["access_zones"] if z["part"] == "R1")
     assert r["service_rules"][zone["rule"]]["name"] == "Rack service"
+
+
+def test_a_gate_drawn_as_a_solid_is_an_opening_and_off_slab_can_be_accepted():
+    p = plan()
+    overlays = [o for o in _yard(p) if o["label"] != "Gate"]
+    gate = {"name": "G", "label": "Gate", "path": ["Site"], "bbox": [4000, -20100, 0, 12000, -19900, 2100]}
+    p["existing"]["all"].append({"label": "^Gate$"})
+    p["logistics"]["hardstand"] = [{"path": "Yard"}]
+    d = p["logistics"]["doors"]["D1"]
+    d["outside"] = [[8000, -21500], [5500, -21500], [5500, -1000]]     # starts off the slab
+    r = sq.compile_plan(p, PARTS + [gate], overlays, "refit")
+    found = [c for c in r["checks"] if c["check"].startswith("delivery-")]
+    assert not any("Gate" in c["text"] or "Fence" in c["text"] for c in found)
+    assert any(c["check"] == "delivery-surface" and c["level"] == "error" for c in found)
+    d["off_hardstand"] = "the verge is sealed"
+    d["note"] = "Truck at the gate"
+    r = sq.compile_plan(p, PARTS + [gate], overlays, "refit")
+    found = [c for c in r["checks"] if c["check"] == "delivery-surface"]
+    assert found and all(c["level"] == "warn" and "the verge is sealed" in c["text"] for c in found)
+    assert {t["id"]: t for t in r["tasks"]}["R"]["delivery"]["note"] == "Truck at the gate"
