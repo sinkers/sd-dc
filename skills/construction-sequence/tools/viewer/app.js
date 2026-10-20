@@ -169,6 +169,7 @@ function usePlan(mode) {
   buildZones();
   buildNotes();
   buildDeliveries();
+  buildLaying();
   $('bar').innerHTML = '';
   $('checks').innerHTML = '';
   buildPanels();
@@ -187,7 +188,64 @@ function buildGround() {
   ground.rotation.x = -Math.PI / 2;
   const c = box.getCenter(new THREE.Vector3());
   ground.position.set(c.x, -0.16, c.z);
+  ground.material.transparent = true;
   scene.add(ground);
+  lay.ground = ground;
+}
+
+// ---------------------------------------------------------------- laying
+// Buried services go in piece by piece over their task: each piece in its
+// open trench, the trench backfilled when the task ends, and the ground
+// see-through while it happens.
+const lay = { tasks: [], ground: null, group: null };
+
+function buildLaying() {
+  if (lay.group) scene.remove(lay.group);
+  lay.group = new THREE.Group();
+  scene.add(lay.group);
+  const trenchMat = new THREE.MeshBasicMaterial({ color: 0x6b4a2b, transparent: true,
+    opacity: 0.35, depthWrite: false });
+  lay.tasks = plan.tasks.filter((t) => t.lay && t.lay.parts.length).map((t) => {
+    const w = t.lay.trench_m;
+    const how = t.lay.order === 'downstream_first' ? 'from the outfall upstream, ' : '';
+    const msg = label(`${t.id} ${t.name}: laid ${how}piece by piece in open trench, backfilled behind`,
+      new THREE.Vector3(), '#c08a52');
+    msg.visible = false;
+    lay.group.add(msg);
+    const pieces = t.lay.parts.map((name) => {
+      const p = parts.get(name);
+      if (!p) return null;
+      // the trench: the piece's plan widened by the working width, ground
+      // level down to just below it
+      const b = p.box;
+      const size = [b.max.x - b.min.x + w, Math.max(-b.min.y + 0.15, 0.3), b.max.z - b.min.z + w];
+      const trench = new THREE.Mesh(new THREE.BoxGeometry(...size), trenchMat);
+      trench.position.set((b.min.x + b.max.x) / 2, -size[1] / 2 + 0.01, (b.min.z + b.max.z) / 2);
+      trench.visible = false;
+      lay.group.add(trench);
+      return { name, part: p, trench };
+    }).filter(Boolean);
+    return { task: t, pieces, msg };
+  });
+}
+
+function updateLaying(d) {
+  let digging = false;
+  for (const { task: t, pieces, msg } of lay.tasks) {
+    const on = d >= t.s && d < t.f;
+    msg.visible = on;
+    const n = pieces.length;
+    const k = on ? Math.floor((d - t.s) / (t.f - t.s) * n) : (d >= t.f ? n : 0);
+    pieces.forEach((pc, i) => {
+      pc.trench.visible = on && i <= k;
+      if (on) pc.part.node.visible = i < k || (i === k && ((d - t.s) / (t.f - t.s) * n) % 1 > 0.5);
+    });
+    digging = digging || on;
+  }
+  if (lay.ground) {
+    lay.ground.material.opacity = digging ? 0.35 : 1;
+    lay.ground.material.depthWrite = !digging;
+  }
 }
 
 function lineGroup(o, colour) {
@@ -948,6 +1006,7 @@ function setDate(offset) {
   updateCrane(d);
   updateNotes(d);
   updateDeliveries(d);
+  updateLaying(d);
   const last = plan.layers[plan.layers.length - 1];
   zoneGroup.visible = $('zones').checked && last.start && d >= day(last.start);
 

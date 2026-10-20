@@ -166,6 +166,7 @@ class Task:
     lift: bool = False
     crane: dict | None = None
     delivery: dict | None = None
+    lay: dict | None = None        # buried services laid piece by piece in a trench
     weather: str | None = None     # "dry": goes ahead on dry days only
     wet_days: int = 0              # allowance for lost wet days, in `days`
     note: str = ""
@@ -173,6 +174,42 @@ class Task:
     ef: int = 0          # early finish, exclusive
     ls: int = 0
     lf: int = 0
+
+
+def _lay_spec(tid, spec):
+    """`lay: true`, or `lay: {order: downstream_first | name, trench_m: 0.6}`."""
+    if not spec:
+        return None
+    spec = {} if spec is True else dict(spec)
+    order = spec.setdefault("order", "name")
+    if order not in ("name", "downstream_first"):
+        raise PlanError(f"task {tid}: lay order is name or downstream_first, got {order!r}")
+    spec["trench_m"] = float(spec.get("trench_m", 0.6))
+    return spec
+
+
+def _natural(text):
+    return [int(x) if x.isdigit() else x for x in re.split(r"(\d+)", text)]
+
+
+def lay_order(names, named, order):
+    """The order a task's buried parts go in. `downstream_first` lays a
+    gravity drain from its outfall upstream (the deepest invert first), each
+    pit or chamber (a part that reaches the surface) just before the first
+    pipe that meets it; `name` goes by label, run by run."""
+    if order == "name":
+        return sorted(names, key=lambda n: _natural(named[n]["label"]))
+    pits = [n for n in names if named[n]["bbox"][5] >= -50]
+    pipes = sorted((n for n in names if n not in pits), key=lambda n: named[n]["bbox"][2])
+    out, placed = [], set()
+    for n in pipes:
+        b = named[n]["bbox"]
+        for q in pits:
+            if q not in placed and _touches(b, named[q]["bbox"], gap=300):
+                out.append(q)
+                placed.add(q)
+        out.append(n)
+    return out + [q for q in pits if q not in placed]
 
 
 def parse_dep(text):
@@ -225,7 +262,8 @@ def load_tasks(plan, mode):
                 removes=compile_rules(t.get("removes")),
                 temp=compile_rules(t.get("temp")), lift=bool(t.get("lift")),
                 crane=t.get("crane"), delivery=t.get("delivery"),
-                weather=weather, wet_days=wet, note=t.get("note", "")))
+                weather=weather, wet_days=wet, note=t.get("note", ""),
+                lay=_lay_spec(tid, t.get("lay"))))
     if not tasks:
         raise NoTasks("the plan has no tasks for this mode")
     return layers, tasks, all_ids
@@ -560,6 +598,8 @@ def compile_plan(plan, parts, overlays, mode=None):
                        "text": f"{c['zone']} round {c['target']}: {shown} in the "
                                f"clearance zone"})
 
+    names_by = {p["name"]: p for p in solids}
+
     def task_out(t):
         if t.days:
             start, finish = cal.date(t.es), cal.date(t.ef - 1)
@@ -576,6 +616,9 @@ def compile_plan(plan, parts, overlays, mode=None):
                 "setup": setups.get(t.id),
                 "delivery": deliveries.get(t.id),
                 "weather": t.weather, "wet_days": t.wet_days,
+                "lay": ({"order": t.lay["order"], "parts": lay_order([n for n, r in part_state.items()
+                                             if r.get("build") == t.id], names_by, t.lay["order"]),
+                         "trench_m": t.lay["trench_m"]} if t.lay else None),
                 "note": t.note, "parts": claimed[t.id]}
 
     out_tasks = [task_out(t) for t in sorted(tasks, key=lambda t: (t.es, t.id))]

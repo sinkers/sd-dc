@@ -236,3 +236,14 @@ def test_a_gate_drawn_as_a_solid_is_an_opening_and_off_slab_can_be_accepted():
     found = [c for c in r["checks"] if c["check"] == "delivery-surface"]
     assert found and all(c["level"] == "warn" and "the verge is sealed" in c["text"] for c in found)
     assert {t["id"]: t for t in r["tasks"]}["R"]["delivery"]["note"] == "Truck at the gate"
+
+
+def test_a_gravity_drain_is_laid_from_its_outfall_upstream():
+    named = {
+        "P1": {"label": "Pit 1", "bbox": [0, 0, -2000, 900, 900, 0]},
+        "P2": {"label": "Pit 2", "bbox": [20000, 0, -2000, 20900, 900, 0]},
+        "UP": {"label": "Pipe up", "bbox": [900, 300, -1400, 20000, 600, -1000]},       # shallow
+        "OUT": {"label": "Pipe out", "bbox": [20900, 300, -1900, 30000, 600, -1500]},  # deepest
+    }
+    assert sq.lay_order(list(named), named, "downstream_first") == ["P2", "OUT", "P1", "UP"]
+    assert sq.lay_order(list(named), named, "name") == ["OUT", "UP", "P1", "P2"]   # by label

@@ -156,6 +156,13 @@ The viewer writes no text over the model. Messages about what is happening
 show in the bar at the bottom, and the first view fits the whole site in the
 space the panels leave clear.
 
+Buried services. `lay: {order: downstream_first}` on a task lays a gravity
+drain from its outfall upstream: the deepest invert first, each pit just
+before the first pipe that meets it. `lay: {order: name}` lays run by run.
+The viewer shows each piece going into its open trench (`trench_m` working
+width, default 0.6 m), backfills behind it when the task ends, and makes the
+ground see-through while it happens.
+
 Dependencies are quoted strings: `"C1"` (finish to start), `"C1+5"` (five
 clear working days after), `"C1:SS+3"` (three days after C1 starts), and
 `"B3?"` (only if B3 is in this mode).
