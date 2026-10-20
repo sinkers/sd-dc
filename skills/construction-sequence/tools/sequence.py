@@ -309,11 +309,13 @@ def _area(b):
     return max(b[3] - b[0], 0) * max(b[4] - b[1], 0)
 
 
-def supports(parts, gap_mm=60.0, min_share=0.3):
+def supports(parts, gap_mm=60.0, min_share=0.3, footprints=None):
     """For each part, the parts it sits on: a lower part whose top is within
     `gap_mm` of this part's underside and which carries at least `min_share`
     of its footprint. Axis-aligned boxes, so it is a screen, not a structural
-    check."""
+    check; a lower part with a drawn outline in `footprints` ({name: [polygon,
+    ...]}, a slab's L-shapes and strips) is judged by that outline instead."""
+    footprints = footprints or {}
     out = {}
     for p in parts:
         b = p["bbox"]
@@ -325,11 +327,26 @@ def supports(parts, gap_mm=60.0, min_share=0.3):
                 continue
             c = q["bbox"]
             if abs(c[5] - b[2]) <= gap_mm and c[2] < b[2] - 1:
-                if _overlap_xy(b, c) >= min_share * _area(b):
+                if q["name"] in footprints:
+                    share = _share_in(b, footprints[q["name"]])
+                else:
+                    share = _overlap_xy(b, c) / _area(b)
+                if share >= min_share:
                     under.append(q["name"])
         if under:
             out[p["name"]] = under
     return out
+
+
+def _share_in(b, polys, n=6):
+    """The share of box b's plan that lies inside the polygons, by sampling."""
+    inside = 0
+    for i in range(n):
+        for j in range(n):
+            x = b[0] + (b[3] - b[0]) * (i + 0.5) / n
+            y = b[1] + (b[4] - b[1]) * (j + 0.5) / n
+            inside += any(delivery._in_poly(x, y, p) for p in polys)
+    return inside / (n * n)
 
 
 def _touches(a, b, gap=50.0):
@@ -454,7 +471,12 @@ def compile_plan(plan, parts, overlays, mode=None):
 
     # Nothing goes up before what it stands on.
     names = {p["name"]: p for p in solids}
-    for name, under in supports(solids).items():
+    outlines = {}
+    for o in overlays:
+        if o.get("footprint") and o.get("solid"):
+            outlines.setdefault(o["solid"], []).extend(
+                [[(q[0], q[1]) for q in ln[:-1]] for ln in o["lines"]])
+    for name, under in supports(solids, footprints=outlines).items():
         mine = part_state[name].get("build")
         if mine in (None, "existing"):
             continue
@@ -478,7 +500,7 @@ def compile_plan(plan, parts, overlays, mode=None):
     checks.extend(crane_checks)
     delivery_checks, deliveries = delivery.check(plan, tasks, by_id, part_state, overlays,
                                                  overlay_state, solids, cal, matches,
-                                                 compile_rules)
+                                                 compile_rules, crane_setups=setups)
     checks.extend(delivery_checks)
     for t in tasks:
         if t.weather == "dry" and not t.wet_days:

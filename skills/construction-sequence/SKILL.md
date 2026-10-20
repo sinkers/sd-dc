@@ -123,6 +123,14 @@ aisle in front of it, and the group goes up piece by piece. Anything that
 connects to an item delivered later, such as whips into racks, belongs to a
 task after that delivery: the `support` check catches it.
 
+A door's `truck_facing` and `truck_in` say how the truck gets to its spot.
+For example, it can back in off the road through a gate with its cab out in
+the gateway. The truck is checked all the way in, against what stands and
+against fence lines outside a gate. `logistics.hardstand` names the surfaces
+the forklift must keep to outside, built by the day. Export a slab's real
+outline with `build.sh --footprint REGEX`, because a slab's bounding box
+covers most of the site. The `support` check uses the same outlines.
+
 Weather. `weather: dry` marks a task that goes ahead on dry days only, such
 as racks carried across the yard from the truck. The programme table flags
 it, and the viewer draws its open-air leg in blue dashes with a label and
@@ -161,6 +169,8 @@ not passed. Clear every error and review every warning with the user:
 | `delivery-door` (error) | A load, narrow side first, is wider or taller than the door it comes through (with the forklift's lift) |
 | `delivery-route` (error) | Truck to door to place, the load meets something standing on the day, including loads this task has already placed |
 | `delivery-truck` (error) | The delivery truck's spot is blocked or crosses a fence |
+| `delivery-surface` (error) | Truck to door, the forklift (its width either side of its line) leaves the hardstand, or drives on hardstand not yet built |
+| `delivery-crane` (error) | A delivery runs on a crane lift day, and its truck, the truck's way in, or the forklift meets the crane's outrigger spread or its module truck |
 | `delivery-clash` | The model puts a load where something already stands (a rack overlapping a column): fix the model, not the route |
 | `weather` | A dry-days-only task with no wet-day allowance in its duration |
 | `crane-nogo` (error) | The crane's footprint enters a drawn exclusion zone, or comes nearer an overhead line than the plan's `clearance_m`; with no clearance set, the nearest approach is a warning to confirm with the network operator |

@@ -3,6 +3,7 @@
 # publish.
 #
 #   build.sh PLAN.yaml [--fcstd MODEL.FCStd] [--show GROUP]... [--explode REGEX]...
+#            [--footprint REGEX]...
 #            [--skip-export] [--check] [--strict]
 #
 # --explode exports the parts inside linked components whose label matches
@@ -22,6 +23,8 @@
 #
 # <out> is the directory of model.parts in the plan (the first, if a list). Serve it with
 #   python3 -m http.server -d <out> 8790
+# --footprint writes the top outline of solids whose label matches REGEX into
+# overlays.json (hardstands, for logistics.hardstand).
 # --show forces a group the saved view hides into both exports (repeatable):
 # hidden works layers, or existing items the sequence removes.
 set -euo pipefail
@@ -32,12 +35,13 @@ MODEL_REVIEW="${MODEL_REVIEW:-$HERE/../../../model-review}"
 
 PLAN="${1:?usage: build.sh PLAN.yaml [--fcstd MODEL] [--show GROUP]... [--skip-export]}"
 shift
-FCSTD="" SKIP=0 SHOW=() EXPLODE=() CHECK_ONLY=0 STRICT=0
+FCSTD="" SKIP=0 SHOW=() EXPLODE=() FOOT=() CHECK_ONLY=0 STRICT=0
 while [ $# -gt 0 ]; do
   case "$1" in
     --fcstd) FCSTD="$2"; shift 2 ;;
     --show) SHOW+=("$2"); shift 2 ;;
     --explode) EXPLODE+=("$2"); shift 2 ;;
+    --footprint) FOOT+=("$2"); shift 2 ;;
     --skip-export) SKIP=1; shift ;;
     --check) CHECK_ONLY=1; shift ;;
     --strict) STRICT=1; shift ;;
@@ -58,8 +62,9 @@ if [ "$SKIP" -eq 0 ]; then
   "$MODEL_REVIEW/export.sh" --fcstd "$FCSTD" --out "$OUT/model.glb" "${SHOWARGS[@]+"${SHOWARGS[@]}"}"
   echo "== 2. linework"
   SHOWJSON="$(python3 -c 'import json,sys; print(json.dumps(sys.argv[1:]))' "${SHOW[@]+"${SHOW[@]}"}")"
-  OVERLAY_ARGS="$(python3 -c 'import json,sys; print(json.dumps({"fcstd": sys.argv[1], "out": sys.argv[2], "model_review": sys.argv[3], "show": json.loads(sys.argv[4])}))' \
-    "$FCSTD" "$OUT/overlays.json" "$MODEL_REVIEW" "$SHOWJSON")" \
+  FOOTJSON="$(python3 -c 'import json,sys; print(json.dumps(sys.argv[1:]))' "${FOOT[@]+"${FOOT[@]}"}")"
+  OVERLAY_ARGS="$(python3 -c 'import json,sys; print(json.dumps({"fcstd": sys.argv[1], "out": sys.argv[2], "model_review": sys.argv[3], "show": json.loads(sys.argv[4]), "footprints": json.loads(sys.argv[5])}))' \
+    "$FCSTD" "$OUT/overlays.json" "$MODEL_REVIEW" "$SHOWJSON" "$FOOTJSON")" \
     "$FREECADCMD" "$HERE/extract_overlays.py" 2>&1 | grep -E "wrote|skip" || true
   if [ "${#EXPLODE[@]}" -gt 0 ]; then
     echo "== 2b. linked components, part by part"

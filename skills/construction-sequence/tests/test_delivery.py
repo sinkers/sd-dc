@@ -145,3 +145,52 @@ def test_a_dry_days_only_task_is_marked_and_warned_until_it_has_a_wet_day_allowa
     rack["wet_days"] = 1
     r = sq.compile_plan(p, PARTS, [], "refit")
     assert not [c for c in r["checks"] if c["check"] == "weather"]
+
+
+def _yard(p):
+    """A fence along y -20 m with a gate at x 4-12 m, and the road beyond."""
+    p["logistics"]["barriers"] = [{"label": "^Fence$"}]
+    p["logistics"]["gates"] = [{"label": "^Gate$"}]
+    d = p["logistics"]["doors"]["D1"]
+    d.update({"truck_at": [8000, -21000], "truck_facing": "south",
+              "truck_in": [[30000, -32000], [8000, -32000], [8000, -21000]],
+              "outside": [[6000, -17000], [5500, -17000], [5500, -1000]]})
+    return [{"name": "fence", "label": "Fence", "path": ["Site"],
+             "lines": [[[-20000, -20000, 0], [40000, -20000, 0]]], "bbox": [-20000, -20000, 0, 40000, -20000, 0]},
+            {"name": "gate", "label": "Gate", "path": ["Site"],
+             "lines": [[[4000, -20100, 0], [12000, -19900, 0]]], "bbox": [4000, -20100, 0, 12000, -19900, 0]},
+            {"name": "HS:footprint", "solid": "HS", "footprint": True, "label": "Slab", "path": ["Yard"],
+             "lines": [[[3000, -20000, 0], [9000, -20000, 0], [9000, -16000, 0], [7000, -16000, 0],
+                        [7000, -100, 0], [4000, -100, 0], [4000, -20000, 0], [3000, -20000, 0]]],
+             "bbox": [3000, -20000, 0, 9000, -100, 0]}]
+
+
+def test_a_truck_backs_in_through_the_gate_and_the_forklift_stays_on_the_slab():
+    p = plan()
+    overlays = _yard(p)
+    p["logistics"]["hardstand"] = [{"path": "Yard"}]
+    r = sq.compile_plan(p, PARTS, overlays, "refit")
+    assert [c for c in r["checks"] if c["check"].startswith("delivery-")] == []
+    dl = {t["id"]: t for t in r["tasks"]}["R"]["delivery"]
+    assert dl["truck_facing"] == "south" and dl["truck_in"][-1] == [8000, -21000]
+    # no gate: the truck cannot get in
+    p["logistics"]["gates"] = []
+    r = sq.compile_plan(p, PARTS, overlays, "refit")
+    assert any(c["check"] == "delivery-truck" and "Fence" in c["text"] for c in r["checks"])
+    # a forklift line off the slab
+    p = plan()
+    overlays = _yard(p)
+    p["logistics"]["hardstand"] = [{"path": "Yard"}]
+    p["logistics"]["doors"]["D1"]["outside"] = [[6000, -17000], [8000, -17000], [8000, -1000]]
+    r = sq.compile_plan(p, PARTS, overlays, "refit")
+    assert any(c["check"] == "delivery-surface" for c in r["checks"])
+
+
+def test_a_part_is_carried_by_a_slab_only_where_its_outline_runs():
+    slab = {"name": "HS", "label": "Slab", "path": ["Yard"], "bbox": [0, 0, -200, 20000, 20000, 0]}
+    on = {"name": "A", "label": "On", "path": ["P"], "bbox": [1000, 1000, 0, 2000, 2000, 500]}
+    off = {"name": "B", "label": "Off", "path": ["P"], "bbox": [15000, 15000, 0, 16000, 16000, 500]}
+    outline = {"HS": [[(0, 0), (4000, 0), (4000, 4000), (0, 4000)]]}     # an L-shaped site's corner
+    under = sq.supports([slab, on, off], footprints=outline)
+    assert under == {"A": ["HS"]}
+    assert set(sq.supports([slab, on, off])) == {"A", "B"}             # by boxes, both

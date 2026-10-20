@@ -33,7 +33,9 @@ logistics:
   gates: []                        # gate openings in it
   forklift: {size_m: [2.9, 1.2], lift_m: 0.15}
   doors: {}                        # LG-1: {door: [rules], truck_at: [x, y],
+                                   #        truck_facing: south, truck_in: [[x, y], ...],
                                    #        outside: [[x, y], ...], inside: [x, y]}
+  hardstand: []                    # surfaces the forklift keeps to (build.sh --footprint)
   roof: []                         # made see-through during deliveries
 
 existing:

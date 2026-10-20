@@ -304,11 +304,14 @@ def check(plan, tasks, by_id, part_state, overlays, overlay_state, solids, cal,
         if fence:
             err("crane-setup", f"{tag}: the {SX / 1000:g} x {SY / 1000:g} m outrigger spread "
                                f"crosses {', '.join(fence)}")
+        s["body"] = body
+        s["trucks"] = []
         if lane is not None:
             sides = {1 if (named[n]["bbox"][0] + named[n]["bbox"][3]) / 2 >= x else -1
                      for n in s["loads"] if n in named}
             for side in sorted(sides):
                 truck = _rect(x + side * off, lane, TRUCK[0] * 1000, TRUCK[1] * 1000)
+                s["trucks"].append([round(v) for v in truck])
                 blocked = site.hits(truck, t.es, *CLEAR_BODY, skip=skip) + \
                     site.crossings(truck, t.es)
                 if blocked:

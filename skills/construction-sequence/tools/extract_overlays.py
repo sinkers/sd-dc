@@ -18,12 +18,16 @@ arguments as documents to open:
     fcstd        source model
     out          destination JSON
     show         group labels to export as shown whatever the saved view says
+    footprints   label regexes: solids whose top-face outline to write as well,
+                 as closed polylines marked "footprint" (hardstands the
+                 delivery checks keep the forklift on)
     deflection   chord tolerance for curves, mm (default 100)
     model_review path to model-review (default: ../../../model-review)
 """
 
 import json
 import os
+import re
 import sys
 import time
 
@@ -54,6 +58,29 @@ def polylines(shape, deflection):
     return out
 
 
+def footprint(obj, shape, parents, paths, colour):
+    """A solid's upward faces at its top, as closed outlines."""
+    world = world_shape(obj, ancestor_placement(obj, parents))
+    top = world.BoundBox.ZMax
+    lines = []
+    for f in world.Faces:
+        try:
+            up = f.normalAt(0, 0).z > 0.99
+        except Exception:
+            continue
+        if up and abs(f.BoundBox.ZMax - top) < 1:
+            for w in f.Wires:
+                pts = [[round(v.Point.x, 1), round(v.Point.y, 1), round(top, 1)]
+                       for v in w.OrderedVertexes]
+                lines.append(pts + pts[:1])
+    b = world.BoundBox
+    return {"name": obj.Name + ":footprint", "solid": obj.Name, "footprint": True,
+            "label": obj.Label, "path": paths.get(obj.Name, []),
+            "colour": [round(c, 3) for c in colour[:3]],
+            "bbox": [round(v, 1) for v in (b.XMin, b.YMin, b.ZMin, b.XMax, b.YMax, b.ZMax)],
+            "lines": lines}
+
+
 def main():
     if not ARGS.get("fcstd") or not ARGS.get("out"):
         raise SystemExit(__doc__)
@@ -71,6 +98,7 @@ def main():
     paths, parents = tree_paths(doc), parent_map(doc)
     deflection = float(ARGS.get("deflection", 100.0))
 
+    footprints = [re.compile(r) for r in ARGS.get("footprints", [])]
     items = []
     for obj in doc.Objects:
         visible, colour = state.get(obj.Name, (True, DEFAULT_COLOUR))
@@ -79,6 +107,10 @@ def main():
         if "Group" in obj.PropertiesList:
             continue                      # a group's shape restates its children
         shape = getattr(obj, "Shape", None)
+        if footprints and shape is not None and not shape.isNull() and shape.Faces \
+                and any(r.search(obj.Label) for r in footprints):
+            items.append(footprint(obj, shape, parents, paths, colour))
+            continue
         if shape is None or shape.isNull() or shape.Faces or not shape.Edges:
             continue                      # solids are model-review's job
         try:

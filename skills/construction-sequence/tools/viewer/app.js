@@ -374,7 +374,7 @@ function along(path, f) {
     if (d <= segs[i] || i === segs.length - 1) {
       const a = path[i], b = path[i + 1];
       const p = a.clone().lerp(b, segs[i] ? Math.min(d / segs[i], 1) : 1);
-      return { p, heading: Math.atan2(-(b.z - a.z), b.x - a.x) };
+      return { p, heading: Math.atan2(-(b.z - a.z), b.x - a.x), leg: i };
     }
     d -= segs[i];
   }
@@ -637,6 +637,15 @@ function buildDeliveries() {
   fork.rigs = [];
   fork.group = new THREE.Group();
   scene.add(fork.group);
+  // a truck that backs in: say so over where it stands
+  for (const t of fork.tasks) {
+    const dl = t.delivery;
+    if (!dl.truck_at || (dl.truck_in || []).length < 2) continue;
+    t.tx = label('Truck backs in through the gate; unloaded on the hardstand',
+      fcToWorld(dl.truck_at[0], dl.truck_at[1]).setY(8.5), '#e0e6ec');
+    t.tx.visible = false;
+    fork.group.add(t.tx);         // rebuilt with the plan
+  }
   // a dry-days-only delivery: the leg in the open, truck to door, in rain blue
   for (const t of fork.tasks) {
     if (t.weather !== 'dry' || !t.delivery.outside.length) continue;
@@ -660,7 +669,7 @@ function buildDeliveries() {
     }
     g.add(label('Dry days only: no rack moves in rain', pts[0].clone().setY(5.5), '#7cc4f5'));
     g.visible = false;
-    scene.add(g);
+    fork.group.add(g);
     t.wx = g;
   }
 }
@@ -702,7 +711,10 @@ function placeLoad(ld, at, raise) {
 function updateDeliveries(d) {
   if (!fork.group) return;
   const active = fork.tasks.filter((x) => d >= x.s && d < x.f);
-  for (const t of fork.tasks) if (t.wx) t.wx.visible = active.includes(t);
+  for (const t of fork.tasks) {
+    if (t.wx) t.wx.visible = active.includes(t);
+    if (t.tx) t.tx.visible = active.includes(t) && active.find((x) => x.tx) === t;
+  }
   fork.rigs.forEach((r, i) => { r.group.visible = i < active.length; });
   active.forEach((t, i) => updateDelivery(t, d, rig(i)));
   if (!active.length) return;
@@ -713,10 +725,45 @@ function updateDeliveries(d) {
   }
 }
 
+const FACE = { east: [1, 0], west: [-1, 0], north: [0, 1], south: [0, -1] };
+
+// The truck's way in: driven forwards, the last leg reversed when it runs
+// against the way the truck ends up facing.
+function placeTruck(t, fk, u) {
+  const dl = t.delivery;
+  const f = FACE[dl.truck_facing || 'east'];
+  const parked = Math.atan2(f[1], f[0]);
+  const route = dl.truck_in || [];
+  if (u >= 1 || route.length < 2) {
+    fk.truck.position.copy(fcToWorld(dl.truck_at[0], dl.truck_at[1]));
+    fk.truck.rotation.y = parked;
+    return;
+  }
+  const a = along(route.map((p) => fcToWorld(p[0], p[1])), u);
+  fk.truck.position.copy(a.p);
+  const last = route.length - 2;
+  const lx = route[last + 1][0] - route[last][0], ly = route[last + 1][1] - route[last][1];
+  const reversing = a.leg === last && (lx * f[0] + ly * f[1]) < 0;
+  fk.truck.rotation.y = reversing ? parked : a.heading;
+}
+
 function updateDelivery(t, d, fk) {
   const loads = t.delivery.loads;
   const n = loads.length;
-  const w = (d - t.s) / (t.f - t.s);
+  // the first part of the task: the truck arrives and backs in
+  const arrive = (t.delivery.truck_in || []).length > 1 ? Math.min(0.06, 0.4 / n) : 0;
+  const w0 = (d - t.s) / (t.f - t.s);
+  if (t.delivery.truck_at) placeTruck(t, fk, arrive ? w0 / arrive : 1);
+  if (w0 < arrive) {
+    fk.truck.visible = true;
+    fk.crate.visible = false;
+    for (const ld of loads) for (const p of ld.parts) p.node.visible = false;
+    const a = along(loads[0].pts, 0);
+    fk.lift.position.copy(a.p);
+    fk.lift.rotation.y = a.heading;
+    return;
+  }
+  const w = (w0 - arrive) / (1 - arrive);
   const k = Math.min(Math.floor(w * n), n - 1);
   const v = w * n - k;
   for (let i = 0; i < n; i++) {
@@ -724,9 +771,7 @@ function updateDelivery(t, d, fk) {
     if (i > k) for (const p of ld.parts) p.node.visible = false;   // not delivered yet
   }
   const ld = loads[k];
-  const truckAt = t.delivery.truck_at;
-  fk.truck.visible = !!truckAt;
-  if (truckAt) fk.truck.position.copy(fcToWorld(truckAt[0], truckAt[1]));
+  fk.truck.visible = !!t.delivery.truck_at;
   fk.crate.visible = false;
   // the forklift's leg: out loaded (0-0.7), set down (0.7-0.8), back (0.8-1)
   let at, heading = 0, loaded = false;

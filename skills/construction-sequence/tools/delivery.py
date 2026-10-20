@@ -7,9 +7,15 @@ stands on the day, including what the same task has already put in place.
       doors:
         LG-1:
           door: [rules]                # the door's solid; its box is the opening
-          truck_at: [x, y]             # where the delivery truck parks (along x)
+          truck_at: [x, y]             # where the delivery truck stands, its middle
+          truck_facing: south          # the way its cab points (default east)
+          truck_in: [[x, y], ...]      # its route in, ending at truck_at; a last
+                                       # leg against truck_facing is a reverse
           outside: [[x, y], ...]       # forklift path from the truck to the door
           inside: [x, y]               # first point inside the door
+      hardstand: [rules]               # surfaces the forklift must stay on outside:
+                                       # footprint outlines (build.sh --footprint)
+                                       # or solids' plan boxes
 
     a task:
       delivery: {door: LG-1, unit: item, order: far_first}
@@ -39,6 +45,45 @@ import re
 from crane import Site, _rect
 
 PALLET = (1.2, 1.0, 1.0)          # crate: length, width, height, m
+TRUCK = (13500, 2500, 4000)       # length, width, height, mm
+FACING = {"east": (1, 0), "west": (-1, 0), "north": (0, 1), "south": (0, -1)}
+
+
+def _in_poly(x, y, poly):
+    inside = False
+    for (x1, y1), (x2, y2) in zip(poly, poly[1:] + poly[:1]):
+        if (y1 > y) != (y2 > y) and x < x1 + (y - y1) * (x2 - x1) / (y2 - y1):
+            inside = not inside
+    return inside
+
+
+def _on_edge(x, y, poly, tol=5):
+    for (x1, y1), (x2, y2) in zip(poly, poly[1:] + poly[:1]):
+        dx, dy = x2 - x1, y2 - y1
+        L2 = dx * dx + dy * dy or 1
+        u = max(0, min(1, ((x - x1) * dx + (y - y1) * dy) / L2))
+        if (x - x1 - u * dx) ** 2 + (y - y1 - u * dy) ** 2 <= tol * tol:
+            return True
+    return False
+
+
+def _off_surface(path, polys, half):
+    """The first point where the forklift, `half` either side of its line,
+    leaves every surface."""
+    for a, b in zip(path, path[1:]):
+        dx, dy = b[0] - a[0], b[1] - a[1]
+        L = (dx * dx + dy * dy) ** 0.5
+        if not L:
+            continue
+        nx, ny = -dy / L, dx / L
+        steps = max(1, int(L // 200))
+        for i in range(steps + 1):
+            cx, cy = a[0] + dx * i / steps, a[1] + dy * i / steps
+            for side in (-half, 0, half):
+                x, y = cx + nx * side, cy + ny * side
+                if not any(_in_poly(x, y, p) or _on_edge(x, y, p) for p in polys):
+                    return round(x), round(y)
+    return None
 
 
 def _box(names, named):
@@ -71,7 +116,7 @@ def _legs(path, half_x, half_y):
 
 
 def check(plan, tasks, by_id, part_state, overlays, overlay_state, solids, cal,
-          matches, compile_rules):
+          matches, compile_rules, crane_setups=None):
     """Returns (checks, deliveries): findings, and {task id: delivery} for the viewer."""
     logistics = plan.get("logistics") or {}
     doors = logistics.get("doors") or {}
@@ -87,6 +132,24 @@ def check(plan, tasks, by_id, part_state, overlays, overlay_state, solids, cal,
                 [p["name"] for p in solids
                  if logistics.get("barrier_solids")
                  and matches(p, compile_rules(logistics.get("barrier_solids")))])
+
+    surfaces = None
+    if logistics.get("hardstand"):
+        rules = compile_rules(logistics["hardstand"])
+        surfaces = []
+        for o in overlays:
+            if o.get("footprint") and matches(o, rules):
+                st = overlay_state.get(o["name"], {}).get("build")
+                built = None if st in (None, "existing") else \
+                    (by_id[st].ef if st in by_id else 10 ** 9)
+                surfaces.append(([[(q[0], q[1]) for q in ln[:-1]] for ln in o["lines"]], built))
+        for p in solids:
+            if matches(p, rules) and not any(o.get("solid") == p["name"] for o in overlays):
+                b = p["bbox"]
+                st = part_state.get(p["name"], {}).get("build")
+                built = None if st in (None, "existing") else \
+                    (by_id[st].ef if st in by_id else 10 ** 9)
+                surfaces.append(([[(b[0], b[1]), (b[3], b[1]), (b[3], b[4]), (b[0], b[4])]], built))
 
     def err(kind, text):
         checks.append({"level": "error", "check": kind, "text": text})
@@ -147,13 +210,70 @@ def check(plan, tasks, by_id, part_state, overlays, overlay_state, solids, cal,
             loads.sort(key=far)
 
         truck = d.get("truck_at")
+        facing = d.get("truck_facing", "east")
+        if facing not in FACING:
+            err("delivery-plan", f"door {door_id}: truck_facing is east, west, north or south")
+            facing = "east"
+        truck_in = [tuple(p) for p in d.get("truck_in") or []]
         if truck:
-            tr = _rect(truck[0], truck[1], 13500, 2500)
-            blocked = site.hits(tr, t.es, 300, 2500, set(names)) + site.crossings(tr, t.es)
+            tl, tw, th = TRUCK
+            lengthwise_x = FACING[facing][1] == 0
+            tr = _rect(truck[0], truck[1], tl, tw) if lengthwise_x \
+                else _rect(truck[0], truck[1], tw, tl)
+            blocked = site.hits(tr, t.es, 300, th, set(names)) + site.crossings(tr, t.es)
             if blocked:
                 err("delivery-truck", f"{t.id}: the delivery truck's spot for {door_id} is "
                                       f"blocked by {', '.join(blocked)}")
+            if truck_in and tuple(truck_in[-1]) != tuple(truck):
+                err("delivery-plan", f"door {door_id}: truck_in must end at truck_at")
+            met = set()
+            for p0, p1 in zip(truck_in, truck_in[1:]):
+                leg = [min(p0[0], p1[0]) - tw / 2, min(p0[1], p1[1]) - tw / 2,
+                       max(p0[0], p1[0]) + tw / 2, max(p0[1], p1[1]) + tw / 2]
+                met.update(site.hits(leg, t.es, 300, th, set(names)))
+                met.update(site.crossings(leg, t.es))
+            if met:
+                err("delivery-truck", f"{t.id}: the truck's way in to {door_id} meets "
+                                      f"{', '.join(sorted(met))}")
         outside = [tuple(p) for p in d.get("outside") or []]
+        # a crane lifting on the same days: its spread and its module trucks
+        # are no-go for the delivery truck and the forklift
+        for c in tasks:
+            cs = (crane_setups or {}).get(c.id)
+            if not cs or c.ef <= t.es or c.es >= t.ef:
+                continue
+            zones = [("its outrigger spread", cs["outriggers"])] + \
+                [("its module truck", r) for r in cs.get("trucks", [])]
+            tag = f"{c.id} {(c.crane or {}).get('setup', '')}".strip()
+            mine = []
+            if truck:
+                mine.append(("the delivery truck", tr))
+                mine += [("the delivery truck's way in", [min(p0[0], p1[0]) - TRUCK[1] / 2,
+                          min(p0[1], p1[1]) - TRUCK[1] / 2, max(p0[0], p1[0]) + TRUCK[1] / 2,
+                          max(p0[1], p1[1]) + TRUCK[1] / 2])
+                         for p0, p1 in zip(truck_in, truck_in[1:])]
+            mine += [("the forklift", [min(p0[0], p1[0]) - FW / 2, min(p0[1], p1[1]) - FW / 2,
+                                       max(p0[0], p1[0]) + FW / 2, max(p0[1], p1[1]) + FW / 2])
+                     for p0, p1 in zip(outside, outside[1:])]
+            met = sorted({(who, what) for who, r in mine for what, z in zones
+                          if r[0] < z[2] and z[0] < r[2] and r[1] < z[3] and z[1] < r[3]})
+            if met:
+                err("delivery-crane", f"{t.id} runs on {cal.date(max(t.es, c.es))} while the "
+                                      f"crane lifts at {tag}: "
+                                      + "; ".join(f"{who} meets {what}" for who, what in met))
+        # the forklift stays on the hardstand, built by the day, outside
+        if surfaces is not None and outside:
+            polys, late = [], set()
+            for o, built in surfaces:
+                if built is None or built <= t.es:
+                    polys.extend(o)
+                else:
+                    late.add(built)
+            off = _off_surface(outside, polys, FW / 2)
+            if off:
+                why = (f"; hardstand not built until {cal.date(min(late))}" if late else "")
+                err("delivery-surface", f"{t.id}: from the truck to {door_id} the forklift "
+                                        f"leaves the hardstand at {off}{why}")
         aisles = spec.get("aisles") or []
         placed = set()                      # this task's loads already in place
         result = []
@@ -246,6 +366,7 @@ def check(plan, tasks, by_id, part_state, overlays, overlay_state, solids, cal,
                            "group": ld.get("group"), "path": [list(map(round, p)) for p in path],
                            "crate": ld["unit"] == "pallet", "handoff": handoff})
         out[t.id] = {"door": door_id, "truck_at": truck, "loads": result,
+                     "truck_facing": facing, "truck_in": [list(q) for q in truck_in],
                      "outside": [list(map(round, q)) for q in outside],
                      "door_box": [round(v) for v in db]}
     return checks, out
