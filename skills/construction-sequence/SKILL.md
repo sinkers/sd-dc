@@ -123,6 +123,13 @@ aisle in front of it, and the group goes up piece by piece. Anything that
 connects to an item delivered later, such as whips into racks, belongs to a
 task after that delivery: the `support` check catches it.
 
+Weather. `weather: dry` marks a task that goes ahead on dry days only, such
+as racks carried across the yard from the truck. The programme table flags
+it, and the viewer draws its open-air leg in blue dashes with a label and
+marks its dates over the timeline. `wet_days: N` says how many of its `days`
+are an allowance for rain. Until one is set, the `weather` check warns: take
+N from the site's rain days for the month the task falls in.
+
 Dependencies are quoted strings: `"C1"` (finish to start), `"C1+5"` (five
 clear working days after), `"C1:SS+3"` (three days after C1 starts), and
 `"B3?"` (only if B3 is in this mode).
@@ -155,6 +162,7 @@ not passed. Clear every error and review every warning with the user:
 | `delivery-route` (error) | Truck to door to place, the load meets something standing on the day, including loads this task has already placed |
 | `delivery-truck` (error) | The delivery truck's spot is blocked or crosses a fence |
 | `delivery-clash` | The model puts a load where something already stands (a rack overlapping a column): fix the model, not the route |
+| `weather` | A dry-days-only task with no wet-day allowance in its duration |
 | `crane-nogo` (error) | The crane's footprint enters a drawn exclusion zone, or comes nearer an overhead line than the plan's `clearance_m`; with no clearance set, the nearest approach is a warning to confirm with the network operator |
 
 Fence sections can be taken down for the crane: `logistics.openings` names a

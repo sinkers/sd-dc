@@ -166,6 +166,8 @@ class Task:
     lift: bool = False
     crane: dict | None = None
     delivery: dict | None = None
+    weather: str | None = None     # "dry": goes ahead on dry days only
+    wet_days: int = 0              # allowance for lost wet days, in `days`
     note: str = ""
     es: int = 0          # early start, working-day index
     ef: int = 0          # early finish, exclusive
@@ -208,6 +210,14 @@ def load_tasks(plan, mode):
                                 f"is never assumed")
             if "source" not in t:
                 raise PlanError(f"task {tid} has no source for its duration")
+            weather = t.get("weather")
+            if weather not in (None, "dry"):
+                raise PlanError(f"task {tid}: weather is \"dry\" or left out, got {weather!r}")
+            wet = int(t.get("wet_days") or 0)
+            if wet and weather != "dry":
+                raise PlanError(f"task {tid}: wet_days is an allowance for a dry-days-only task")
+            if wet > int(t["days"]):
+                raise PlanError(f"task {tid}: wet_days ({wet}) is part of days ({t['days']})")
             tasks.append(Task(
                 id=tid, name=t.get("name", tid), layer=str(layer["id"]),
                 days=int(t["days"]), after=[parse_dep(d) for d in t.get("after") or []],
@@ -215,7 +225,7 @@ def load_tasks(plan, mode):
                 removes=compile_rules(t.get("removes")),
                 temp=compile_rules(t.get("temp")), lift=bool(t.get("lift")),
                 crane=t.get("crane"), delivery=t.get("delivery"),
-                note=t.get("note", "")))
+                weather=weather, wet_days=wet, note=t.get("note", "")))
     if not tasks:
         raise NoTasks("the plan has no tasks for this mode")
     return layers, tasks, all_ids
@@ -470,6 +480,12 @@ def compile_plan(plan, parts, overlays, mode=None):
                                                  overlay_state, solids, cal, matches,
                                                  compile_rules)
     checks.extend(delivery_checks)
+    for t in tasks:
+        if t.weather == "dry" and not t.wet_days:
+            checks.append({"level": "warn", "check": "weather",
+                           "text": f"{t.id} goes ahead on dry days only, and its {t.days} "
+                                   f"days allow none for rain: set wet_days from the "
+                                   f"site's rain days for {cal.date(t.es):%B}"})
 
     gone = {n for n, rec in part_state.items() if rec.get("remove")}
     zones, clashes = access_zones(solids, plan.get("service_access") or [],
@@ -498,6 +514,7 @@ def compile_plan(plan, parts, overlays, mode=None):
                 "source": t.source, "lift": t.lift, "crane": t.crane,
                 "setup": setups.get(t.id),
                 "delivery": deliveries.get(t.id),
+                "weather": t.weather, "wet_days": t.wet_days,
                 "note": t.note, "parts": claimed[t.id]}
 
     out_tasks = [task_out(t) for t in sorted(tasks, key=lambda t: (t.es, t.id))]
@@ -534,6 +551,8 @@ def report(result):
     layer_name = {lay["id"]: lay["name"] for lay in result["layers"]}
     for t in result["tasks"]:
         flag = " **critical**" if t["critical"] else ""
+        if t.get("weather") == "dry":
+            flag += f" (dry days only{', ' + str(t['wet_days']) + ' wet days allowed' if t['wet_days'] else ''})"
         lines.append(f"| {layer_name[t['layer']]} | {t['id']} {t['name']}{flag} | "
                      f"{t['start']} | {t['finish']} | {t['days']} | "
                      f"{t['float_days']} | {t['parts']} | {t['source']} |")

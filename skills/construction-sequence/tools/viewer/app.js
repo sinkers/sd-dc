@@ -244,7 +244,7 @@ function clusters(names) {
 }
 
 // A text label that always faces the camera.
-function label(text, at) {
+function label(text, at, colour = '#e8c547') {
   const c = document.createElement('canvas');
   const ctx = c.getContext('2d');
   const font = '600 44px -apple-system, Segoe UI, sans-serif';
@@ -254,7 +254,7 @@ function label(text, at) {
   ctx.font = font;
   ctx.fillStyle = 'rgba(15,19,23,.85)';
   ctx.fillRect(0, 0, c.width, c.height);
-  ctx.fillStyle = '#e8c547';
+  ctx.fillStyle = colour;
   ctx.textBaseline = 'middle';
   ctx.fillText(text, 18, c.height / 2);
   const tex = new THREE.CanvasTexture(c);
@@ -637,7 +637,34 @@ function buildDeliveries() {
   fork.rigs = [];
   fork.group = new THREE.Group();
   scene.add(fork.group);
+  // a dry-days-only delivery: the leg in the open, truck to door, in rain blue
+  for (const t of fork.tasks) {
+    if (t.weather !== 'dry' || !t.delivery.outside.length) continue;
+    const g = new THREE.Group();
+    const pts = t.delivery.outside.map((p) => fcToWorld(p[0], p[1]).setY(0.08));
+    // dashes as flat bars, wide enough to read from across the site
+    const mat = new THREE.MeshBasicMaterial({ color: WET, depthTest: false,
+      transparent: true, opacity: 0.9 });
+    for (let k = 1; k < pts.length; k++) {
+      const a = pts[k - 1], b = pts[k];
+      const len = a.distanceTo(b);
+      const dir = b.clone().sub(a).normalize();
+      for (let u = 0.4; u < len; u += 1.4) {
+        const w = Math.min(0.9, len - u);
+        const dash = new THREE.Mesh(new THREE.BoxGeometry(w, 0.02, 0.45), mat);
+        dash.position.copy(a).addScaledVector(dir, u + w / 2);
+        dash.rotation.y = Math.atan2(-dir.z, dir.x);
+        dash.renderOrder = 9;           // drawn over the plant it passes
+        g.add(dash);
+      }
+    }
+    g.add(label('Dry days only: no rack moves in rain', pts[0].clone().setY(5.5), '#7cc4f5'));
+    g.visible = false;
+    scene.add(g);
+    t.wx = g;
+  }
 }
+const WET = 0x5aa9e6;
 
 // one forklift, crate and truck per delivery under way at the same time
 function rig(i) {
@@ -675,6 +702,7 @@ function placeLoad(ld, at, raise) {
 function updateDeliveries(d) {
   if (!fork.group) return;
   const active = fork.tasks.filter((x) => d >= x.s && d < x.f);
+  for (const t of fork.tasks) if (t.wx) t.wx.visible = active.includes(t);
   fork.rigs.forEach((r, i) => { r.group.visible = i < active.length; });
   active.forEach((t, i) => updateDelivery(t, d, rig(i)));
   if (!active.length) return;
@@ -865,6 +893,14 @@ function buildPanels() {
     s.title = `${l.name}: ${fmt(l.start)} to ${fmt(l.finish)}`;
     bar.appendChild(s);
   }
+  for (const t of plan.tasks.filter((x) => x.weather === 'dry')) {
+    const s = document.createElement('span');
+    s.className = 'wx';
+    s.style.left = `${(day(t.start) - t0) / span * 100}%`;
+    s.style.width = `${Math.max((day(t.finish) + 1 - day(t.start)) / span * 100, 0.4)}%`;
+    s.title = `${t.id} ${t.name}: dry days only`;
+    bar.appendChild(s);
+  }
   const checks = $('checks');
   if (!plan.checks.length) checks.innerHTML = '<div class="sub">None.</div>';
   for (const c of plan.checks.slice(0, 12)) {
@@ -907,6 +943,13 @@ function updatePanels(d) {
     div.querySelector('b').textContent = `${t.id} ${t.name}`;
     div.querySelector('small').textContent =
       `${fmt(t.start)} to ${fmt(t.finish)} · ${t.days} d${t.critical ? ' · critical' : ''}`;
+    if (t.weather === 'dry') {
+      const wx = document.createElement('span');
+      wx.className = 'wxchip';
+      wx.textContent = t.wet_days ? `Dry days only · ${t.wet_days} wet days allowed`
+        : 'Dry days only · no wet-day allowance';
+      div.appendChild(wx);
+    }
     now.appendChild(div);
   }
 }

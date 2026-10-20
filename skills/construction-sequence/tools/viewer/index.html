@@ -52,6 +52,11 @@
   label.t { display: flex; gap: 6px; align-items: center; color: var(--dim); font-size: 12px; cursor: pointer; }
   #bar { position: relative; height: 10px; margin: 8px 0 2px; }
   #bar span { position: absolute; top: 0; height: 10px; border-radius: 2px; opacity: .85; }
+  #bar span.wx { top: -6px; height: 4px; opacity: 1; border-radius: 1px;
+    background: repeating-linear-gradient(90deg, #5aa9e6 0 4px, transparent 4px 7px); }
+  .wxchip { display: inline-block; margin-top: 3px; padding: 1px 6px; border-radius: 3px;
+    font-size: 11px; color: #7cc4f5; border: 1px solid #3f6f93; background: rgba(90,169,230,.12); }
+  .ks.wet { height: 0; margin-top: 7px; border-top: 2px dashed #5aa9e6; background: none; }
   #loading { position: fixed; inset: 0; display: grid; place-content: center; background: var(--bg);
     z-index: 5; color: var(--dim); text-align: center; }
   .k { color: var(--dim); }
@@ -87,6 +92,7 @@
     <span class="ks" style="background:#e06a5a"></span><span>Red tint: being removed</span>
     <span class="ks line"></span><span>Pale lines: boundary, existing fence and services</span>
     <span class="ks" style="border:2px dashed #ff9f43;background:none"></span><span>Fence section taken down for the crane; faded linework is an overhead line isolated for the lifts</span>
+    <span class="ks wet"></span><span>Blue dashes, and dashes over the timeline: a delivery in the open, truck to door, that goes ahead on dry days only (the racks)</span>
     <span class="ks zone"></span><span>Service clearance (final layer); red where something is in it</span>
   </div>
   <h2>Working today</h2>

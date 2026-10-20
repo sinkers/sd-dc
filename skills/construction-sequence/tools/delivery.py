@@ -246,6 +246,7 @@ def check(plan, tasks, by_id, part_state, overlays, overlay_state, solids, cal,
                            "group": ld.get("group"), "path": [list(map(round, p)) for p in path],
                            "crate": ld["unit"] == "pallet", "handoff": handoff})
         out[t.id] = {"door": door_id, "truck_at": truck, "loads": result,
+                     "outside": [list(map(round, q)) for q in outside],
                      "door_box": [round(v) for v in db]}
     return checks, out
 

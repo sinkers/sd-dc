@@ -131,3 +131,17 @@ def test_a_handoff_takes_a_load_through_a_gap_narrower_than_the_forklift():
     assert racks(found) == []
     ld = {t["id"]: t for t in r["tasks"]}["R"]["delivery"]["loads"][0]
     assert ld["path"][ld["handoff"]] == [8000, 2700]
+
+
+def test_a_dry_days_only_task_is_marked_and_warned_until_it_has_a_wet_day_allowance():
+    p = plan()
+    rack = p["layers"][0]["tasks"][2]
+    rack["weather"] = "dry"
+    r = sq.compile_plan(p, PARTS, [], "refit")
+    t = {t["id"]: t for t in r["tasks"]}["R"]
+    assert t["weather"] == "dry" and t["wet_days"] == 0
+    assert [c["check"] for c in r["checks"] if c["check"] == "weather"] == ["weather"]
+    assert "dry days only" in sq.report(r)
+    rack["wet_days"] = 1
+    r = sq.compile_plan(p, PARTS, [], "refit")
+    assert not [c for c in r["checks"] if c["check"] == "weather"]
