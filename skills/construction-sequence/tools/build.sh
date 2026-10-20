@@ -2,8 +2,13 @@
 # Model and plan to a 4D construction view, in one folder you can serve or
 # publish.
 #
-#   build.sh PLAN.yaml [--fcstd MODEL.FCStd] [--show GROUP]... [--skip-export]
-#            [--check] [--strict]
+#   build.sh PLAN.yaml [--fcstd MODEL.FCStd] [--show GROUP]... [--explode REGEX]...
+#            [--skip-export] [--check] [--strict]
+#
+# --explode exports the parts inside linked components whose label matches
+# REGEX one by one (explode_links.py -> <out>/exploded.glb), so a sequence can
+# deliver racks and service-run parts individually. List both part tables in
+# the plan's model.parts and both GLBs in model.glb.
 #
 # The checks are a gate: step 3 compiles and checks every mode, and the view
 # is only written when no check fails. --check stops after the checks;
@@ -15,7 +20,7 @@
 #                                        -> <out>/plan-refit.json, plan-ground_up.json (+ .md)
 # 4. the viewer is copied in             -> <out>/index.html, app.js
 #
-# <out> is the directory of model.parts in the plan. Serve it with
+# <out> is the directory of model.parts in the plan (the first, if a list). Serve it with
 #   python3 -m http.server -d <out> 8790
 # --show forces a group the saved view hides into both exports (repeatable):
 # hidden works layers, or existing items the sequence removes.
@@ -27,11 +32,12 @@ MODEL_REVIEW="${MODEL_REVIEW:-$HERE/../../../model-review}"
 
 PLAN="${1:?usage: build.sh PLAN.yaml [--fcstd MODEL] [--show GROUP]... [--skip-export]}"
 shift
-FCSTD="" SKIP=0 SHOW=() CHECK_ONLY=0 STRICT=0
+FCSTD="" SKIP=0 SHOW=() EXPLODE=() CHECK_ONLY=0 STRICT=0
 while [ $# -gt 0 ]; do
   case "$1" in
     --fcstd) FCSTD="$2"; shift 2 ;;
     --show) SHOW+=("$2"); shift 2 ;;
+    --explode) EXPLODE+=("$2"); shift 2 ;;
     --skip-export) SKIP=1; shift ;;
     --check) CHECK_ONLY=1; shift ;;
     --strict) STRICT=1; shift ;;
@@ -40,7 +46,7 @@ while [ $# -gt 0 ]; do
 done
 
 BASE="$(cd "$(dirname "$PLAN")" && pwd)"
-PARTS_REL="$(python3 -c 'import sys,yaml; print(yaml.safe_load(open(sys.argv[1]))["model"]["parts"])' "$PLAN")"
+PARTS_REL="$(python3 -c 'import sys,yaml; p = yaml.safe_load(open(sys.argv[1]))["model"]["parts"]; print(p[0] if isinstance(p, list) else p)' "$PLAN")"
 OUT="$(cd "$BASE" && mkdir -p "$(dirname "$PARTS_REL")" && cd "$(dirname "$PARTS_REL")" && pwd)"
 
 if [ "$SKIP" -eq 0 ]; then
@@ -55,6 +61,15 @@ if [ "$SKIP" -eq 0 ]; then
   OVERLAY_ARGS="$(python3 -c 'import json,sys; print(json.dumps({"fcstd": sys.argv[1], "out": sys.argv[2], "model_review": sys.argv[3], "show": json.loads(sys.argv[4])}))' \
     "$FCSTD" "$OUT/overlays.json" "$MODEL_REVIEW" "$SHOWJSON")" \
     "$FREECADCMD" "$HERE/extract_overlays.py" 2>&1 | grep -E "wrote|skip" || true
+  if [ "${#EXPLODE[@]}" -gt 0 ]; then
+    echo "== 2b. linked components, part by part"
+    EXPLODE_ARGS="$(python3 -c 'import json,sys; print(json.dumps({"fcstd": sys.argv[1], "out": sys.argv[2], "model_review": sys.argv[3], "links": sys.argv[4:]}))' \
+      "$FCSTD" "$OUT/exploded.glb" "$MODEL_REVIEW" "${EXPLODE[@]}")" \
+      "$FREECADCMD" "$HERE/explode_links.py" 2>&1 | grep -E "parts|wrote" || true
+    if npx --yes gltfpack -v >/dev/null 2>&1; then
+      npx --yes gltfpack -i "$OUT/exploded.glb" -o "$OUT/exploded.packed.glb" -cc -kn -ke -vpf
+    fi
+  fi
 fi
 
 echo "== 3. sequence and checks"

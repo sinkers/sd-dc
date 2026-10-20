@@ -1,0 +1,133 @@
+"""Indoor deliveries on an invented hall: a south wall at y=0 with a door
+at x 4-7 m, a hall 20 m long and 8 m deep, two racks in a row and a fan wall."""
+
+import json
+import os
+import sys
+
+sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "tools"))
+import sequence as sq  # noqa: E402
+
+PARTS = [
+    {"name": "Wall", "label": "South wall", "path": ["Hall"], "bbox": [0, -75, 0, 20000, 75, 4000]},
+    {"name": "Door", "label": "Load door", "path": ["Hall"], "bbox": [4000, -100, 0, 7000, 100, 3000]},
+    {"name": "R1", "label": "Rack 1", "path": ["Pod", "_42_IT_Racks"], "bbox": [12000, 2000, 0, 12800, 3400, 2000]},
+    {"name": "R2", "label": "Rack 2", "path": ["Pod", "_42_IT_Racks"], "bbox": [12810, 2000, 0, 13610, 3400, 2000]},
+    {"name": "FW", "label": "Fan wall", "path": ["Fans"], "bbox": [2000, 2000, 0, 3600, 5600, 2500]},
+    {"name": "Col", "label": "Column", "path": ["Pod", "_45_Columns"], "bbox": [14000, 1800, 0, 14200, 2000, 2400]},
+]
+
+
+def plan(**delivery):
+    spec = {"door": "D1", "unit": "item"}
+    spec.update(delivery)
+    return {
+        "site": "Hall", "start": "2027-01-04",
+        "existing": {"all": [{"path": "Hall"}]},
+        "layers": [{"id": "L", "name": "Fit-out", "tasks": [
+            {"id": "F", "name": "Fan wall", "days": 1, "source": "test",
+             "builds": [{"path": "Fans"}], "delivery": {"door": "D1"}},
+            {"id": "C", "name": "Columns", "days": 1, "after": ["F"], "source": "test",
+             "builds": [{"path": "_45_Columns"}], "delivery": {"door": "D1"}},
+            {"id": "R", "name": "Racks", "days": 2, "after": ["C"], "source": "test",
+             "builds": [{"path": "_42_IT_Racks"}], "delivery": spec},
+        ]}],
+        "logistics": {"forklift": {"size_m": [2.9, 1.2], "lift_m": 0.15},
+                      "doors": {"D1": {"door": [{"label": "^Load door$"}],
+                                       "truck_at": [5500, -9000],
+                                       "outside": [[5500, -9000], [5500, -1000]],
+                                       "inside": [5500, 1000]}}},
+    }
+
+
+def run(p, parts=PARTS):
+    r = sq.compile_plan(p, parts, [], "refit")
+    return r, [c for c in r["checks"] if c["check"].startswith("delivery")]
+
+
+def test_a_clear_delivery_passes_and_carries_far_racks_first():
+    r, found = run(plan())
+    assert found == []
+    loads = {t["id"]: t for t in r["tasks"]}["R"]["delivery"]["loads"]
+    assert [ld["names"] for ld in loads] == [["R2"], ["R1"]]
+    assert loads[0]["path"][-1] == [13210, 2700]
+
+
+def test_a_load_too_big_for_the_door_is_an_error():
+    parts = [dict(p) for p in PARTS]
+    parts[1] = dict(parts[1], bbox=[4000, -100, 0, 5200, 100, 2400])      # 1.2 x 2.4 m
+    _, found = run(plan(), parts)
+    assert any(c["check"] == "delivery-door" and "Fan wall" in c["text"] for c in found)
+
+
+def test_listed_order_drives_the_near_rack_through_the_far_slot_and_is_caught():
+    parts = PARTS + [{"name": "R3", "label": "Rack 3", "path": ["Pod", "_42_IT_Racks"],
+                      "bbox": [10000, 2000, 0, 10800, 3400, 2000]}]
+    _, found = run(plan(order="listed"), parts)              # R1, R2, then R3 behind them
+    assert not any("Rack 3" in c["text"] for c in found)   # R3 is nearer: no problem
+    parts = [dict(p) for p in PARTS]
+    _, found = run(plan(order="listed"))
+    assert any(c["check"] == "delivery-route" and "Rack 1" in c["text"] for c in found)
+
+
+def test_a_door_not_yet_built_and_a_blocked_truck_are_errors():
+    p = plan()
+    p["existing"] = {"all": [{"label": "^South wall$"}]}
+    p["layers"][0]["tasks"].append({"id": "D", "name": "Form door", "days": 1, "after": ["R"],
+                                    "source": "test", "builds": [{"label": "^Load door$"}]})
+    _, found = run(p)
+    assert any(c["check"] == "delivery-plan" and "before the door is built" in c["text"]
+               for c in found)
+    parts = PARTS + [{"name": "Bin", "label": "Skip bin", "path": ["Hall"],
+                      "bbox": [5000, -9500, 0, 7000, -8500, 1500]}]
+    _, found = run(plan(), parts)
+    assert any(c["check"] == "delivery-truck" and "Skip bin" in c["text"] for c in found)
+
+
+def test_pallets_bring_a_crate_per_group():
+    p = plan()
+    p["layers"][0]["tasks"][2]["builds"] = [{"path": "Pod"}]
+    p["layers"][0]["tasks"][2]["delivery"] = {"door": "D1", "unit": "pallet",
+                                              "groups": ["^_45_", "^_42_"]}
+    del p["layers"][0]["tasks"][1]
+    p["layers"][0]["tasks"][1]["after"] = ["F"]
+    r, found = run(p)
+    loads = {t["id"]: t for t in r["tasks"]}["R"]["delivery"]["loads"]
+    assert [ld["group"] for ld in loads] == ["^_45_", "^_42_"] and all(ld["crate"] for ld in loads)
+
+
+def test_an_exploded_table_replaces_its_link(tmp_path):
+    (tmp_path / "a.json").write_text(json.dumps({"part_table": [
+        {"name": "Link", "label": "Pod", "path": [], "bbox": [0, 0, 0, 1, 1, 1]},
+        {"name": "Other", "label": "Other", "path": [], "bbox": [0, 0, 0, 1, 1, 1]}]}))
+    (tmp_path / "b.json").write_text(json.dumps({"replaces": ["Link"], "part_table": [
+        {"name": "Link:r1", "label": "Rack", "path": [], "bbox": [0, 0, 0, 1, 1, 1]}]}))
+    parts = sq.load_parts(str(tmp_path), {"parts": ["a.json", "b.json"]})
+    assert sorted(p["name"] for p in parts) == ["Link:r1", "Other"]
+
+
+def test_aisles_route_round_the_row_and_a_column_in_the_slot_is_a_model_clash():
+    # rolled in from an aisle at y 1000; a column the model puts inside Rack 2's
+    # footprint is reported as a clash, not as a route the forklift cannot take
+    parts = PARTS + [{"name": "Post", "label": "Post", "path": ["Hall"],
+                      "bbox": [13500, 2000, 0, 13700, 2200, 2400]}]
+    r, found = run(plan(aisles=[{"y": 1000}]), parts)
+    assert [c["check"] for c in found] == ["delivery-clash"]
+    assert "Rack 2" in found[0]["text"] and "Post" in found[0]["text"]
+    loads = {t["id"]: t for t in r["tasks"]}["R"]["delivery"]["loads"]
+    assert loads[0]["path"][-3:] == [[5500, 1000], [13210, 1000], [13210, 2700]]
+
+
+def test_a_handoff_takes_a_load_through_a_gap_narrower_than_the_forklift():
+    # an inner wall at x 9.0-9.1 m with a 1.0 m gap at y 2.2-3.2 m; the racks
+    # are 1.4 m deep and go through 0.8 m side first
+    wall = [{"name": "W1", "label": "Inner wall", "path": ["Hall"], "bbox": [9000, 0, 0, 9100, 2200, 3000]},
+            {"name": "W2", "label": "Inner wall 2", "path": ["Hall"], "bbox": [9000, 3200, 0, 9100, 8000, 3000]}]
+    parts = PARTS + wall
+    racks = lambda found: [c for c in found if c["text"].startswith("R:")]   # noqa: E731
+    _, found = run(plan(aisles=[{"y": 2700}]), parts)
+    assert any(c["check"] == "delivery-route" and "Inner wall" in c["text"] for c in racks(found))
+    r, found = run(plan(aisles=[{"y": 2700, "handoff_x": 8000}]), parts)
+    assert racks(found) == []
+    ld = {t["id"]: t for t in r["tasks"]}["R"]["delivery"]["loads"][0]
+    assert ld["path"][ld["handoff"]] == [8000, 2700]

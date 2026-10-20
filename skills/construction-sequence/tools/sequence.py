@@ -42,6 +42,7 @@ import yaml
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import crane  # noqa: E402  (beside this file)
+import delivery  # noqa: E402
 
 DAYS = {"mon": 0, "tue": 1, "wed": 2, "thu": 3, "fri": 4, "sat": 5, "sun": 6}
 DEP = re.compile(r"^\s*(?P<id>[^:+\-\s?][^:+\s?]*?)\s*(?::(?P<kind>FS|SS|FF))?"
@@ -68,8 +69,9 @@ def _compile_rule(rule):
         raise PlanError(f"rule keys are path, label and name; got {sorted(unknown)}")
     out = {}
     if "path" in rule:
-        p = str(rule["path"])
-        out["path"] = re.compile(p) if p.startswith("^") else p
+        # one group, or a list: every one on the tree path
+        ps = rule["path"] if isinstance(rule["path"], list) else [rule["path"]]
+        out["path"] = [re.compile(str(p)) if str(p).startswith("^") else str(p) for p in ps]
     if "label" in rule:
         out["label"] = re.compile(str(rule["label"]))
     if "name" in rule:
@@ -88,16 +90,15 @@ def compile_rules(rules):
 
 def matches(item, rules):
     """True if any rule matches. `path` matches any group on the tree path
-    (exactly, or as a regex when it starts with ^); `label` is a regex search
+    (exactly, or as a regex when it starts with ^), and a list of them must
+    all be there; `label` is a regex search
     on the label; `name` is the FreeCAD internal name, exactly."""
     for rule in rules:
         ok = True
         if "path" in rule:
-            p = rule["path"]
-            if isinstance(p, str):
-                ok = p in item.get("path", [])
-            else:
-                ok = any(p.search(g) for g in item.get("path", []))
+            groups = item.get("path", [])
+            ok = all((p in groups) if isinstance(p, str)
+                     else any(p.search(g) for g in groups) for p in rule["path"])
         if ok and "label" in rule:
             ok = bool(rule["label"].search(item.get("label", "")))
         if ok and "name" in rule:
@@ -164,6 +165,7 @@ class Task:
     temp: list = field(default_factory=list)
     lift: bool = False
     crane: dict | None = None
+    delivery: dict | None = None
     note: str = ""
     es: int = 0          # early start, working-day index
     ef: int = 0          # early finish, exclusive
@@ -212,7 +214,8 @@ def load_tasks(plan, mode):
                 source=str(t["source"]), builds=compile_rules(t.get("builds")),
                 removes=compile_rules(t.get("removes")),
                 temp=compile_rules(t.get("temp")), lift=bool(t.get("lift")),
-                crane=t.get("crane"), note=t.get("note", "")))
+                crane=t.get("crane"), delivery=t.get("delivery"),
+                note=t.get("note", "")))
     if not tasks:
         raise NoTasks("the plan has no tasks for this mode")
     return layers, tasks, all_ids
@@ -463,6 +466,10 @@ def compile_plan(plan, parts, overlays, mode=None):
                                        overlay_state, solids, cal, matches,
                                        compile_rules)
     checks.extend(crane_checks)
+    delivery_checks, deliveries = delivery.check(plan, tasks, by_id, part_state, overlays,
+                                                 overlay_state, solids, cal, matches,
+                                                 compile_rules)
+    checks.extend(delivery_checks)
 
     gone = {n for n, rec in part_state.items() if rec.get("remove")}
     zones, clashes = access_zones(solids, plan.get("service_access") or [],
@@ -490,6 +497,7 @@ def compile_plan(plan, parts, overlays, mode=None):
                           for a, k, g in t.after],
                 "source": t.source, "lift": t.lift, "crane": t.crane,
                 "setup": setups.get(t.id),
+                "delivery": deliveries.get(t.id),
                 "note": t.note, "parts": claimed[t.id]}
 
     out_tasks = [task_out(t) for t in sorted(tasks, key=lambda t: (t.es, t.id))]
@@ -510,6 +518,10 @@ def compile_plan(plan, parts, overlays, mode=None):
         "openings": crane_notes["openings"],
         "isolations": crane_notes["isolations"],
         "fence_solids": crane_notes["fence_solids"],
+        # Cut away in the view while anything is delivered inside.
+        "roof_parts": [p["name"] for p in solids
+                       if (plan.get("logistics") or {}).get("roof")
+                       and matches(p, compile_rules(plan["logistics"]["roof"]))],
     }
 
 
@@ -531,6 +543,20 @@ def report(result):
     for c in result["checks"]:
         lines.append(f"- **{c['level']}** ({c['check']}): {c['text']}")
     return "\n".join(lines) + "\n"
+
+
+def load_parts(base, model):
+    """model.parts is one part table or a list of them. A table with
+    `replaces` (explode_links.py) stands in for those parts of the others."""
+    paths = model.get("parts")
+    if not paths:
+        raise PlanError("model.parts is not set in the plan")
+    tables = []
+    for p in paths if isinstance(paths, list) else [paths]:
+        with open(os.path.join(base, p)) as fh:
+            tables.append(json.load(fh))
+    replaced = {n for t in tables for n in t.get("replaces", [])}
+    return [p for t in tables for p in t["part_table"] if p["name"] not in replaced]
 
 
 def main(argv=None):
@@ -561,7 +587,7 @@ def main(argv=None):
             return json.load(fh)
 
     try:
-        parts = load("parts")["part_table"]
+        parts = load_parts(base, model)
         overlays = load("overlays")["overlays"] if model.get("overlays") else []
         result = compile_plan(plan, parts, overlays, a.mode)
     except NoTasks as exc:

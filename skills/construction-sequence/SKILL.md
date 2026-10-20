@@ -61,6 +61,13 @@ works-sequence group and existing items that will be removed. Run it with a
 minimal plan (site, start, model paths, one layer) to get the part table, then
 write the real plan from what the model contains.
 
+A linked component (an `App::Link`, such as a vendor's IT pod) exports as
+one part. To deliver what is inside it piece by piece (racks, busway,
+containment), add `--explode "^POD \d - "` (a regex on the link's label):
+`tools/explode_links.py` writes `exploded.glb` and `exploded.parts.json`, whose
+parts stand in for the links. List both tables in `model.parts` and both GLBs
+in `model.glb`.
+
 To see what is there:
 
 ```bash
@@ -102,6 +109,20 @@ drives in and out on them along `logistics.crane.route_in` and `lane_y`
 (model mm). Mobilise for the lifts, not for the site: the compiler warns when
 a crane would stand idle more than `max_idle_days` (default 5).
 
+Indoor deliveries. A task with `delivery: {door, unit, order, aisles}` brings
+what it builds off a truck and through a loading door on a forklift. The door
+goes in `logistics.doors` with its solid, the truck's spot, the forklift's
+path outside and its first point inside. `unit: item` carries each load (racks,
+CDUs, fan walls) to its place, the furthest from the door first, or in
+`builds` order with `order: listed`. With `aisles: [{y, via}]` it travels the
+aisle nearest the load, then rolls square into its slot. An aisle's
+`handoff_x` is where the forklift sets the load down and skates take it on at
+its own width, for an inner door narrower than the forklift. `unit: pallet,
+groups: [regex, ...]` brings one crate per group (service-run parts) to the
+aisle in front of it, and the group goes up piece by piece. Anything that
+connects to an item delivered later, such as whips into racks, belongs to a
+task after that delivery: the `support` check catches it.
+
 Dependencies are quoted strings: `"C1"` (finish to start), `"C1+5"` (five
 clear working days after), `"C1:SS+3"` (three days after C1 starts), and
 `"B3?"` (only if B3 is in this mode).
@@ -129,6 +150,11 @@ not passed. Clear every error and review every warning with the user:
 | `crane-route` (error) | Driving in, between set-ups or out, the crane passes through something standing, or crosses a fence line outside a gate |
 | `truck-park` (error) | The delivery truck's spot on the lane is blocked or crosses a fence |
 | `crane-idle` (error) | A crane mobilised long before its first lift, or standing between lifts: split it into visits |
+| `delivery-plan` (error) | A delivery names a door the plan does not define or the model does not have, or uses it before it is built |
+| `delivery-door` (error) | A load, narrow side first, is wider or taller than the door it comes through (with the forklift's lift) |
+| `delivery-route` (error) | Truck to door to place, the load meets something standing on the day, including loads this task has already placed |
+| `delivery-truck` (error) | The delivery truck's spot is blocked or crosses a fence |
+| `delivery-clash` | The model puts a load where something already stands (a rack overlapping a column): fix the model, not the route |
 | `crane-nogo` (error) | The crane's footprint enters a drawn exclusion zone, or comes nearer an overhead line than the plan's `clearance_m`; with no clearance set, the nearest approach is a warning to confirm with the network operator |
 
 Fence sections can be taken down for the crane: `logistics.openings` names a
@@ -150,7 +176,9 @@ python3 -m http.server -d out 8790      # http://127.0.0.1:8790/?mode=refit
 ```
 
 Step through it with the user. Play runs six days a second and slows to half a
-day a second during crane lifts. Check the order reads right at each layer
+day a second during crane lifts and a day and a half during deliveries,
+when the roof goes see-through and a forklift (one per delivery under way)
+carries each load in from its truck. Check the order reads right at each layer
 change, lifted items come in from above, temporary works appear only while
 their task runs, and the final layer shows every service zone.
 
@@ -169,10 +197,13 @@ for a confidential site.
 | `tools/extract_overlays.py` | FreeCAD 2D linework to `overlays.json` (freecadcmd) |
 | `tools/sequence.py` | Plan to dated programme, part map and checks |
 | `tools/crane.py` | The crane and truck logistics checks |
+| `tools/delivery.py` | The indoor delivery checks: door, truck, forklift route |
+| `tools/explode_links.py` | Linked components part by part (freecadcmd) |
 | `tools/viewer/` | The 4D viewer (three.js, from a pinned CDN version) |
 | `templates/sequence.template.yaml` | A blank plan |
 | `references/layers.md` | The standard layers, their contents, dependencies and temporary works |
 | `tests/test_sequence.py` | The compiler, on an invented site |
+| `tests/test_delivery.py` | The delivery checks, on an invented hall |
 
 Requires FreeCAD 1.x (`freecadcmd`), PyYAML, and `model-review` beside the
 skill (`MODEL_REVIEW=` to point elsewhere).

@@ -31,6 +31,10 @@ logistics:
     max_idle_days: 5               # longer between crane tasks: a separate visit
   barriers: []                     # fence linework the crane may cross only at a gate
   gates: []                        # gate openings in it
+  forklift: {size_m: [2.9, 1.2], lift_m: 0.15}
+  doors: {}                        # LG-1: {door: [rules], truck_at: [x, y],
+                                   #        outside: [[x, y], ...], inside: [x, y]}
+  roof: []                         # made see-through during deliveries
 
 existing:
   all: []                   # the utility's or a neighbour's assets
@@ -100,6 +104,18 @@ layers:
         temp: []            # outriggers, lift radii, no-go zones
         crane: {model: <crane>, setup: CS1}
 
+  - id: L7
+    name: IT equipment delivery and installation
+    colour: "#7b2cbf"
+    tasks:
+      - id: T1
+        name: Racks delivered and rolled in
+        days: 10
+        after: ["K1"]
+        source: ALLOWANCE
+        builds: []
+        delivery: {door: LG-1, order: far_first, aisles: []}   # [{y: mm, via: [[x, y]]}]
+
   - id: L8
     name: Operation and servicing access
     colour: "#0f9d8a"
@@ -107,7 +123,7 @@ layers:
       - id: O1
         name: Servicing access and replacement routes
         days: 5
-        after: ["K1"]
+        after: ["T1"]
         source: display period, not a works task
         temp: []            # forklift lanes, tanker path, failed-module laydown
 

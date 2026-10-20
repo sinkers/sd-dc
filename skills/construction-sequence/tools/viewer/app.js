@@ -83,33 +83,41 @@ async function main() {
     $('modes').appendChild(b);
   }
 
-  // model.glb, or the plan's own GLB name. The meshopt decoder is only
-  // attached when the file needs it: it compiles WebAssembly, which some
-  // hosts refuse.
-  const glb = plans[first].model && plans[first].model.glb
-    ? plans[first].model.glb.split('/').pop() : 'model.glb';
+  // The plan's GLBs (one, or a list: the main export and any exploded
+  // components), or model.glb. The meshopt decoder is only attached when a
+  // file needs it: it compiles WebAssembly, which some hosts refuse.
+  const named = plans[first].model && plans[first].model.glb;
+  const files = (Array.isArray(named) ? named : [named || 'model.glb'])
+    .map((f) => f.split('/').pop());
   const loader = new GLTFLoader();
-  // A host that will not serve .glb gets the model as base64 text
-  // (model.glb.txt), decoded here.
-  const head = await fetch(glb).then(async (r) => {
-    if (!r.ok) throw new Error(`${glb}: ${r.status}`);
-    if (!glb.endsWith('.txt')) return r.arrayBuffer();
-    const bin = atob((await r.text()).trim());
-    const out = new Uint8Array(bin.length);
-    for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
-    return out.buffer;
-  });
-  if (new TextDecoder().decode(new Uint8Array(head, 0, Math.min(head.byteLength, 200000)))
-    .includes('EXT_meshopt_compression')) {
-    const { MeshoptDecoder } = await import('three/addons/libs/meshopt_decoder.module.js');
-    loader.setMeshoptDecoder(MeshoptDecoder);
+  model = new THREE.Group();
+  for (const glb of files) {
+    // A host that will not serve .glb gets the model as base64 text
+    // (model.glb.txt), decoded here.
+    const head = await fetch(glb).then(async (r) => {
+      if (!r.ok) throw new Error(`${glb}: ${r.status}`);
+      if (!glb.endsWith('.txt')) return r.arrayBuffer();
+      const bin = atob((await r.text()).trim());
+      const out = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+      return out.buffer;
+    });
+    if (new TextDecoder().decode(new Uint8Array(head, 0, Math.min(head.byteLength, 200000)))
+      .includes('EXT_meshopt_compression')) {
+      const { MeshoptDecoder } = await import('three/addons/libs/meshopt_decoder.module.js');
+      loader.setMeshoptDecoder(MeshoptDecoder);
+    }
+    model.add((await loader.parseAsync(head, '')).scene);
   }
-  model = (await loader.parseAsync(head, '')).scene;
   scene.add(model);
   model.updateMatrixWorld(true);
   model.traverse((o) => {
     const name = o.userData && o.userData.name;
     if (!name || parts.has(name)) return;
+    // a container (the GLB's root) is not a part; the parts under it are
+    let container = false;
+    o.traverse((c) => { if (c !== o && c.userData && c.userData.name) container = true; });
+    if (container) return;
     const mats = [];
     o.traverse((m) => {
       if (!m.isMesh) return;
@@ -159,6 +167,7 @@ function usePlan(mode) {
   buildCranes();
   buildZones();
   buildNotes();
+  buildDeliveries();
   $('bar').innerHTML = '';
   $('checks').innerHTML = '';
   buildPanels();
@@ -601,6 +610,138 @@ function updateNotes(d) {
   }
 }
 
+// ---------------------------------------------------------------- deliveries
+// A delivery task (delivery: {door, unit}) parks a truck and runs a forklift
+// along the path the compiler checked: from the truck, through the door, to
+// each load's place. Items are carried and set down; a pallet group arrives
+// as a crate and is then put up piece by piece.
+const fork = { tasks: [] };
+
+function buildDeliveries() {
+  if (fork.group) scene.remove(fork.group);
+  fork.tasks = plan.tasks.filter((t) => t.delivery && t.delivery.loads.length);
+  for (const t of fork.tasks) {
+    for (const ld of t.delivery.loads) {
+      ld.pts = ld.path.map((p) => fcToWorld(p[0], p[1]));
+      ld.parts = ld.names.map((n) => parts.get(n)).filter(Boolean);
+      const box = new THREE.Box3();
+      for (const p of ld.parts) box.union(p.box);
+      ld.box = box;
+      ld.centre = box.getCenter(new THREE.Vector3());
+      ld.height = box.max.y - box.min.y;
+      // put up from the bottom, then along the run
+      ld.order = [...ld.parts].sort((a, b) => (a.box.min.y - b.box.min.y)
+        || (a.box.min.x - b.box.min.x));
+    }
+  }
+  fork.rigs = [];
+  fork.group = new THREE.Group();
+  scene.add(fork.group);
+}
+
+// one forklift, crate and truck per delivery under way at the same time
+function rig(i) {
+  while (fork.rigs.length <= i) {
+    const g = new THREE.Group();
+    const lift = new THREE.Group();
+    const body = solidBox([2.0, 1.4, 1.2], 0xe07b22); body.position.set(-0.6, 0.9, 0); lift.add(body);
+    const cage = solidBox([1.0, 0.9, 1.1], 0x30363c); cage.position.set(-0.8, 2.0, 0); lift.add(cage);
+    const mast = solidBox([0.15, 2.4, 1.0], 0x30363c); mast.position.set(0.5, 1.2, 0); lift.add(mast);
+    for (const z of [-0.35, 0.35]) {
+      const tine = solidBox([1.1, 0.06, 0.12], 0x9aa5b1); tine.position.set(1.1, 0.12, z); lift.add(tine);
+    }
+    g.add(lift);
+    const crate = solidBox([1.2, 1.0, 1.0], 0xb08b55);
+    g.add(crate);
+    const truck = new THREE.Group();
+    const bed = solidBox([11, 1.2, 2.5], 0x5d6670); bed.position.y = 0.9; truck.add(bed);
+    const tcab = solidBox([2.4, 2.6, 2.5], 0x7f9cb3); tcab.position.set(6.7, 1.6, 0); truck.add(tcab);
+    g.add(truck);
+    fork.group.add(g);
+    fork.rigs.push({ group: g, lift, crate, truck });
+  }
+  return fork.rigs[i];
+}
+
+function placeLoad(ld, at, raise) {
+  const d = at.clone().sub(ld.centre);
+  for (const p of ld.parts) {
+    p.node.visible = true;
+    p.node.position.set(p.base.x + d.x * 1000, p.base.y - d.z * 1000,
+      p.base.z + (d.y + raise) * 1000);
+  }
+}
+
+function updateDeliveries(d) {
+  if (!fork.group) return;
+  const active = fork.tasks.filter((x) => d >= x.s && d < x.f);
+  fork.rigs.forEach((r, i) => { r.group.visible = i < active.length; });
+  active.forEach((t, i) => updateDelivery(t, d, rig(i)));
+  if (!active.length) return;
+  // see inside while it happens
+  for (const name of plan.roof_parts || []) {
+    const p = parts.get(name);
+    if (p) for (const { m } of p.mats) { m.opacity = 0.12; m.depthWrite = false; }
+  }
+}
+
+function updateDelivery(t, d, fk) {
+  const loads = t.delivery.loads;
+  const n = loads.length;
+  const w = (d - t.s) / (t.f - t.s);
+  const k = Math.min(Math.floor(w * n), n - 1);
+  const v = w * n - k;
+  for (let i = 0; i < n; i++) {
+    const ld = loads[i];
+    if (i > k) for (const p of ld.parts) p.node.visible = false;   // not delivered yet
+  }
+  const ld = loads[k];
+  const truckAt = t.delivery.truck_at;
+  fk.truck.visible = !!truckAt;
+  if (truckAt) fk.truck.position.copy(fcToWorld(truckAt[0], truckAt[1]));
+  fk.crate.visible = false;
+  // the forklift's leg: out loaded (0-0.7), set down (0.7-0.8), back (0.8-1)
+  let at, heading = 0, loaded = false;
+  // with a hand-off the forklift stops there and the load goes on on skates
+  const h = ld.handoff;
+  const go = h != null ? ld.pts.slice(0, h + 1) : ld.pts;
+  if (h != null && v >= 0.45 && v < 0.7) {
+    const a = along(go, 1); at = a.p; heading = a.heading;
+    const s = along(ld.pts.slice(h), (v - 0.45) / 0.25);
+    placeLoad(ld, s.p.clone().setY(ld.centre.y), 0.05);
+  } else if (v < 0.7) {
+    const a = along(go, v / (h != null ? 0.45 : 0.7)); at = a.p; heading = a.heading; loaded = true;
+  } else if (v < 0.8) {
+    const a = along(go, 1); at = a.p; heading = a.heading;
+  } else {
+    const a = along([...go].reverse(), (v - 0.8) / 0.2); at = a.p; heading = a.heading + Math.PI;
+  }
+  fk.lift.position.copy(at);
+  fk.lift.rotation.y = heading;
+  // the load rides ahead of the mast
+  const ahead = new THREE.Vector3(Math.cos(heading), 0, -Math.sin(heading));
+  if (ld.crate) {
+    for (const p of ld.parts) p.node.visible = false;
+    if (v < 0.7) {
+      fk.crate.visible = true;
+      fk.crate.position.copy(at).addScaledVector(ahead, 1.4).setY(0.65);
+    } else {
+      // crate set down; the group goes up piece by piece
+      fk.crate.visible = v < 0.9;
+      fk.crate.position.copy(go[go.length - 1]).setY(0.5);
+      const shown = Math.floor(ld.order.length * Math.min((v - 0.7) / 0.3, 1));
+      for (let i = 0; i < shown; i++) ld.order[i].node.visible = true;
+    }
+  } else if (h != null && v >= 0.45 && v < 0.7) {
+    // on skates: placed above
+  } else if (loaded) {
+    placeLoad(ld, at.clone().addScaledVector(ahead, 0.4 + (ld.box.max.x - ld.box.min.x) / 2)
+      .setY(ld.centre.y), 0.15);
+  } else {
+    placeLoad(ld, ld.centre, 0);
+  }
+}
+
 function buildZones() {
   zoneGroup = new THREE.Group();
   const blocked = new Set(plan.checks.filter((c) => c.check === 'access').map((c) => c.part));
@@ -659,6 +800,9 @@ function setDate(offset) {
   current = Math.max(0, Math.min(offset, t1 - t0));
   const d = t0 + current;
   const ghost = $('ghost').checked;
+  // A part the plan does not use (excluded, or a link its exploded parts
+  // replace) is not drawn.
+  for (const [name, p] of parts) if (!(name in plan.parts)) p.node.visible = false;
   for (const [name, st] of Object.entries(plan.parts)) {
     const p = parts.get(name);
     if (!p) continue;
@@ -697,6 +841,7 @@ function setDate(offset) {
   }
   updateCrane(d);
   updateNotes(d);
+  updateDeliveries(d);
   const last = plan.layers[plan.layers.length - 1];
   zoneGroup.visible = $('zones').checked && last.start && d >= day(last.start);
 
@@ -821,7 +966,8 @@ function animate(now = performance.now()) {
     // Six days a second, slowing to half a day a second while a crane lifts.
     const d = t0 + current;
     const lifting = crane.tasks.some((t) => !t.crane.role && d >= t.s && d < t.f);
-    setDate(current + dt * (lifting ? 0.5 : 6));
+    const carrying = fork.tasks.some((t) => d >= t.s && d < t.f);
+    setDate(current + dt * (lifting ? 0.5 : carrying ? 1.5 : 6));
     if (current >= t1 - t0) { playing = false; $('play').textContent = 'Play'; }
   }
   if ($('follow').checked && crane.group && crane.group.visible) {
@@ -836,7 +982,7 @@ function animate(now = performance.now()) {
 }
 
 // For scripted checks and screenshots: step the view to a date offset.
-window.sequenceView = { setDate, crane, camera, controls, get plan() { return plan; } };
+window.sequenceView = { setDate, crane, camera, controls, parts, get plan() { return plan; } };
 
 main().catch((err) => {
   $('loading').textContent = `Could not load the sequence: ${err.message}`;

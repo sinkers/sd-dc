@@ -76,6 +76,8 @@ def test_rules_match_path_label_and_name():
     assert not sq.matches(PARTS[0], r)
     assert sq.matches(PARTS[2], sq.compile_rules([{"path": "^GEN \\d"}]))
     assert sq.matches(PARTS[2], sq.compile_rules("GEN 1 UNIT"))
+    assert sq.matches(PARTS[2], sq.compile_rules([{"path": ["Plant", "^GEN"]}]))
+    assert not sq.matches(PARTS[2], sq.compile_rules([{"path": ["Plinths", "^GEN"]}]))
 
 
 def test_calendar_skips_weekends_and_holidays():
