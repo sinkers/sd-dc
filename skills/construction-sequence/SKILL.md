@@ -138,6 +138,19 @@ marks its dates over the timeline. `wet_days: N` says how many of its `days`
 are an allowance for rain. Until one is set, the `weather` check warns: take
 N from the site's rain days for the month the task falls in.
 
+Operational spacing. Each `service_access` rule names the requirement rows
+it answers to (`basis: [R-001, ...]`). The rows come from the project's
+spacing register, copied under `requirements: {source: {doc, rev, date,
+url}, rows: {R-001: {text, value, treatment, basis, min_m}}}`. `min_m` is
+the least clearance a row allows. Clicking an item in the viewer shows its
+rule, what stands in its clearance, and the cited rows, linked to the
+register.
+
+The viewer writes no text over the model. Messages about what is happening
+(the crane's lift, fence sections down, a truck backing in, dry days only)
+show in the bar at the bottom, and the first view fits the whole site in the
+space the panels leave clear.
+
 Dependencies are quoted strings: `"C1"` (finish to start), `"C1+5"` (five
 clear working days after), `"C1:SS+3"` (three days after C1 starts), and
 `"B3?"` (only if B3 is in this mode).
@@ -172,6 +185,7 @@ not passed. Clear every error and review every warning with the user:
 | `delivery-surface` (error) | Truck to door, the forklift (its width either side of its line) leaves the hardstand, or drives on hardstand not yet built |
 | `delivery-crane` (error) | A delivery runs on a crane lift day, and its truck, the truck's way in, or the forklift meets the crane's outrigger spread or its module truck |
 | `delivery-clash` | The model puts a load where something already stands (a rack overlapping a column): fix the model, not the route |
+| `requirement` | A service clearance cites a requirement the plan does not hold (error), is smaller than a cited row's `min_m`, or cites none |
 | `weather` | A dry-days-only task with no wet-day allowance in its duration |
 | `crane-nogo` (error) | The crane's footprint enters a drawn exclusion zone, or comes nearer an overhead line than the plan's `clearance_m`; with no clearance set, the nearest approach is a warning to confirm with the network operator |
 

@@ -126,7 +126,8 @@ async function main() {
       mats.push({ m: m.material, colour: m.material.color.clone() });
     });
     parts.set(name, { node: o, base: o.position.clone(), mats,
-      box: new THREE.Box3().setFromObject(o), label: o.userData.label || name });
+      box: new THREE.Box3().setFromObject(o), label: o.userData.label || name,
+      path: o.userData.path || [] });
   });
 
   buildGround();
@@ -243,29 +244,38 @@ function clusters(names) {
   }).sort((p, q) => p.centre.x - q.centre.x);
 }
 
-// A text label that always faces the camera.
+// A message about something in the scene. It is not drawn over the model:
+// while it (and everything above it) is visible, the banner at the bottom
+// shows its text.
 function label(text, at, colour = '#e8c547') {
-  const c = document.createElement('canvas');
-  const ctx = c.getContext('2d');
-  const font = '600 44px -apple-system, Segoe UI, sans-serif';
-  ctx.font = font;
-  c.width = Math.ceil(ctx.measureText(text).width) + 36;
-  c.height = 70;
-  ctx.font = font;
-  ctx.fillStyle = 'rgba(15,19,23,.85)';
-  ctx.fillRect(0, 0, c.width, c.height);
-  ctx.fillStyle = colour;
-  ctx.textBaseline = 'middle';
-  ctx.fillText(text, 18, c.height / 2);
-  const tex = new THREE.CanvasTexture(c);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  // Same size on screen however far the camera is.
-  const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, depthTest: false,
-    sizeAttenuation: false }));
-  sprite.scale.set(c.width / c.height * 0.04, 0.04, 1);
-  sprite.position.copy(at);
-  sprite.renderOrder = 10;
-  return sprite;
+  const o = new THREE.Object3D();
+  o.position.copy(at);
+  o.userData.msg = { text, colour };
+  return o;
+}
+
+let bannerText = null;
+function updateBanner() {
+  const seen = new Map();
+  scene.traverseVisible((o) => {
+    const m = o.userData && o.userData.msg;
+    if (m && !seen.has(m.text)) seen.set(m.text, m.colour);
+  });
+  const key = [...seen.keys()].join('|');
+  if (key === bannerText) return;
+  bannerText = key;
+  const el = $('banner');
+  el.innerHTML = '';
+  el.hidden = !seen.size;
+  for (const [text, colour] of seen) {
+    const s = document.createElement('span');
+    s.className = 'msg';
+    s.style.borderColor = colour;
+    s.textContent = text;
+    el.appendChild(s);
+  }
+  // the panels above make room for the bar as it grows
+  document.documentElement.style.setProperty('--time-h', `${$('time').offsetHeight}px`);
 }
 
 function solidBox(size, colour) {
@@ -397,13 +407,11 @@ function placeBoom(pivot, tip) {
 function setTag(text, at) {
   if (crane.tagText !== text) {
     crane.group.remove(crane.tag);
-    crane.tag.material.map.dispose();
-    crane.tag.material.dispose();
     crane.tag = label(text, new THREE.Vector3());
     crane.group.add(crane.tag);
     crane.tagText = text;
   }
-  crane.tag.position.copy(at).add(new THREE.Vector3(0, 9, 0));
+  crane.tag.position.copy(at);
 }
 
 function moveLoad(load, centre, visible) {
@@ -574,7 +582,7 @@ function buildNotes() {
     const g = new THREE.Group();
     g.add(line);
     // Label on the outer (lower y) edge, at ground level, clear of the crane.
-    g.add(label('fence down', fcToWorld((x0 + x1) / 2, y0, 300)));
+    g.add(label(`Fence down: ${o.name || 'section'}`, fcToWorld((x0 + x1) / 2, y0, 300), '#ff9f43'));
     g.visible = false;
     scene.add(g);
     const a = tasks.get(o.open), b = tasks.get(o.close);
@@ -843,9 +851,34 @@ function frame() {
   const c = box.getCenter(new THREE.Vector3());
   const r = box.getSize(new THREE.Vector3()).length() / 2;
   controls.target.copy(c);
-  camera.position.set(c.x - r * 0.55, r * 0.75, c.z + r * 0.95);
   camera.far = r * 12;
   camera.updateProjectionMatrix();
+  // Back off until the whole model sits in the screen the panels leave
+  // clear: right of the layers panel, above the timeline.
+  const free = { l: 16, t: 16, r: innerWidth - 16, b: innerHeight - 16 };
+  const left = $('left').getBoundingClientRect(), time = $('time').getBoundingClientRect();
+  if (innerWidth > 900) free.l = left.right + 16;
+  free.b = time.top - 16;
+  const dir = new THREE.Vector3(-0.55, 0.75, 0.95).normalize();
+  const corners = [];
+  for (const x of [box.min.x, box.max.x]) for (const y of [box.min.y, box.max.y])
+    for (const z of [box.min.z, box.max.z]) corners.push(new THREE.Vector3(x, y, z));
+  const fits = (dist) => {
+    camera.position.copy(c).addScaledVector(dir, dist);
+    camera.lookAt(c);
+    camera.updateMatrixWorld();
+    return corners.every((p) => {
+      const q = p.clone().project(camera);
+      const x = (q.x + 1) / 2 * innerWidth, y = (1 - q.y) / 2 * innerHeight;
+      return x >= free.l && x <= free.r && y >= free.t && y <= free.b;
+    });
+  };
+  let lo = r * 0.2, hi = r * 6;
+  for (let i = 0; i < 30; i++) {
+    const mid = (lo + hi) / 2;
+    if (fits(mid)) hi = mid; else lo = mid;
+  }
+  fits(hi);
 }
 
 // ---------------------------------------------------------------- the date
@@ -1000,6 +1033,56 @@ function updatePanels(d) {
 }
 
 // ---------------------------------------------------------------- picking
+// The operational spacing a part is held to: its service clearance rule,
+// what stands in it, and the requirement rows the rule cites.
+function spacingHtml(name, esc) {
+  let zones = (plan.access_zones || []).filter((z) => z.part === name);
+  if (!zones.length) {
+    // a piece of a unit (its enclosure, its radiator): the unit's rule
+    const path = ((parts.get(name) || {}).path || []).join('/');
+    zones = (plan.access_zones || []).filter((z) => {
+      const q = (parts.get(z.part) || {}).path || [];
+      return path && q.join('/') === path;
+    });
+  }
+  if (!zones.length) return '';
+  const reqs = plan.requirements || {};
+  const rows = reqs.rows || {};
+  const src = reqs.source || {};
+  let html = '<h3>Operational spacing</h3>';
+  for (const z of zones) {
+    const r = (plan.service_rules || [])[z.rule] || { name: z.name, basis: [], ignore: [] };
+    html += `<div class="rule"><b>${esc(r.name)}</b>: ${z.clearance_m} m clear on every side, ` +
+      'its full height (a box round its plan)</div>';
+    if (r.ignore && r.ignore.length) html += `<div class="sub">Not counted: ${esc(r.ignore.join('; '))}</div>`;
+    if (r.note) html += `<div class="sub">${esc(r.note)}</div>`;
+    const c = plan.checks.find((x) => x.check === 'access' && x.part === name);
+    html += c ? `<div class="check">In the way: ${esc(c.text.split(': ').slice(1).join(': ') || c.text)}</div>`
+      : '<div class="sub">Clear once built.</div>';
+    if (!r.basis.length) html += '<div class="check">No requirement cited: an allowance.</div>';
+    for (const id of r.basis) {
+      const q = rows[id];
+      if (q && q.min_m != null && z.clearance_m < q.min_m)
+        html += `<div class="check">Less than ${esc(id)} asks: ${q.min_m} m</div>`;
+    }
+    for (const id of r.basis) {
+      const q = rows[id];
+      if (!q) continue;
+      const short = q.value.length > 220 ? `${q.value.slice(0, 220)}…` : q.value;
+      html += `<div class="req"><span class="rid">${esc(id)}</span> ${esc(q.text)}` +
+        `<div>${esc(short)}</div>` +
+        `<div class="sub">${esc(q.treatment)}${q.min_m != null ? ` · at least ${q.min_m} m` : ''}` +
+        ` · ${esc(q.basis)}</div></div>`;
+    }
+  }
+  if (src.doc) {
+    const name = `${src.doc}${src.rev ? ` Rev ${src.rev}` : ''}`;
+    html += `<div class="sub">From ${src.url ? `<a href="${esc(src.url)}" target="_blank" rel="noopener">${esc(name)}</a>`
+      : esc(name)}${src.date ? `, ${esc(src.date)}` : ''}</div>`;
+  }
+  return html;
+}
+
 const ray = new THREE.Raycaster();
 renderer.domElement.addEventListener('click', (e) => {
   const m = new THREE.Vector2((e.clientX / innerWidth) * 2 - 1, -(e.clientY / innerHeight) * 2 + 1);
@@ -1026,6 +1109,7 @@ renderer.domElement.addEventListener('click', (e) => {
     html += row('Duration source', esc(t.source));
   }
   if (!st.build && !st.remove) html += row('State', 'not in any task');
+  html += spacingHtml(o.userData.name, esc);
   pick.innerHTML = html;
   pick.style.display = 'block';
 });
@@ -1066,6 +1150,7 @@ function animate(now = performance.now()) {
   }
   controls.update();
   renderer.render(scene, camera);
+  updateBanner();
   requestAnimationFrame(animate);
 }
 

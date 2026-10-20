@@ -107,5 +107,8 @@ fi
 [ "$CHECK_ONLY" -eq 1 ] && { echo "checks passed"; exit 0; }
 
 echo "== 4. viewer"
-cp "$HERE/viewer/index.html" "$HERE/viewer/app.js" "$OUT/"
+cp "$HERE/viewer/app.js" "$OUT/"
+# app.js by its content hash, so a browser or CDN never runs a stale copy
+V="$(shasum "$HERE/viewer/app.js" | cut -c1-10)"
+sed "s#src=\"app.js\"#src=\"app.js?v=$V\"#" "$HERE/viewer/index.html" > "$OUT/index.html"
 echo "serve with: python3 -m http.server -d \"$OUT\" 8790   then open http://127.0.0.1:8790/"

@@ -354,6 +354,18 @@ def _touches(a, b, gap=50.0):
     return all(a[i] - gap <= b[i + 3] and b[i] - gap <= a[i + 3] for i in range(3))
 
 
+def _rule_text(rule):
+    """A plan rule as a reader sees it: 'path GEN 1 UNIT, label ^P-LT'."""
+    if not isinstance(rule, dict):
+        return f"group {rule}"
+    out = []
+    for k in ("path", "label", "name"):
+        if k in rule:
+            v = rule[k]
+            out.append(f"{k} {' and '.join(v) if isinstance(v, list) else v}")
+    return ", ".join(out)
+
+
 def access_zones(parts, rules_list, solids, gone=()):
     """Service clearance boxes round each target, and what stands in them.
 
@@ -373,7 +385,7 @@ def access_zones(parts, rules_list, solids, gone=()):
             box = [b[0] - c, b[1] - c, b[2], b[3] + c, b[4] + c, b[5]]
             zones.append({"name": spec.get("name", "access"), "part": p["name"],
                           "label": p["label"], "box": box,
-                          "clearance_m": c / 1000.0})
+                          "clearance_m": c / 1000.0, "rule": rules_list.index(spec)})
             hits = []
             for q in solids:
                 d = q["bbox"]
@@ -510,6 +522,33 @@ def compile_plan(plan, parts, overlays, mode=None):
                                    f"site's rain days for {cal.date(t.es):%B}"})
 
     gone = {n for n, rec in part_state.items() if rec.get("remove")}
+    # The requirements the service clearances answer to: each rule's `basis`
+    # names rows of `requirements.rows`; a row's `min_m` is the least
+    # clearance it allows.
+    reqs = plan.get("requirements") or {}
+    rows = reqs.get("rows") or {}
+    service_rules = []
+    for spec in plan.get("service_access") or []:
+        name = spec.get("name", "access")
+        basis = [str(b) for b in spec.get("basis") or []]
+        for b in basis:
+            if b not in rows:
+                checks.append({"level": "error", "check": "requirement",
+                               "text": f"{name} cites {b}, which requirements.rows does not hold"})
+            elif rows[b].get("min_m") is not None and \
+                    float(spec.get("clearance_m", 1.0)) < float(rows[b]["min_m"]):
+                checks.append({"level": "warn", "check": "requirement",
+                               "text": f"{name}: {spec.get('clearance_m', 1.0)} m clearance is "
+                                       f"less than {b} asks ({rows[b]['min_m']} m: "
+                                       f"{rows[b].get('text', '')})"})
+        if not basis:
+            checks.append({"level": "warn", "check": "requirement",
+                           "text": f"{name}: its {spec.get('clearance_m', 1.0)} m clearance "
+                                   f"cites no requirement"})
+        service_rules.append({"name": name, "clearance_m": float(spec.get("clearance_m", 1.0)),
+                              "targets": [_rule_text(r) for r in spec.get("targets") or []],
+                              "ignore": [_rule_text(r) for r in spec.get("ignore") or []],
+                              "basis": basis, "note": spec.get("note", "")})
     zones, clashes = access_zones(solids, plan.get("service_access") or [],
                                   solids, gone)
     for c in clashes:
@@ -551,6 +590,10 @@ def compile_plan(plan, parts, overlays, mode=None):
         "working_days": end, "layers": layers, "tasks": out_tasks,
         "parts": part_state, "overlays": overlay_state,
         "access_zones": zones, "checks": checks,
+        "service_rules": service_rules,
+        "requirements": {"source": reqs.get("source"),
+                         "rows": {k: v for k, v in rows.items()
+                                  if any(k in r["basis"] for r in service_rules)}},
         "model": plan.get("model", {}),
         # Passed through for the viewer: crane access route, lane, sizes.
         "logistics": plan.get("logistics", {}),

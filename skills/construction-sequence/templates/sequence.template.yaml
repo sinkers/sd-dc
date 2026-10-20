@@ -132,5 +132,11 @@ layers:
 service_access:
   - name: Generator service
     targets: [{path: "^GEN \\d"}]
-    clearance_m: 1.0        # source: vendor installation manual
+    clearance_m: 1.0
     ignore: []
+    basis: []               # requirement ids below, e.g. [R-001]
+
+# Rows of the project's spacing register the clearances cite.
+requirements:
+  source: {doc: <register id and title>, rev: <rev>, date: <YYYY-MM-DD>, url: <link>}
+  rows: {}                  # R-001: {text: ..., value: ..., treatment: ..., basis: ..., min_m: 1.0}

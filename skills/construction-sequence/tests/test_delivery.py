@@ -194,3 +194,25 @@ def test_a_part_is_carried_by_a_slab_only_where_its_outline_runs():
     under = sq.supports([slab, on, off], footprints=outline)
     assert under == {"A": ["HS"]}
     assert set(sq.supports([slab, on, off])) == {"A", "B"}             # by boxes, both
+
+
+def test_service_clearances_cite_their_requirements():
+    p = plan()
+    p["service_access"] = [
+        {"name": "Rack service", "targets": [{"path": "_42_IT_Racks"}], "clearance_m": 0.6,
+         "basis": ["R-1", "R-2"]},
+        {"name": "Fan service", "targets": [{"label": "^Fan wall$"}], "clearance_m": 0.5},
+    ]
+    p["requirements"] = {"source": {"doc": "Spacing register", "rev": "A"},
+                         "rows": {"R-1": {"text": "Rack front", "value": "1,000 mm",
+                                          "treatment": "MUST", "min_m": 1.0},
+                                  "R-3": {"text": "Unused", "value": "-", "treatment": "INFO"}}}
+    r = sq.compile_plan(p, PARTS, [], "refit")
+    found = [(c["level"], c["text"]) for c in r["checks"] if c["check"] == "requirement"]
+    assert ("error", "Rack service cites R-2, which requirements.rows does not hold") in found
+    assert any(l == "warn" and "less than R-1" in t for l, t in found)
+    assert any(l == "warn" and t.startswith("Fan service") for l, t in found)
+    assert r["service_rules"][0]["basis"] == ["R-1", "R-2"]
+    assert set(r["requirements"]["rows"]) == {"R-1"}          # only what a rule cites
+    zone = next(z for z in r["access_zones"] if z["part"] == "R1")
+    assert r["service_rules"][zone["rule"]]["name"] == "Rack service"
