@@ -25,6 +25,19 @@ const QUERY = new URLSearchParams(location.search);
 const WS_URL = QUERY.get('ws')
   || `${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/ws`;
 
+// Which hall the server runs decides the defaults: the 28-rack hall gets its own
+// geometry bundle, CFD streamlines and the bright look. Query params still win.
+const HALL = await fetch(WS_URL.replace(/^ws/, 'http').replace(/\/ws$/, '/healthz'))
+  .then(r => r.json()).then(j => j.hall).catch(() => null);
+const HALL_DEFAULTS = HALL === 'AU01-28R' ? { geom: 'geometry-28r', flow: 'cfd', look: 'bright' } : {};
+for (const [k, v] of Object.entries(HALL_DEFAULTS)) if (!QUERY.has(k)) QUERY.set(k, v);
+
+// `?geom=geometry-28r` loads another packed export (prepare_geometry.py EXPORT OUT).
+const GEOM = (QUERY.get('geom') || 'geometry').replace(/[^\w-]/g, '');
+// `?tour=60` flies a scripted camera path over 60 s (for screen recording);
+// `?note=...` adds a caption. window.tourDone goes true when the path ends.
+const TOUR_S = parseFloat(QUERY.get('tour') || '0');
+
 const TEMP_LO = 18, TEMP_HI = 50;      // colour ramp range, °C
 const PARTICLES_PER_RACK = 190;
 const PARTICLES_PER_RECIRC = 150;
@@ -95,6 +108,20 @@ const fill = new THREE.DirectionalLight(0x88aaff, 0.35);
 fill.position.set(-18, 14, 8);
 scene.add(fill);
 
+// `?look=bright`: a lifted slate background and stronger, flatter lighting for
+// video and projectors, where the default night scene crushes to black.
+const BRIGHT = QUERY.get('look') === 'bright';
+if (BRIGHT) {
+  renderer.setClearColor(0x3b4656);
+  scene.fog = new THREE.Fog(0x3b4656, 45, 110);
+  scene.children.filter(o => o.isHemisphereLight).forEach(h => {
+    h.intensity = 1.5; h.groundColor.set(0x505a68); });
+  key.intensity = 1.9;
+  fill.intensity = 0.9;
+  scene.add(new THREE.AmbientLight(0xffffff, 0.45));
+  document.body.classList.add('bright');
+}
+
 const groups = {};   // render group -> THREE.Group
 const rackMeshes = {};  // telemetry key -> mesh
 let manifest = null;
@@ -114,6 +141,14 @@ const MATERIALS = {
   hac: () => new THREE.MeshStandardMaterial({
     color: 0x6d7a8c, roughness: 0.5, metalness: 0.2,
     transparent: true, opacity: 0.30, side: THREE.DoubleSide,
+  }),
+  roof: () => new THREE.MeshStandardMaterial({
+    color: 0x9aa7b8, roughness: 0.9, transparent: true, opacity: 0.10,
+    side: THREE.DoubleSide, depthWrite: false,
+  }),
+  plenum: () => new THREE.MeshStandardMaterial({
+    color: 0x55606f, roughness: 0.7, transparent: true, opacity: 0.18,
+    side: THREE.DoubleSide, depthWrite: false,
   }),
   bulkheads: () => new THREE.MeshStandardMaterial({
     color: 0x55606f, roughness: 0.7, transparent: true, opacity: 0.35,
@@ -138,10 +173,11 @@ const MATERIALS = {
 
 async function loadGeometry() {
   const [mf, bin] = await Promise.all([
-    fetch('./geometry/manifest.json').then(r => r.json()),
-    fetch('./geometry/geometry.bin').then(r => r.arrayBuffer()),
+    fetch(`./${GEOM}/manifest.json`).then(r => r.json()),
+    fetch(`./${GEOM}/geometry.bin`).then(r => r.arrayBuffer()),
   ]);
   manifest = mf;
+  if (mf.bulkhead_top) AS_DRAWN_BULKHEAD_TOP = Math.round(mf.bulkhead_top * 100) / 100;
   const floats = new Float32Array(bin);
 
   for (const part of mf.parts) {
@@ -154,8 +190,25 @@ async function loadGeometry() {
     geom.computeVertexNormals();
 
     const mat = (MATERIALS[part.group] || MATERIALS.racks)();
+    if (BRIGHT) {
+      mat.side = THREE.DoubleSide;   // sections cut the solids open
+      const lift = { shell: 0x9aa7b8, racks: 0x8a95a5, fanwalls: 0x9aa6b8, gantry: 0x7d8899,
+                     bulkheads: 0xa3afbf, plenum: 0xa3afbf, hac: 0xb0bccb }[part.group];
+      if (lift !== undefined && mat.color) mat.color.set(lift);
+      if (part.group === 'shell') mat.opacity = 0.16;
+      if (part.group === 'plenum') { mat.opacity = 0.32; mat.color.set(0xc4ced9); }
+      if (part.group === 'roof') { mat.opacity = 0.12; mat.color.set(0xb8c3d0); }
+    }
     const mesh = new THREE.Mesh(geom, mat);
     mesh.name = part.name;
+    // Fixed draw order for the see-through parts, inside out. three.js otherwise
+    // re-sorts transparent meshes by centre distance every frame, and as the
+    // camera moves the large roof, shell and deck panels swap order, which shows
+    // as a whole-frame flash. None of them writes depth, so the order is stable.
+    if (mat.transparent) {
+      mesh.renderOrder = { hac: 1, bulkheads: 2, plenum: 3, roof: 4, shell: 5 }[part.group] ?? 1;
+      mat.depthWrite = false;
+    }
     g.add(mesh);
 
     if (part.group === 'racks') {
@@ -197,7 +250,8 @@ async function loadGeometry() {
   controls.update();
 
   // A floor grid gives the eye a ground plane the translucent shell cannot.
-  const grid = new THREE.GridHelper(56, 56, 0x1b2430, 0x141b25);
+  const grid = BRIGHT ? new THREE.GridHelper(56, 56, 0x5d6878, 0x4c5666)
+                      : new THREE.GridHelper(56, 56, 0x1b2430, 0x141b25);
   grid.rotation.x = Math.PI / 2;
   grid.position.set(mf.room.x[1] / 2, mf.room.y[1] / 2, 0.004);
   scene.add(grid);
@@ -280,13 +334,19 @@ class Streams {
       map: softSprite(),
       size: 0.30, vertexColors: true, transparent: true, opacity: 0.85,
       sizeAttenuation: true, depthWrite: false,
-      blending: THREE.AdditiveBlending,
+      blending: BRIGHT ? THREE.NormalBlending : THREE.AdditiveBlending,
     }));
     // Inactive particles are parked far below the floor rather than deleted, so
     // the geometry's bounding sphere is meaningless and three.js would frustum-cull
     // the entire system. Particle positions change every frame anyway, so there is
     // nothing useful to cull against.
     this.points.frustumCulled = false;
+    if (TOUR_S > 0) {
+      this.points.material.onBeforeCompile = (sh) => {
+        sh.vertexShader = sh.vertexShader.replace('#include <fog_vertex>',
+          'gl_PointSize = min(gl_PointSize, 18.0);\n#include <fog_vertex>');
+      };
+    }
     scene.add(this.points);
     groups.airflow = this.points;
   }
@@ -303,6 +363,14 @@ class Streams {
     const aisleY = (ha.y[0] + ha.y[1]) / 2;
     const baffleTop = ha.baffle_z[1];
     const roomY = mf.room.y;
+    // Sealed scheme (28-rack Rev C export): side baffles meet a plenum deck at
+    // 4.0 m and the pod ends are closed, so the only way out of the hot aisle is
+    // up through the open top into the return plenum, then along it to the rear
+    // of each fan wall. The export carries the deck as the `plenum` group.
+    this.sealed = mf.parts.some(p => p.group === 'plenum');
+    const deckZ = this.sealed ? Math.max(...mf.parts.filter(p => p.group === 'plenum' && p.name.startsWith('deck'))
+      .map(p => p.bbox ? p.bbox.max[2] : 4.0), 4.0) : 0;
+    const plenumZ = () => deckZ + 0.08 + Math.random() * 0.45;
 
     for (const [key, rack] of Object.entries(mf.racks)) {
       if (!rack.intake || !rack.exhaust) continue;
@@ -331,14 +399,17 @@ class Streams {
 
         // Hot side: rise inside the aisle, then leave either over the open top or
         // through the open end of the baffled channel.
-        const overTop = Math.random() < OVER_THE_TOP_FRACTION;
+        const overTop = this.sealed || Math.random() < OVER_THE_TOP_FRACTION;
         const rise = [
           e[0] + jitter(0.3),
           aisleY + jitter(1.2),
           overTop ? baffleTop + 0.10 + Math.random() * 0.25
                   : 2.3 + Math.random() * 1.5,
         ];
-        const exit = overTop
+        const exit = this.sealed
+          // up through the open top into the plenum above the deck
+          ? [e[0] + jitter(0.6), aisleY + jitter(1.2), plenumZ()]
+          : overTop
           // straight up and out of the open top, then drifting toward the end
           ? [e[0] + (nearEndX - e[0]) * (0.25 + Math.random() * 0.35),
              aisleY + jitter(1.6),
@@ -349,7 +420,11 @@ class Streams {
              2.3 + Math.random() * 1.5];
 
         // Crossing the room back toward the fan wall, spread over the full width.
-        const traverse = [
+        const traverse = this.sealed
+          // along the plenum, over the pod end, toward the fan wall
+          ? [nearEndX + (end === 'west' ? -1.8 : 1.8) + jitter(1.0),
+             aisleY + jitter(4.0), plenumZ()]
+          : [
           nearEndX + (end === 'west' ? -2.2 : 2.2) + jitter(1.4),
           roomY[0] + 0.4 + Math.random() * (roomY[1] - roomY[0] - 0.8),
           2.6 + Math.random() * 1.3,
@@ -368,8 +443,10 @@ class Streams {
       }
     }
 
-    // Recirculation / spill over the open containment top, per zone.
-    for (const [key, rack] of Object.entries(mf.racks)) {
+    // Recirculation / spill over the open containment top, per zone. Not drawn
+    // for the sealed scheme: there is no path over the baffles, and the CFD's
+    // 0.4-0.75 K intake rise does not say where the mixing happens.
+    for (const [key, rack] of Object.entries(this.sealed ? {} : mf.racks)) {
       if (!rack.intake || !rack.exhaust) continue;
       const pos = parseInt(key.slice(1), 10);
       const zone = `cold_${rack.row}_${pos <= 6 ? 'west' : 'east'}`;
@@ -440,7 +517,14 @@ class Streams {
     const t = r.slot * total;
 
     let cross;
-    if (t < aSide) {
+    if (this.sealed) {
+      // out of the plenum over the top of the unit (deck and unit both at 4.0 m)
+      cross = [
+        (body.min[0] + body.max[0]) / 2,
+        body.min[1] + 0.3 + Math.random() * (body.max[1] - body.min[1] - 0.6),
+        body.max[2] + 0.1 + Math.random() * 0.35,
+      ];
+    } else if (t < aSide) {
       // south side slot, over the bulkhead
       cross = [
         body.max[0] + (west ? 0.1 : -0.1),
@@ -566,7 +650,99 @@ class Streams {
   }
 }
 
+// ── CFD streamlines ──────────────────────────────────────────────────────────
+// `?flow=cfd`: particles follow streamlines traced through the CFD's own
+// time-averaged velocity field (fields/bake_streamlines.py), seeded on the fan
+// wall discharge faces, at the CFD's local speed and coloured by the CFD's air
+// temperature. This is the resolved flow at the design point, not a drawn route.
+// The twin still moves it: speed scales with the modules' total airflow against
+// the CFD's, and temperatures shift with the twin's supply air setpoint.
+class CfdStreams {
+  constructor(data, total = 7000) {
+    this.lines = data.lines.map(l => {
+      const p = l.p, n = l.t.length, arc = new Float32Array(n);
+      for (let k = 1; k < n; k++) {
+        const dx = p[3 * k] - p[3 * k - 3], dy = p[3 * k + 1] - p[3 * k - 2], dz = p[3 * k + 2] - p[3 * k - 1];
+        arc[k] = arc[k - 1] + Math.hypot(dx, dy, dz);
+      }
+      return { p, t: l.t, s: l.s, arc, len: arc[n - 1] };
+    }).filter(l => l.len > 0.5);
+    const sum = this.lines.reduce((a, l) => a + l.len, 0);
+    this.owner = []; this.at = [];
+    this.lines.forEach((l, li) => {
+      const n = Math.max(2, Math.round(total * l.len / sum));
+      for (let k = 0; k < n; k++) { this.owner.push(li); this.at.push(Math.random() * l.len); }
+    });
+    const n = this.owner.length;
+    this.seg = new Int32Array(n);
+    this.pos = new Float32Array(n * 3);
+    this.col = new Float32Array(n * 3);
+    const geom = new THREE.BufferGeometry();
+    geom.setAttribute('position', new THREE.BufferAttribute(this.pos, 3));
+    geom.setAttribute('color', new THREE.BufferAttribute(this.col, 3));
+    this.points = new THREE.Points(geom, new THREE.PointsMaterial({
+      map: softSprite(), size: 0.22, vertexColors: true, transparent: true, opacity: 0.85,
+      sizeAttenuation: true, depthWrite: false,
+      blending: BRIGHT ? THREE.NormalBlending : THREE.AdditiveBlending,
+    }));
+    this.points.frustumCulled = false;
+    if (TOUR_S > 0) {
+      this.points.material.onBeforeCompile = (sh) => {
+        sh.vertexShader = sh.vertexShader.replace('#include <fog_vertex>',
+          'gl_PointSize = min(gl_PointSize, 14.0);\n#include <fog_vertex>');
+      };
+    }
+    scene.add(this.points);
+    this.flowScale = 1; this.map = null;
+    this.cfdFlow = data.design_supply_kgs || 53.33;
+    this.bulkheadTop = AS_DRAWN_BULKHEAD_TOP;
+  }
+  setBulkheadTop(z) { this.bulkheadTop = z; }
+  update(f) {
+    if (!f || !f.supply) return;
+    // Air keeps moving while the rack fans run, even with every fan wall stopped,
+    // so the particle speed follows whichever is larger: fan-wall supply or the
+    // air the racks themselves are pushing.
+    const kgs = Object.values(f.supply).filter(u => u.on).reduce((a, u) => a + (u.flow_kgs ?? u.flow_m3h / 3600 * 1.17), 0);
+    const rackKgs = Object.values(f.racks || {}).reduce((a, r) => a + (r.flow_m3h || 0) / 3600 * 1.15, 0);
+    this.flowScale = Math.max(0, Math.max(kgs, rackKgs) / this.cfdFlow);
+    // Colours: the CFD field runs from 28 C supply to ~42.7 C return. Stretch it
+    // onto the twin's live cold side (mean rack intake) and hot aisle, so a
+    // fan-wall trip shows the whole hall heating rather than frozen CFD colours.
+    const ins = Object.values(f.racks || {}).map(r => r.t_in).filter(v => typeof v === 'number');
+    const lo = ins.length ? avg(ins) : (f.supply_setpoint_c ?? 28);
+    const hi = typeof f.hot_aisle === 'number' ? Math.max(f.hot_aisle, lo + 0.5) : lo + 14.7;
+    this.map = { lo, k: (hi - lo) / (CFD_RETURN_C - CFD_SUPPLY_C) };
+  }
+  cfdToLive(t) {
+    return this.map ? this.map.lo + (t - CFD_SUPPLY_C) * this.map.k : t;
+  }
+  step(dt) {
+    const c = new THREE.Color();
+    for (let i = 0; i < this.owner.length; i++) {
+      const l = this.lines[this.owner[i]];
+      let k = this.seg[i];
+      if (this.at[i] < l.arc[k]) k = 0;
+      while (k < l.arc.length - 2 && l.arc[k + 1] < this.at[i]) k++;
+      const sp = Math.max(0.15, l.s[k]) * this.flowScale;
+      this.at[i] += sp * dt;
+      if (this.at[i] >= l.len) { this.at[i] = 0; k = 0; }
+      this.seg[i] = k;
+      const a = l.arc[k], b = l.arc[k + 1], f = b > a ? (this.at[i] - a) / (b - a) : 0;
+      const j = i * 3, q = 3 * k;
+      this.pos[j] = l.p[q] + (l.p[q + 3] - l.p[q]) * f;
+      this.pos[j + 1] = l.p[q + 1] + (l.p[q + 4] - l.p[q + 1]) * f;
+      this.pos[j + 2] = l.p[q + 2] + (l.p[q + 5] - l.p[q + 2]) * f;
+      tempColor(this.cfdToLive(l.t[k] + (l.t[k + 1] - l.t[k]) * f), c);
+      this.col[j] = c.r; this.col[j + 1] = c.g; this.col[j + 2] = c.b;
+    }
+    this.points.geometry.attributes.position.needsUpdate = true;
+    this.points.geometry.attributes.color.needsUpdate = true;
+  }
+}
+
 const avg = (xs) => xs.reduce((a, b) => a + b, 0) / (xs.length || 1);
+const CFD_SUPPLY_C = 28.0, CFD_RETURN_C = 42.72;   // Rev C full-load streamline field
 
 // ── telemetry ────────────────────────────────────────────────────────────────
 let streams = null, hello = null, latest = null, ws = null;
@@ -752,7 +928,7 @@ document.querySelectorAll('#mode button').forEach(b => {
 // takes `bulkhead h3000|h4000` as a scenario knob). The area and velocity shown
 // here are computed from the geometry, which is a real answer to a real question
 // — just not one the thermal model contributes to.
-const AS_DRAWN_BULKHEAD_TOP = 3.0;
+let AS_DRAWN_BULKHEAD_TOP = 3.0;   // replaced by manifest.bulkhead_top on load
 
 function returnSlotArea(top) {
   const mf = manifest;
@@ -859,16 +1035,203 @@ function animate() {
   const dt = Math.min(0.05, (now - last) / 1000);
   last = now;
   if (streams) streams.step(dt);
-  controls.update();
+  if (tour) tour.step(now); else controls.update();
   renderer.render(scene, camera);
 }
 
-loadGeometry().then(() => {
-  streams = new Streams(manifest);
+// ── scripted camera tour ─────────────────────────────────────────────────────
+// `?tour=1`: a shot list for recording. Each shot holds on a cut-away section
+// (a global clipping plane) with a slow drift; between shots the camera eases
+// across while the old section slides out and the new one sweeps in.
+let tour = null;
+const HOLD_S = parseFloat(QUERY.get('hold') || '7');
+const MOVE_S = parseFloat(QUERY.get('move') || '6');
+function makeTour(mf) {
+  const ha = mf.hot_aisle, rm = mf.room;
+  const cx = (ha.x[0] + ha.x[1]) / 2, cy = (ha.y[0] + ha.y[1]) / 2;
+  const V = (x, y, z) => new THREE.Vector3(x, y, z);
+  const fw = mf.fanwall_bodies || {};
+  const wx = fw.west ? fw.west.centre[0] : rm.x[0] + 3;
+  // clip: [nx, ny, nz, c] keeps n.p + c >= 0. drift: eye offset over the hold.
+  const shots = [
+    { title: 'Pod 1 hall: 28 racks, return plenum above the deck',
+      eye: V(cx + 15, -13, 11), tgt: V(cx, cy, 1.2), clip: [0, 0, -1, 60], drift: V(-3, 0, -0.5) },
+    { title: `Section across the pod, x = ${cx.toFixed(1)} m`,
+      eye: V(rm.x[1] + 3.0, cy - 3.0, 3.0), tgt: V(cx, cy, 2.1), clip: [-1, 0, 0, cx], drift: V(0, 2.4, 0.2), fov: 21 },
+    { title: 'Looking down the hot aisle from the west end',
+      eye: V(rm.x[0] - 2.0, cy, 2.4), tgt: V(ha.x[1], cy, 1.6), clip: [1, 0, 0, -(ha.x[0] + 0.15)], drift: V(1.2, 0, 0.1), fov: 34 },
+    { title: `Long section on the hot aisle centreline, y = ${cy.toFixed(1)} m`,
+      eye: V(cx, cy - 15.0, 3.2), tgt: V(cx, cy, 2.0), clip: [0, 1, 0, -cy], drift: V(1.8, 1.5, 0) },
+    { title: 'Plan section at mid-rack height, z = 1.0 m',
+      eye: V(cx, cy - 5, 16), tgt: V(cx, cy, 0), clip: [0, 0, -1, 1.0], drift: V(0, 2.0, -1.5) },
+    { title: `West fan wall, section at y = ${cy.toFixed(1)} m`,
+      eye: V(wx + 7.5, cy - 6.0, 2.4), tgt: V(wx + 0.2, cy, 1.9), clip: [0, 1, 0, -cy], drift: V(0.8, 0.8, 0) },
+  ];
+  shots.push({ ...shots[0], title: shots[0].title });
+  const OPEN = 60;   // added to a plane's constant, it clips nothing
+  const plane = new THREE.Plane(new THREE.Vector3(0, 0, -1), OPEN);
+  // Per-material clipping, so the plenum deck and roof can be exempted from a
+  // horizontal cut: a flat 20 m deck crossing a horizontal section plane appears
+  // or vanishes in a single frame. For those cuts they fade with the sweep instead.
+  renderer.localClippingEnabled = true;
+  const fades = [];
+  scene.traverse(o => {
+    const m = o.material;
+    if (!m) return;
+    m.clippingPlanes = [plane];
+    const g = o.parent && Object.entries(groups).find(([, v]) => v === o.parent)?.[0];
+    if (g === 'plenum' || g === 'roof') fades.push({ m, base: m.opacity });
+  });
+  window.__clipPlane = plane;
+  const titleEl = document.createElement('div');
+  titleEl.id = 'shot-title';
+  document.body.appendChild(titleEl);
+  const ease = u => u < 0.5 ? 4 * u * u * u : 1 - Math.pow(-2 * u + 2, 3) / 2;   // cubic in-out
+  const eyeAt = (sh, h) => sh.eye.clone().addScaledVector(sh.drift, h);
+  // A point outside the building on the far side of a shot's eye from its
+  // target. Transitions go eye -> out -> out -> eye, so the section of the shot
+  // being left is only opened once the camera is clear of the overhead services,
+  // pipework and walls; flying through them is what made frames flash.
+  const box = { x: [rm.x[0] - 1.5, rm.x[1] + 1.5], y: [rm.y[0] - 1.5, rm.y[1] + 1.5], z: (rm.apex || 5) + 1.5 };
+  const inside = p => p.x > box.x[0] && p.x < box.x[1] && p.y > box.y[0] && p.y < box.y[1] && p.z < box.z;
+  const outside = (eye, tgt) => {
+    const d = eye.clone().sub(tgt); d.z = Math.max(d.z, 0); d.normalize();
+    const p = eye.clone();
+    for (let k = 0; k < 200 && inside(p); k++) p.addScaledVector(d, 0.25);
+    return p.addScaledVector(d, 2.0);
+  };
+  const legs = [];
+  for (let k = 0; k < shots.length - 1; k++) {
+    const a = shots[k], b = shots[k + 1];
+    const ea = eyeAt(a, 1), wa = outside(ea, a.tgt), wb = outside(b.eye, b.tgt);
+    // two outside points on opposite sides would still cut through the hall:
+    // if the straight line between them enters the box, go over the roof
+    let crosses = false;
+    for (let k = 1; k < 40 && !crosses; k++) crosses = inside(wa.clone().lerp(wb, k / 40));
+    const pts = [ea, wa];
+    if (crosses) {
+      // Orbit round the building on an ellipse instead of crossing the roof:
+      // passing over the target puts the camera looking straight down, where
+      // lookAt() whips the view round (49 deg in one frame), and a slerped view
+      // over the roof looks at empty sky.
+      const C = { x: (box.x[0] + box.x[1]) / 2, y: (box.y[0] + box.y[1]) / 2 };
+      const Ax = (box.x[1] - box.x[0]) / 2 + 5, Ay = (box.y[1] - box.y[0]) / 2 + 5;
+      const th = q => Math.atan2((q.y - C.y) / Ay, (q.x - C.x) / Ax);
+      const t0 = th(wa); let dth = th(wb) - t0;
+      dth = Math.atan2(Math.sin(dth), Math.cos(dth));
+      const z = Math.max(wa.z, wb.z, box.z + 3);
+      const n = Math.max(2, Math.ceil(Math.abs(dth) / (Math.PI / 8)));
+      for (let j = 0; j <= n; j++) {
+        const t = t0 + dth * j / n;
+        pts.push(new THREE.Vector3(C.x + Ax * Math.cos(t), C.y + Ay * Math.sin(t), z));
+      }
+    }
+    pts.push(wb, b.eye);
+    legs.push(new THREE.CatmullRomCurve3(pts, false, 'centripetal'));
+  }
+  // A section opens by sliding its plane just past the far side of the building,
+  // so the sweep spans the building and not 60 m of empty space (which crammed
+  // the whole visible change into two or three frames).
+  const corners = [];
+  for (const x of rm.x) for (const y of rm.y) for (const z of [0, (rm.apex || 5) + 0.5]) corners.push([x, y, z]);
+  const openK = c => 0.5 - Math.min(...corners.map(q => c[0] * q[0] + c[1] * q[1] + c[2] * q[2]));
+  const setClip = (c, w) => {
+    plane.normal.set(c[0], c[1], c[2]);
+    const k = Math.max(c[3], openK(c));
+    plane.constant = c[3] + (k - c[3]) * w;
+    const horizontal = Math.abs(c[2]) > 0.9 && c[3] < openK(c);   // a real horizontal section
+    for (const f of fades) {
+      f.m.clippingPlanes = horizontal ? [] : [plane];
+      f.m.opacity = horizontal ? f.base * w : f.base;
+    }
+  };
+  // Each pan lasts long enough to keep the peak camera speed gentle: a cubic
+  // ease peaks at 1.5x the mean speed, so mean <= 3 m/s keeps the peak <= 4.5.
+  const moveS = legs.map(l => Math.min(22, Math.max(MOVE_S, l.getLength() / 3.0)));
+  const starts = [0];
+  for (let k = 0; k < legs.length; k++) starts.push(starts[k] + HOLD_S + moveS[k]);
+  const total = starts[shots.length - 1] + HOLD_S * 0.5;
+  window.tourDone = false;
+  let t0 = null;
+  return {
+    total,
+    step(now) { if (t0 === null) t0 = now; this.at((now - t0) / 1000); },
+    // `which` = 'B' renders the same camera with the next shot's section; the
+    // recorder blends the two renders by window.tourBlend (cross-dissolve).
+    at(sec, which) {
+      let i = 0;
+      while (i < shots.length - 1 && sec >= starts[i + 1]) i++;
+      const local = sec - starts[i];
+      const MV = moveS[i] || MOVE_S;
+      const a = shots[i], b = shots[Math.min(i + 1, shots.length - 1)];
+      let eye, tgt, title, fade;
+      window.tourBlend = 0;
+      if (local < HOLD_S || i === shots.length - 1) {
+        const h = ease(Math.min(local / HOLD_S, 1));
+        eye = eyeAt(a, h); tgt = a.tgt.clone();
+        setClip(a.clip, 0);
+        title = a.title; fade = Math.min(1, local / 0.8, (HOLD_S - local) / 0.8 + 0.0001);
+        if (i === shots.length - 1) fade = Math.min(1, local / 0.8);
+      } else {
+        const u = (local - HOLD_S) / MV, e = ease(u);
+        eye = legs[i].getPointAt(e); tgt = a.tgt.clone().lerp(b.tgt, ease(Math.min(1, Math.max(0, (u - 0.2) / 0.6))));
+        // sections never sweep: a plane sliding past a large face parallel to it
+        // removes the whole face in one frame. The old section is held to mid-pan,
+        // the new one after, and the recorder cross-dissolves the two renders.
+        const blend = ease(Math.min(1, Math.max(0, (u - 0.32) / 0.36)));
+        window.tourBlend = blend;
+        if (which === 'B' || blend >= 1) setClip(b.clip, 0); else setClip(a.clip, 0);
+        title = ''; fade = 0;
+      }
+      const fa = a.fov || 48, fb = b.fov || 48;
+      const fov = (local < HOLD_S || i === shots.length - 1) ? fa
+        : fa + (fb - fa) * ease(Math.min(1, Math.max(0, ((local - HOLD_S) / MV - 0.2) / 0.6)));
+      if (Math.abs(camera.fov - fov) > 1e-3) { camera.fov = fov; camera.updateProjectionMatrix(); }
+      camera.position.copy(eye);
+      camera.lookAt(tgt);
+      titleEl.textContent = title;
+      titleEl.style.opacity = Math.max(0, fade).toFixed(3);
+      if (sec >= total) window.tourDone = true;
+    },
+  };
+}
+
+loadGeometry().then(async () => {
+  if (QUERY.get('flow') === 'cfd') {
+    const data = await fetch(`./${GEOM}/cfd_streams.json`).then(r => r.json());
+    streams = new CfdStreams(data);
+    for (let k = 0; k < 40; k++) streams.step(0.5);   // spread particles along the lines
+  } else {
+    streams = new Streams(manifest);
+  }
+  if (TOUR_S > 0) {
+    tour = makeTour(manifest);
+    window.tourSeconds = tour.total;
+    controls.enabled = false;
+    document.body.classList.add('touring');
+  }
+  if (QUERY.get('note')) {
+    const n = document.createElement('div');
+    n.id = 'tour-note'; n.className = 'panel'; n.textContent = QUERY.get('note');
+    document.body.appendChild(n);
+  }
   applyBulkheadTop(AS_DRAWN_BULKHEAD_TOP);
   document.getElementById('loading').style.display = 'none';
   connect();
-  animate();
+  // `?capture=1`: no free-running loop; a recorder calls renderFrame(t, dt) once
+  // per video frame, so the output is smooth however slow the renderer is.
+  if (QUERY.get('capture')) {
+    window.renderFrame = (t, dt, which) => {
+      if (streams && dt > 0) streams.step(dt);
+      if (tour) tour.at(t, which); else controls.update();
+      renderer.render(scene, camera);
+    };
+    window.tourPose = (t) => { if (tour) tour.at(t); return camera.position.toArray(); };
+    window.__cam = camera;
+    window.captureReady = true;
+  } else {
+    animate();
+  }
 }).catch(err => {
   console.error(err);
   document.getElementById('loaderr').textContent =

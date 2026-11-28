@@ -287,3 +287,25 @@ existing `cfd-cabinet-cooling/remote/` scripts.
 A transient run (`buoyantPimpleFoam`) would be the only way to validate the time
 constants, and is a genuinely more expensive proposition — worth flagging as a
 decision rather than assuming.
+
+## 28-rack Pod 1 calibration (26 Nov 2026)
+
+`dthall --hall au01-28r` models Rack Layout Rev I (2 x 14 at 800 mm, 771.5 kW to air)
+with its own parameters, `rom/dthall/params_au01_28r.json`, fitted by `dthall calibrate-28r`
+against the DAME-AU01-MEC-C02 Rev C steady CFD (`au01_28r_reference.json`, exported by
+`planning/cfd-au01-28rack/analysis/export_twin_reference.py`).
+
+- Fan walls run at the CFD duty, 13.33 kg/s per module, taken as 100 % fan speed.
+- Stage 1 fits the six coefficients of `calibrate.py` to full load. Stage 2 fits
+  `supply_reach` and `zone_coupling` to N-1 (W1 off, survivors at 17.78 kg/s), the
+  asymmetric run the 24-rack calibration lacked. `supply_reach` sits on its 0.95 bound and
+  `zone_coupling` at 0.99: the cold side behaves as one shared volume.
+- Result: rack means within 0.21 K on both cases, return air within 0.05 K. Peaks are
+  low by up to 1.35 K (full load) and 2.24 K (N-1): one `peak_multiplier` cannot place
+  the CFD's mid-row hot spots (A07, B06).
+- Independent check, the loss-of-cooling transient: with thermal mass and coil lag
+  removed to match the CFD bound, the twin passes 35 C at 3.2 s (CFD 4.9 s) and 40 C at
+  6.2 s (CFD 7.2 s). Recovery is slower than the CFD. With its own thermal mass and 45 s
+  coil lag the twin stays near 35 C, so the transient answer rests on those estimates.
+- Coil capacity is lifted for the comparison only. In operation each module keeps 237.5 kW,
+  so N-1 at full IT saturates the coils (MEC-C02 Rev C open item O-3).

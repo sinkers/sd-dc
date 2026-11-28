@@ -58,7 +58,7 @@ class SimEngine:
         profile_config: ProfileConfig | None = None,
     ):
         self.spec = spec
-        self.model = HallModel(spec, params or RomParams.load())
+        self.model = HallModel(spec, params or RomParams.for_spec(spec))
         self.dt = float(dt)
         self.speed = float(speed)
         self.mode = self._check_mode(mode)

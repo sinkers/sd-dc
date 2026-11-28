@@ -23,6 +23,7 @@ from pathlib import Path
 
 DEFAULT_PARAMS_FILE = Path(__file__).with_name("params_default.json")
 CALIBRATED_PARAMS_FILE = Path(__file__).with_name("params_calibrated.json")
+HALL_PARAMS_FILES = {"AU01-28R": Path(__file__).with_name("params_au01_28r.json")}
 
 
 @dataclass
@@ -159,6 +160,16 @@ class RomParams:
         data = json.loads(Path(path).read_text())
         data.pop("_comment", None)
         return cls(**data)
+
+    @classmethod
+    def for_spec(cls, spec) -> "RomParams":
+        """The calibration that belongs to a hall: the 28-rack Pod 1 has its own
+        fit against the Rev C CFD (calibrate28r.py); everything else uses the
+        committed 24-rack calibration."""
+        own = HALL_PARAMS_FILES.get(getattr(spec, "name", ""))
+        if own is not None and own.exists():
+            return cls.from_json(own)
+        return cls.load()
 
     @classmethod
     def load(cls, path: str | Path | None = None) -> "RomParams":

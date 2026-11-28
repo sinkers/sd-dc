@@ -25,7 +25,8 @@ asymmetric result; the split by row is what lets the two rows differ.
 from __future__ import annotations
 
 import json
-from dataclasses import dataclass, field
+import re
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 
 from .constants import to_kelvin
@@ -167,6 +168,64 @@ _SIBLING_EXPORT = (
 DEFAULT_CFD_EXPORT = (
     _SIBLING_EXPORT if _SIBLING_EXPORT.exists() else _PACKAGED_EXPORT
 )
+
+
+# 28-rack Pod 1 (Rack Layout Rev I, 2 x 14 at 800 mm): the export behind
+# DAME-AU01-MEC-C02 Rev C. The planning tree beside its CFD campaign is
+# authoritative; a packaged copy lets the deployed service run without it.
+_REVC_28R_PLANNING = (
+    Path(__file__).resolve().parents[4]
+    / "planning"
+    / "cfd-au01-28rack"
+    / "CFD_Export_RevC_28R"
+    / "cfd_export_params.json"
+)
+_REVC_28R_PACKAGED = Path(__file__).with_name("au01_28r_export_params.json")
+REVC_28R_EXPORT = (
+    _REVC_28R_PLANNING if _REVC_28R_PLANNING.exists() else _REVC_28R_PACKAGED
+)
+
+_REVI_CLASS = (  # Rev I cabinet tag suffix -> twin rack class
+    (re.compile(r"^C\d+$"), "b300"),
+    (re.compile(r"^L\d+$"), "ib_leaf"),
+    (re.compile(r"^S\d+$"), "storage"),
+    (re.compile(r"^C[VP]\d+$"), "net"),
+)
+
+
+def schedule_from_export(p: dict) -> dict[str, tuple[float, str]]:
+    """The export's own `rack_schedule_kw` (`A04-C01: 35.6`) as a twin schedule.
+
+    Compute cabinets below 25 kW (B12-C33 in Rev I) are kept out of the driven
+    `b300` class so the auto profile only moves the GPU racks.
+    """
+    out = {}
+    for tag, kw in p["rack_schedule_kw"].items():
+        num, _, cab = tag.partition("-")
+        klass = next((k for rx, k in _REVI_CLASS if rx.match(cab)), "net")
+        if klass == "b300" and kw < 25.0:
+            klass = "hd"
+        out[num] = (float(kw), klass)
+    return out
+
+
+# Fan wall duty in the Rev C CFD: each module discharges 13.33 kg/s (rack demand
+# at the 15 K design rise plus 7 %), not the 65,000 m3/h nameplate. The twin takes
+# that duty as 100 % fan speed so its airflow balance matches the CFD; the N-1
+# case ramps the three survivors to 133 %.
+REVC_28R_DUTY_KGS = 13.333
+
+
+def from_cfd_export_revc_28r(
+    path: str | Path = REVC_28R_EXPORT, duty_kgs: float = REVC_28R_DUTY_KGS
+) -> "HallSpec":
+    from .constants import density, to_kelvin
+
+    p = json.loads(Path(path).read_text())
+    spec = from_cfd_export(path, schedule=schedule_from_export(p))
+    m3h = duty_kgs / density(to_kelvin(spec.supply_temp_c)) * 3600.0
+    modules = tuple(replace(m, airflow_m3h=m3h) for m in spec.modules)
+    return replace(spec, name="AU01-28R", modules=modules)
 
 
 def from_cfd_export(

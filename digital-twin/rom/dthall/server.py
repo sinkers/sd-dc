@@ -144,7 +144,7 @@ class TwinServer:
     ):
         self.config = config or ServerConfig()
         self.spec = spec or from_cfd_export()
-        self.params = params or RomParams.load()
+        self.params = params or RomParams.for_spec(self.spec)
         self.profile_config = profile_config
         self.sessions: dict[int, Session] = {}
         self._settled_state = None

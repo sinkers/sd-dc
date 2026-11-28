@@ -121,6 +121,8 @@ Environment=DTHALL_MAX_CMD_RATE=20
 Environment=DTHALL_MAX_SESSION_S=14400
 Environment=DTHALL_PUBLISH_HZ=10
 Environment=DTHALL_MODE=auto
+# Which hall the service models; the viewer follows it via /healthz.
+Environment=DTHALL_HALL=au01-28r
 # An installed package has no sibling viewer/; point at the deployed copy.
 Environment=DTHALL_VIEWER_ROOT=$APP_DIR/viewer
 ExecStart=$APP_DIR/venv/bin/python -m dthall.cli run --host 127.0.0.1 --port $PORT

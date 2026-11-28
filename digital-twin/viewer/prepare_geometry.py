@@ -29,6 +29,7 @@ from __future__ import annotations
 
 import json
 import re
+import sys
 import struct
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -57,6 +58,10 @@ SOURCES = [
     ("fw_e_intake_m2.stl", "intake_faces"),
     ("hac.stl", "hac"),
     ("bulkheads_h3000.stl", "bulkheads"),
+    ("bulkheads_h4000.stl", "bulkheads"),   # 28-rack Rev C export: partitions to 4.0 m
+    ("plenum_floor.stl", "plenum"),      # return plenum deck at 4.0 m
+    ("pod_ends.stl", "plenum"),
+    ("roof.stl", "roof"),                   # closes the plenum above the deck
     ("gantry.stl", "gantry"),
 ]
 
@@ -163,6 +168,11 @@ def telemetry_key(solid_name: str) -> str | None:
 
 
 def main() -> int:
+    # `prepare_geometry.py [EXPORT_DIR OUT_DIR]`: pack another export (e.g. the
+    # 28-rack Rev C one) into its own bundle, loaded with `?geom=<dir>`.
+    global EXPORT, OUT
+    if len(sys.argv) == 3:
+        EXPORT, OUT = Path(sys.argv[1]).resolve(), Path(sys.argv[2]).resolve()
     if not EXPORT.is_dir():
         raise SystemExit(f"geometry export not found at {EXPORT}")
     OUT.mkdir(parents=True, exist_ok=True)
@@ -275,7 +285,7 @@ def main() -> int:
     manifest = {
         "units": "m",
         "up_axis": "z",
-        "source": str(EXPORT.relative_to(REPO)),
+        "source": str(EXPORT.relative_to(REPO)) if EXPORT.is_relative_to(REPO) else str(EXPORT),
         "binary": "geometry.bin",
         "total_triangles": sum(p["triangles"] for p in parts),
         "parts": parts,
@@ -288,6 +298,7 @@ def main() -> int:
             "eave": room.get("eave", 4090) * scale,
             "apex": room.get("apex", 4786) * scale,
         },
+        "bulkhead_top": max((bbox(x.positions)["max"][2] for x in by_group.get("bulkheads", [])), default=3.0),
         "hot_aisle": {
             "x": [v * scale for v in hac.get("x", [8435, 15755])],
             "y": [v * scale for v in hac.get("y", [3200, 5000])],

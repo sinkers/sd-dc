@@ -13,6 +13,7 @@ from __future__ import annotations
 import argparse
 import json
 import logging
+import os
 import sys
 from pathlib import Path
 
@@ -20,17 +21,20 @@ from . import topology
 
 
 def _spec(args):
-    if getattr(args, "hall", "au01") == "case-hall":
+    hall = getattr(args, "hall", "au01")
+    if hall == "case-hall":
         return topology.from_hall_parameters()
+    if hall == "au01-28r":
+        return topology.from_cfd_export_revc_28r()
     return topology.from_cfd_export()
 
 
 def _add_hall_arg(p):
     p.add_argument(
         "--hall",
-        choices=("au01", "case-hall"),
-        default="au01",
-        help="which hall to model (default: the as-built AU01 room)",
+        choices=("au01", "au01-28r", "case-hall"),
+        default=os.environ.get("DTHALL_HALL", "au01"),
+        help="which hall to model (default: $DTHALL_HALL, else the as-built AU01 room)",
     )
 
 
@@ -177,6 +181,11 @@ def build_parser() -> argparse.ArgumentParser:
     p = sub.add_parser("calibrate", help="fit the ROM against the hall CFD")
     p.add_argument("--out", type=Path, default=None)
     p.set_defaults(func=cmd_calibrate)
+
+    p = sub.add_parser("calibrate-28r", help="fit the 28-rack Pod 1 hall to the Rev C CFD")
+    p.add_argument("--validate-only", action="store_true")
+    p.set_defaults(func=lambda a: __import__("dthall.calibrate28r", fromlist=["main"]).main(
+        ["--validate-only"] if a.validate_only else []))
 
     p = sub.add_parser("validate", help="score committed parameters against the CFD")
     p.set_defaults(func=cmd_validate)
