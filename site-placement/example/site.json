@@ -1,0 +1,139 @@
+{
+ "_note": "Synthetic site. Every figure is invented for the example.",
+ "boundary": [
+  [
+   0,
+   0
+  ],
+  [
+   60000,
+   0
+  ],
+  [
+   60000,
+   40000
+  ],
+  [
+   0,
+   40000
+  ]
+ ],
+ "buildings": [
+  {
+   "name": "hall",
+   "polygon": [
+    [
+     10000,
+     28000
+    ],
+    [
+     50000,
+     28000
+    ],
+    [
+     50000,
+     38000
+    ],
+    [
+     10000,
+     38000
+    ]
+   ],
+   "tags": [
+    "hall",
+    "protected_place"
+   ]
+  }
+ ],
+ "openings": [
+  {
+   "name": "door",
+   "p1": [
+    28000,
+    28000
+   ],
+   "p2": [
+    32000,
+    28000
+   ],
+   "approach": [
+    30000,
+    26000
+   ],
+   "tags": [
+    "opening",
+    "loading"
+   ]
+  }
+ ],
+ "gates": [
+  {
+   "name": "gate",
+   "at": [
+    2000,
+    5000
+   ]
+  }
+ ],
+ "overhead_lines": [
+  {
+   "name": "line",
+   "points": [
+    [
+     0,
+     39000
+    ],
+    [
+     9000,
+     39000
+    ]
+   ]
+  }
+ ],
+ "points": {
+  "inlet": {
+   "at": [
+    40000,
+    30000,
+    2500
+   ]
+  }
+ },
+ "fixed": [
+  {
+   "name": "pump skid",
+   "rect": [
+    12000,
+    24000,
+    18000,
+    26500
+   ],
+   "height": 1500,
+   "tags": []
+  },
+  {
+   "name": "hydrant",
+   "rect": [
+    55000,
+    2000,
+    55600,
+    2600
+   ],
+   "height": 1000,
+   "tags": [
+    "fence_exempt"
+   ]
+  }
+ ],
+ "no_tray": [
+  {
+   "rect": [
+    27500,
+    27300,
+    32500,
+    28400
+   ],
+   "note": "door"
+  }
+ ]
+}

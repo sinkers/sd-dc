@@ -217,6 +217,7 @@ The vision above is the destination. This is the odometer.
 | [`power-sim/`](power-sim/) | Simulation | Drop-in electrical components as IndustroML kinds (grid, BESS, UPS, GPU load, generator, DR controller): demand response on recorded NEM prices, grid-disturbance ride-through, standby generation | **Deployed**, sim 1 of 2 — 167 tests |
 | [`cables/`](cables/) | Catalogue | Nexans Australia cable catalogue — 3 families, 40 sizes, with OD, weight, bend radius, pulling tension and impedance | Working |
 | [`cable-tray-ezystrut/`](cable-tray-ezystrut/) | Catalogue | Ezystrut tray systems — 5 families (ET5, ET3, ET, CT, NEMA3), datasheets, STEP models, joining rules | Working |
+| [`site-placement/`](site-placement/) | Engineering | Yard plant placement tested against a rule list (clearances, routes, crane, ontology of what connects to what), cable and pipe costed, parametric search for the cheapest passing layout | Working — 23 tests; synthetic 50 MW GB300 example |
 | [`piping/`](piping/) | Engineering | Orthogonal pipe routing with A* obstacle avoidance, generating solid FreeCAD geometry | Working — 47 tests; scenarios A–C route, D and E correctly refused |
 | [`cooling-model/`](cooling-model/) | Engineering | Parametric cooling plant and pump skid geometry, exported to STEP/OBJ | Working |
 | [`vm-setup/`](vm-setup/) | Infrastructure | Headless FreeCAD VM, XML-RPC server, MCP bridge | Working |
