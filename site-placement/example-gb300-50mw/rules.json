@@ -1,0 +1,195 @@
+{
+ "_note": "Every value is invented for the example. None is taken from a standard, a code or a real project.",
+ "tolerance": 0,
+ "deck_gap": 0,
+ "grid_mm": 1000,
+ "rules": [
+  {
+   "id": "G-01",
+   "kind": "must",
+   "type": "no_overlap",
+   "text": "No two objects occupy the same ground"
+  },
+  {
+   "id": "G-02",
+   "kind": "must",
+   "type": "inside_boundary",
+   "text": "Every plinth 8,000 inside the fence (perimeter road)",
+   "select": {
+    "items": "all",
+    "geom": "plinth"
+   },
+   "margin": 8000,
+   "required": 8000
+  },
+  {
+   "id": "G-03",
+   "kind": "must",
+   "type": "ontology",
+   "text": "Every relation of the ontology holds at its multiplicity"
+  },
+  {
+   "id": "G-04",
+   "kind": "must",
+   "type": "links_routed",
+   "text": "A tray route for every feeder"
+  },
+  {
+   "id": "G-05",
+   "kind": "must",
+   "type": "route",
+   "text": "Delivery route main gate to dock 6,000",
+   "from": [
+    "main gate"
+   ],
+   "to": [
+    "dock"
+   ],
+   "width": 6000
+  },
+  {
+   "id": "G-06",
+   "kind": "feasibility",
+   "type": "route",
+   "text": "Perimeter loop from either gate to all four corners 4,000",
+   "from": [
+    "main gate",
+    "north gate"
+   ],
+   "to": [
+    "NW",
+    "NE",
+    "SW",
+    "SE"
+   ],
+   "width": 4000
+  },
+  {
+   "id": "G-07",
+   "kind": "feasibility",
+   "type": "clearance",
+   "text": "Oil transformer to hall 6,000",
+   "a": {
+    "tag": "oil"
+   },
+   "b": {
+    "building": true
+   },
+   "min": 6000
+  },
+  {
+   "id": "G-08",
+   "kind": "feasibility",
+   "type": "clearance",
+   "text": "Oil transformer to generator 4,000",
+   "a": {
+    "tag": "oil"
+   },
+   "b": {
+    "tag": "gen"
+   },
+   "min": 4000
+  },
+  {
+   "id": "G-09",
+   "kind": "feasibility",
+   "type": "clearance",
+   "text": "Generator to hall 10,000",
+   "a": {
+    "tag": "gen"
+   },
+   "b": {
+    "building": true
+   },
+   "min": 10000
+  },
+  {
+   "id": "G-10",
+   "kind": "feasibility",
+   "type": "clearance",
+   "text": "Bulk fuel tank to hall and to oil transformer 15,000",
+   "a": {
+    "tag": "fuel"
+   },
+   "b": [
+    {
+     "building": true
+    },
+    {
+     "tag": "oil"
+    }
+   ],
+   "min": 15000
+  },
+  {
+   "id": "G-11",
+   "kind": "feasibility",
+   "type": "clearance",
+   "text": "Dry cooler and chiller to hall 6,000",
+   "a": [
+    {
+     "tag": "cooler"
+    },
+    {
+     "tag": "chiller"
+    }
+   ],
+   "b": {
+    "building": true
+   },
+   "min": 6000
+  },
+  {
+   "id": "G-12",
+   "kind": "feasibility",
+   "type": "clearance",
+   "text": "Dry cooler and chiller to generator 12,000",
+   "a": [
+    {
+     "tag": "cooler"
+    },
+    {
+     "tag": "chiller"
+    }
+   ],
+   "b": {
+    "tag": "gen"
+   },
+   "min": 12000
+  },
+  {
+   "id": "G-13",
+   "kind": "feasibility",
+   "type": "clearance",
+   "text": "Service access 1,200 between any two plinths",
+   "a": [
+    {
+     "items": "all",
+     "geom": "plinth"
+    }
+   ],
+   "b": [
+    {
+     "items": "all",
+     "geom": "plinth"
+    }
+   ],
+   "min": 1200
+  },
+  {
+   "id": "G-14",
+   "kind": "feasibility",
+   "type": "opening_zone",
+   "text": "20,000 clear in front of the dock",
+   "opening_tag": "dock",
+   "depth": 20000,
+   "obstacles": [
+    {
+     "items": "all",
+     "geom": "plinth"
+    }
+   ],
+   "required": 20000
+  }
+ ]
+}

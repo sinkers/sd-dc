@@ -1,0 +1,5366 @@
+{
+ "verdict": "PASS",
+ "must_failed": [],
+ "feasibility_not_met": [],
+ "shortfall_mm": 0,
+ "rows": [
+  {
+   "id": "G-01",
+   "kind": "must",
+   "type": "no_overlap",
+   "text": "No two objects occupy the same ground",
+   "source": "",
+   "required": "",
+   "measured": "none",
+   "result": "PASS",
+   "detail": {
+    "shortfall": 0
+   }
+  },
+  {
+   "id": "G-02",
+   "kind": "must",
+   "type": "inside_boundary",
+   "text": "Every plinth 8,000 inside the fence (perimeter road)",
+   "source": "",
+   "required": 8000,
+   "measured": "all inside",
+   "result": "PASS",
+   "detail": {}
+  },
+  {
+   "id": "G-03",
+   "kind": "must",
+   "type": "ontology",
+   "text": "Every relation of the ontology holds at its multiplicity",
+   "source": "",
+   "required": "",
+   "measured": "13 relations hold, 364 connections",
+   "result": "PASS",
+   "detail": {
+    "shortfall": 0
+   }
+  },
+  {
+   "id": "G-04",
+   "kind": "must",
+   "type": "links_routed",
+   "text": "A tray route for every feeder",
+   "source": "",
+   "required": "",
+   "measured": "172 links routed",
+   "result": "PASS",
+   "detail": {
+    "shortfall": 0
+   }
+  },
+  {
+   "id": "G-05",
+   "kind": "must",
+   "type": "route",
+   "text": "Delivery route main gate to dock 6,000",
+   "source": "",
+   "required": 6000,
+   "measured": "dock: via main gate; clear width 9,930 or more",
+   "result": "PASS",
+   "detail": {
+    "via": {
+     "dock": [
+      "main gate"
+     ]
+    },
+    "width": 9930,
+    "shortfall": 0
+   }
+  },
+  {
+   "id": "G-06",
+   "kind": "feasibility",
+   "type": "route",
+   "text": "Perimeter loop from either gate to all four corners 4,000",
+   "source": "",
+   "required": 4000,
+   "measured": "NW: via main gate, north gate; NE: via main gate, north gate; SW: via main gate, north gate; SE: via main gate, north gate; clear width 7,930 or more",
+   "result": "PASS",
+   "detail": {
+    "via": {
+     "NW": [
+      "main gate",
+      "north gate"
+     ],
+     "NE": [
+      "main gate",
+      "north gate"
+     ],
+     "SW": [
+      "main gate",
+      "north gate"
+     ],
+     "SE": [
+      "main gate",
+      "north gate"
+     ]
+    },
+    "width": 7930,
+    "shortfall": 0
+   }
+  },
+  {
+   "id": "G-07",
+   "kind": "feasibility",
+   "type": "clearance",
+   "text": "Oil transformer to hall 6,000",
+   "source": "",
+   "required": 6000,
+   "measured": "min 33,700 (TX-N1-hall)",
+   "result": "PASS",
+   "detail": {
+    "worst": 33700.0,
+    "pair": [
+     "TX-N1",
+     "hall"
+    ],
+    "need": 6000,
+    "line": [
+     82850.0,
+     180700.0,
+     82850.0,
+     147000.0
+    ],
+    "shortfall": 0.0
+   }
+  },
+  {
+   "id": "G-08",
+   "kind": "feasibility",
+   "type": "clearance",
+   "text": "Oil transformer to generator 4,000",
+   "source": "",
+   "required": 4000,
+   "measured": "min 12,200 (TX-N1-GEN-N1)",
+   "result": "PASS",
+   "detail": {
+    "worst": 12200.0,
+    "pair": [
+     "TX-N1",
+     "GEN-N1"
+    ],
+    "need": 4000,
+    "line": [
+     82850.0,
+     183300.0,
+     82850.0,
+     195500.0
+    ],
+    "shortfall": 0.0
+   }
+  },
+  {
+   "id": "G-09",
+   "kind": "feasibility",
+   "type": "clearance",
+   "text": "Generator to hall 10,000",
+   "source": "",
+   "required": 10000,
+   "measured": "min 48,500 (GEN-N1-hall)",
+   "result": "PASS",
+   "detail": {
+    "worst": 48500.0,
+    "pair": [
+     "GEN-N1",
+     "hall"
+    ],
+    "need": 10000,
+    "line": [
+     82950.0,
+     195500.0,
+     82950.0,
+     147000.0
+    ],
+    "shortfall": 0.0
+   }
+  },
+  {
+   "id": "G-10",
+   "kind": "feasibility",
+   "type": "clearance",
+   "text": "Bulk fuel tank to hall and to oil transformer 15,000",
+   "source": "",
+   "required": 15000,
+   "measured": "min 23,212 (FUEL-N-TX-N12)",
+   "result": "PASS",
+   "detail": {
+    "worst": 23212.3,
+    "pair": [
+     "FUEL-N",
+     "TX-N12"
+    ],
+    "need": 15000,
+    "line": [
+     243500.0,
+     185000.0,
+     220350.0,
+     183300.0
+    ],
+    "shortfall": 0.0
+   }
+  },
+  {
+   "id": "G-11",
+   "kind": "feasibility",
+   "type": "clearance",
+   "text": "Dry cooler and chiller to hall 6,000",
+   "source": "",
+   "required": 6000,
+   "measured": "min 14,000 (DC-W1-1-hall)",
+   "result": "PASS",
+   "detail": {
+    "worst": 14000.0,
+    "pair": [
+     "DC-W1-1",
+     "hall"
+    ],
+    "need": 6000,
+    "line": [
+     61000.0,
+     90200.0,
+     75000.0,
+     90200.0
+    ],
+    "shortfall": 0.0
+   }
+  },
+  {
+   "id": "G-12",
+   "kind": "feasibility",
+   "type": "clearance",
+   "text": "Dry cooler and chiller to generator 12,000",
+   "source": "",
+   "required": 12000,
+   "measured": "min 44,576 (CH-2-GEN-N1)",
+   "result": "PASS",
+   "detail": {
+    "worst": 44576.1,
+    "pair": [
+     "CH-2",
+     "GEN-N1"
+    ],
+    "need": 12000,
+    "line": [
+     46000.0,
+     166150.0,
+     79550.0,
+     195500.0
+    ],
+    "shortfall": 0.0
+   }
+  },
+  {
+   "id": "G-13",
+   "kind": "feasibility",
+   "type": "clearance",
+   "text": "Service access 1,200 between any two plinths",
+   "source": "",
+   "required": 1200,
+   "measured": "min 1,200 (DC-W1-1-DC-W1-2)",
+   "result": "PASS",
+   "detail": {
+    "worst": 1200.0,
+    "pair": [
+     "DC-W1-1",
+     "DC-W1-2"
+    ],
+    "need": 1200,
+    "line": [
+     61000.0,
+     92600.0,
+     61000.0,
+     93800.0
+    ],
+    "shortfall": 0.0
+   }
+  },
+  {
+   "id": "G-14",
+   "kind": "feasibility",
+   "type": "opening_zone",
+   "text": "20,000 clear in front of the dock",
+   "source": "",
+   "required": 20000,
+   "measured": "clear",
+   "result": "PASS",
+   "detail": {
+    "shortfall": 0
+   }
+  }
+ ],
+ "links": [
+  {
+   "name": "UTILITY-A > MVSW-A MV incomer",
+   "kind": "MV",
+   "length_m": 32.0,
+   "conductor_kg": 0,
+   "cost": 8000
+  },
+  {
+   "name": "UTILITY-B > MVSW-B MV incomer",
+   "kind": "MV",
+   "length_m": 47.0,
+   "conductor_kg": 0,
+   "cost": 11750
+  },
+  {
+   "name": "MVSW-A > TX-N1 MV feeder",
+   "kind": "MV",
+   "length_m": 226.8,
+   "conductor_kg": 0,
+   "cost": 56688
+  },
+  {
+   "name": "MVSW-A > TX-N2 MV feeder",
+   "kind": "MV",
+   "length_m": 214.2,
+   "conductor_kg": 0,
+   "cost": 53562
+  },
+  {
+   "name": "MVSW-A > TX-N3 MV feeder",
+   "kind": "MV",
+   "length_m": 201.8,
+   "conductor_kg": 0,
+   "cost": 50438
+  },
+  {
+   "name": "MVSW-A > TX-N4 MV feeder",
+   "kind": "MV",
+   "length_m": 189.2,
+   "conductor_kg": 0,
+   "cost": 47312
+  },
+  {
+   "name": "MVSW-A > TX-N5 MV feeder",
+   "kind": "MV",
+   "length_m": 176.8,
+   "conductor_kg": 0,
+   "cost": 44188
+  },
+  {
+   "name": "MVSW-A > TX-N6 MV feeder",
+   "kind": "MV",
+   "length_m": 164.2,
+   "conductor_kg": 0,
+   "cost": 41062
+  },
+  {
+   "name": "MVSW-A > TX-N7 MV feeder",
+   "kind": "MV",
+   "length_m": 151.8,
+   "conductor_kg": 0,
+   "cost": 37938
+  },
+  {
+   "name": "MVSW-A > TX-N8 MV feeder",
+   "kind": "MV",
+   "length_m": 139.2,
+   "conductor_kg": 0,
+   "cost": 34812
+  },
+  {
+   "name": "MVSW-A > TX-N9 MV feeder",
+   "kind": "MV",
+   "length_m": 126.8,
+   "conductor_kg": 0,
+   "cost": 31688
+  },
+  {
+   "name": "MVSW-A > TX-N10 MV feeder",
+   "kind": "MV",
+   "length_m": 114.2,
+   "conductor_kg": 0,
+   "cost": 28562
+  },
+  {
+   "name": "MVSW-A > TX-N11 MV feeder",
+   "kind": "MV",
+   "length_m": 101.8,
+   "conductor_kg": 0,
+   "cost": 25438
+  },
+  {
+   "name": "MVSW-A > TX-N12 MV feeder",
+   "kind": "MV",
+   "length_m": 89.2,
+   "conductor_kg": 0,
+   "cost": 22312
+  },
+  {
+   "name": "MVSW-B > TX-S1 MV feeder",
+   "kind": "MV",
+   "length_m": 216.8,
+   "conductor_kg": 0,
+   "cost": 54188
+  },
+  {
+   "name": "MVSW-B > TX-S2 MV feeder",
+   "kind": "MV",
+   "length_m": 204.2,
+   "conductor_kg": 0,
+   "cost": 51062
+  },
+  {
+   "name": "MVSW-B > TX-S3 MV feeder",
+   "kind": "MV",
+   "length_m": 191.8,
+   "conductor_kg": 0,
+   "cost": 47938
+  },
+  {
+   "name": "MVSW-B > TX-S4 MV feeder",
+   "kind": "MV",
+   "length_m": 179.2,
+   "conductor_kg": 0,
+   "cost": 44812
+  },
+  {
+   "name": "MVSW-B > TX-S5 MV feeder",
+   "kind": "MV",
+   "length_m": 166.8,
+   "conductor_kg": 0,
+   "cost": 41688
+  },
+  {
+   "name": "MVSW-B > TX-S6 MV feeder",
+   "kind": "MV",
+   "length_m": 154.2,
+   "conductor_kg": 0,
+   "cost": 38562
+  },
+  {
+   "name": "MVSW-B > TX-S7 MV feeder",
+   "kind": "MV",
+   "length_m": 141.8,
+   "conductor_kg": 0,
+   "cost": 35438
+  },
+  {
+   "name": "MVSW-B > TX-S8 MV feeder",
+   "kind": "MV",
+   "length_m": 129.2,
+   "conductor_kg": 0,
+   "cost": 32312
+  },
+  {
+   "name": "MVSW-B > TX-S9 MV feeder",
+   "kind": "MV",
+   "length_m": 116.8,
+   "conductor_kg": 0,
+   "cost": 29188
+  },
+  {
+   "name": "MVSW-B > TX-S10 MV feeder",
+   "kind": "MV",
+   "length_m": 104.2,
+   "conductor_kg": 0,
+   "cost": 26062
+  },
+  {
+   "name": "MVSW-B > TX-S11 MV feeder",
+   "kind": "MV",
+   "length_m": 91.8,
+   "conductor_kg": 0,
+   "cost": 22938
+  },
+  {
+   "name": "MVSW-B > TX-S12 MV feeder",
+   "kind": "MV",
+   "length_m": 79.2,
+   "conductor_kg": 0,
+   "cost": 19812
+  },
+  {
+   "name": "TX-N1 > PT-N1 LV 5,000 A",
+   "kind": "LV-5000A",
+   "length_m": 22.5,
+   "conductor_kg": 4064,
+   "cost": 48771
+  },
+  {
+   "name": "TX-N2 > PT-N2 LV 5,000 A",
+   "kind": "LV-5000A",
+   "length_m": 22.5,
+   "conductor_kg": 4064,
+   "cost": 48771
+  },
+  {
+   "name": "TX-N3 > PT-N3 LV 5,000 A",
+   "kind": "LV-5000A",
+   "length_m": 22.5,
+   "conductor_kg": 4064,
+   "cost": 48771
+  },
+  {
+   "name": "TX-N4 > PT-N4 LV 5,000 A",
+   "kind": "LV-5000A",
+   "length_m": 22.5,
+   "conductor_kg": 4064,
+   "cost": 48771
+  },
+  {
+   "name": "TX-N5 > PT-N5 LV 5,000 A",
+   "kind": "LV-5000A",
+   "length_m": 22.5,
+   "conductor_kg": 4064,
+   "cost": 48771
+  },
+  {
+   "name": "TX-N6 > PT-N6 LV 5,000 A",
+   "kind": "LV-5000A",
+   "length_m": 22.5,
+   "conductor_kg": 4064,
+   "cost": 48771
+  },
+  {
+   "name": "TX-N7 > PT-N7 LV 5,000 A",
+   "kind": "LV-5000A",
+   "length_m": 22.5,
+   "conductor_kg": 4064,
+   "cost": 48771
+  },
+  {
+   "name": "TX-N8 > PT-N8 LV 5,000 A",
+   "kind": "LV-5000A",
+   "length_m": 22.5,
+   "conductor_kg": 4064,
+   "cost": 48771
+  },
+  {
+   "name": "TX-N9 > PT-N9 LV 5,000 A",
+   "kind": "LV-5000A",
+   "length_m": 22.5,
+   "conductor_kg": 4064,
+   "cost": 48771
+  },
+  {
+   "name": "TX-N10 > PT-N10 LV 5,000 A",
+   "kind": "LV-5000A",
+   "length_m": 22.5,
+   "conductor_kg": 4064,
+   "cost": 48771
+  },
+  {
+   "name": "TX-N11 > PT-N11 LV 5,000 A",
+   "kind": "LV-5000A",
+   "length_m": 22.5,
+   "conductor_kg": 4064,
+   "cost": 48771
+  },
+  {
+   "name": "TX-N12 > PT-N12 LV 5,000 A",
+   "kind": "LV-5000A",
+   "length_m": 22.5,
+   "conductor_kg": 4064,
+   "cost": 48771
+  },
+  {
+   "name": "TX-S1 > PT-S1 LV 5,000 A",
+   "kind": "LV-5000A",
+   "length_m": 21.5,
+   "conductor_kg": 3884,
+   "cost": 46603
+  },
+  {
+   "name": "TX-S2 > PT-S2 LV 5,000 A",
+   "kind": "LV-5000A",
+   "length_m": 21.5,
+   "conductor_kg": 3884,
+   "cost": 46603
+  },
+  {
+   "name": "TX-S3 > PT-S3 LV 5,000 A",
+   "kind": "LV-5000A",
+   "length_m": 21.5,
+   "conductor_kg": 3884,
+   "cost": 46603
+  },
+  {
+   "name": "TX-S4 > PT-S4 LV 5,000 A",
+   "kind": "LV-5000A",
+   "length_m": 21.5,
+   "conductor_kg": 3884,
+   "cost": 46603
+  },
+  {
+   "name": "TX-S5 > PT-S5 LV 5,000 A",
+   "kind": "LV-5000A",
+   "length_m": 21.5,
+   "conductor_kg": 3884,
+   "cost": 46603
+  },
+  {
+   "name": "TX-S6 > PT-S6 LV 5,000 A",
+   "kind": "LV-5000A",
+   "length_m": 21.5,
+   "conductor_kg": 3884,
+   "cost": 46603
+  },
+  {
+   "name": "TX-S7 > PT-S7 LV 5,000 A",
+   "kind": "LV-5000A",
+   "length_m": 21.5,
+   "conductor_kg": 3884,
+   "cost": 46603
+  },
+  {
+   "name": "TX-S8 > PT-S8 LV 5,000 A",
+   "kind": "LV-5000A",
+   "length_m": 21.5,
+   "conductor_kg": 3884,
+   "cost": 46603
+  },
+  {
+   "name": "TX-S9 > PT-S9 LV 5,000 A",
+   "kind": "LV-5000A",
+   "length_m": 21.5,
+   "conductor_kg": 3884,
+   "cost": 46603
+  },
+  {
+   "name": "TX-S10 > PT-S10 LV 5,000 A",
+   "kind": "LV-5000A",
+   "length_m": 21.5,
+   "conductor_kg": 3884,
+   "cost": 46603
+  },
+  {
+   "name": "TX-S11 > PT-S11 LV 5,000 A",
+   "kind": "LV-5000A",
+   "length_m": 21.5,
+   "conductor_kg": 3884,
+   "cost": 46603
+  },
+  {
+   "name": "TX-S12 > PT-S12 LV 5,000 A",
+   "kind": "LV-5000A",
+   "length_m": 21.5,
+   "conductor_kg": 3884,
+   "cost": 46603
+  },
+  {
+   "name": "GEN-N1 > PT-N1 LV 5,000 A standby",
+   "kind": "LV-5000A",
+   "length_m": 38.0,
+   "conductor_kg": 6864,
+   "cost": 82369
+  },
+  {
+   "name": "GEN-N2 > PT-N2 LV 5,000 A standby",
+   "kind": "LV-5000A",
+   "length_m": 38.0,
+   "conductor_kg": 6864,
+   "cost": 82369
+  },
+  {
+   "name": "GEN-N3 > PT-N3 LV 5,000 A standby",
+   "kind": "LV-5000A",
+   "length_m": 38.0,
+   "conductor_kg": 6864,
+   "cost": 82369
+  },
+  {
+   "name": "GEN-N4 > PT-N4 LV 5,000 A standby",
+   "kind": "LV-5000A",
+   "length_m": 38.0,
+   "conductor_kg": 6864,
+   "cost": 82369
+  },
+  {
+   "name": "GEN-N5 > PT-N5 LV 5,000 A standby",
+   "kind": "LV-5000A",
+   "length_m": 38.0,
+   "conductor_kg": 6864,
+   "cost": 82369
+  },
+  {
+   "name": "GEN-N6 > PT-N6 LV 5,000 A standby",
+   "kind": "LV-5000A",
+   "length_m": 38.0,
+   "conductor_kg": 6864,
+   "cost": 82369
+  },
+  {
+   "name": "GEN-N7 > PT-N7 LV 5,000 A standby",
+   "kind": "LV-5000A",
+   "length_m": 38.0,
+   "conductor_kg": 6864,
+   "cost": 82369
+  },
+  {
+   "name": "GEN-N8 > PT-N8 LV 5,000 A standby",
+   "kind": "LV-5000A",
+   "length_m": 38.0,
+   "conductor_kg": 6864,
+   "cost": 82369
+  },
+  {
+   "name": "GEN-N9 > PT-N9 LV 5,000 A standby",
+   "kind": "LV-5000A",
+   "length_m": 38.0,
+   "conductor_kg": 6864,
+   "cost": 82369
+  },
+  {
+   "name": "GEN-N10 > PT-N10 LV 5,000 A standby",
+   "kind": "LV-5000A",
+   "length_m": 38.0,
+   "conductor_kg": 6864,
+   "cost": 82369
+  },
+  {
+   "name": "GEN-N11 > PT-N11 LV 5,000 A standby",
+   "kind": "LV-5000A",
+   "length_m": 38.0,
+   "conductor_kg": 6864,
+   "cost": 82369
+  },
+  {
+   "name": "GEN-N12 > PT-N12 LV 5,000 A standby",
+   "kind": "LV-5000A",
+   "length_m": 38.0,
+   "conductor_kg": 6864,
+   "cost": 82369
+  },
+  {
+   "name": "GEN-S1 > PT-S1 LV 5,000 A standby",
+   "kind": "LV-5000A",
+   "length_m": 38.0,
+   "conductor_kg": 6864,
+   "cost": 82369
+  },
+  {
+   "name": "GEN-S2 > PT-S2 LV 5,000 A standby",
+   "kind": "LV-5000A",
+   "length_m": 38.0,
+   "conductor_kg": 6864,
+   "cost": 82369
+  },
+  {
+   "name": "GEN-S3 > PT-S3 LV 5,000 A standby",
+   "kind": "LV-5000A",
+   "length_m": 38.0,
+   "conductor_kg": 6864,
+   "cost": 82369
+  },
+  {
+   "name": "GEN-S4 > PT-S4 LV 5,000 A standby",
+   "kind": "LV-5000A",
+   "length_m": 38.0,
+   "conductor_kg": 6864,
+   "cost": 82369
+  },
+  {
+   "name": "GEN-S5 > PT-S5 LV 5,000 A standby",
+   "kind": "LV-5000A",
+   "length_m": 38.0,
+   "conductor_kg": 6864,
+   "cost": 82369
+  },
+  {
+   "name": "GEN-S6 > PT-S6 LV 5,000 A standby",
+   "kind": "LV-5000A",
+   "length_m": 38.0,
+   "conductor_kg": 6864,
+   "cost": 82369
+  },
+  {
+   "name": "GEN-S7 > PT-S7 LV 5,000 A standby",
+   "kind": "LV-5000A",
+   "length_m": 38.0,
+   "conductor_kg": 6864,
+   "cost": 82369
+  },
+  {
+   "name": "GEN-S8 > PT-S8 LV 5,000 A standby",
+   "kind": "LV-5000A",
+   "length_m": 38.0,
+   "conductor_kg": 6864,
+   "cost": 82369
+  },
+  {
+   "name": "GEN-S9 > PT-S9 LV 5,000 A standby",
+   "kind": "LV-5000A",
+   "length_m": 38.0,
+   "conductor_kg": 6864,
+   "cost": 82369
+  },
+  {
+   "name": "GEN-S10 > PT-S10 LV 5,000 A standby",
+   "kind": "LV-5000A",
+   "length_m": 38.0,
+   "conductor_kg": 6864,
+   "cost": 82369
+  },
+  {
+   "name": "GEN-S11 > PT-S11 LV 5,000 A standby",
+   "kind": "LV-5000A",
+   "length_m": 38.0,
+   "conductor_kg": 6864,
+   "cost": 82369
+  },
+  {
+   "name": "GEN-S12 > PT-S12 LV 5,000 A standby",
+   "kind": "LV-5000A",
+   "length_m": 38.0,
+   "conductor_kg": 6864,
+   "cost": 82369
+  },
+  {
+   "name": "PT-N1 > INLET-N1 LV 4,000 A",
+   "kind": "LV-4000A",
+   "length_m": 4.0,
+   "conductor_kg": 542,
+   "cost": 6503
+  },
+  {
+   "name": "PT-N2 > INLET-N2 LV 4,000 A",
+   "kind": "LV-4000A",
+   "length_m": 4.0,
+   "conductor_kg": 542,
+   "cost": 6503
+  },
+  {
+   "name": "PT-N3 > INLET-N3 LV 4,000 A",
+   "kind": "LV-4000A",
+   "length_m": 4.0,
+   "conductor_kg": 542,
+   "cost": 6503
+  },
+  {
+   "name": "PT-N4 > INLET-N4 LV 4,000 A",
+   "kind": "LV-4000A",
+   "length_m": 4.0,
+   "conductor_kg": 542,
+   "cost": 6503
+  },
+  {
+   "name": "PT-N5 > INLET-N5 LV 4,000 A",
+   "kind": "LV-4000A",
+   "length_m": 4.0,
+   "conductor_kg": 542,
+   "cost": 6503
+  },
+  {
+   "name": "PT-N6 > INLET-N6 LV 4,000 A",
+   "kind": "LV-4000A",
+   "length_m": 4.0,
+   "conductor_kg": 542,
+   "cost": 6503
+  },
+  {
+   "name": "PT-N7 > INLET-N7 LV 4,000 A",
+   "kind": "LV-4000A",
+   "length_m": 4.0,
+   "conductor_kg": 542,
+   "cost": 6503
+  },
+  {
+   "name": "PT-N8 > INLET-N8 LV 4,000 A",
+   "kind": "LV-4000A",
+   "length_m": 4.0,
+   "conductor_kg": 542,
+   "cost": 6503
+  },
+  {
+   "name": "PT-N9 > INLET-N9 LV 4,000 A",
+   "kind": "LV-4000A",
+   "length_m": 4.0,
+   "conductor_kg": 542,
+   "cost": 6503
+  },
+  {
+   "name": "PT-N10 > INLET-N10 LV 4,000 A",
+   "kind": "LV-4000A",
+   "length_m": 4.0,
+   "conductor_kg": 542,
+   "cost": 6503
+  },
+  {
+   "name": "PT-N11 > INLET-N11 LV 4,000 A",
+   "kind": "LV-4000A",
+   "length_m": 4.0,
+   "conductor_kg": 542,
+   "cost": 6503
+  },
+  {
+   "name": "PT-N12 > INLET-N12 LV 4,000 A",
+   "kind": "LV-4000A",
+   "length_m": 4.0,
+   "conductor_kg": 542,
+   "cost": 6503
+  },
+  {
+   "name": "PT-S1 > INLET-S1 LV 4,000 A",
+   "kind": "LV-4000A",
+   "length_m": 5.0,
+   "conductor_kg": 677,
+   "cost": 8129
+  },
+  {
+   "name": "PT-S2 > INLET-S2 LV 4,000 A",
+   "kind": "LV-4000A",
+   "length_m": 5.0,
+   "conductor_kg": 677,
+   "cost": 8129
+  },
+  {
+   "name": "PT-S3 > INLET-S3 LV 4,000 A",
+   "kind": "LV-4000A",
+   "length_m": 5.0,
+   "conductor_kg": 677,
+   "cost": 8129
+  },
+  {
+   "name": "PT-S4 > INLET-S4 LV 4,000 A",
+   "kind": "LV-4000A",
+   "length_m": 5.0,
+   "conductor_kg": 677,
+   "cost": 8129
+  },
+  {
+   "name": "PT-S5 > INLET-S5 LV 4,000 A",
+   "kind": "LV-4000A",
+   "length_m": 5.0,
+   "conductor_kg": 677,
+   "cost": 8129
+  },
+  {
+   "name": "PT-S6 > INLET-S6 LV 4,000 A",
+   "kind": "LV-4000A",
+   "length_m": 5.0,
+   "conductor_kg": 677,
+   "cost": 8129
+  },
+  {
+   "name": "PT-S7 > INLET-S7 LV 4,000 A",
+   "kind": "LV-4000A",
+   "length_m": 5.0,
+   "conductor_kg": 677,
+   "cost": 8129
+  },
+  {
+   "name": "PT-S8 > INLET-S8 LV 4,000 A",
+   "kind": "LV-4000A",
+   "length_m": 5.0,
+   "conductor_kg": 677,
+   "cost": 8129
+  },
+  {
+   "name": "PT-S9 > INLET-S9 LV 4,000 A",
+   "kind": "LV-4000A",
+   "length_m": 5.0,
+   "conductor_kg": 677,
+   "cost": 8129
+  },
+  {
+   "name": "PT-S10 > INLET-S10 LV 4,000 A",
+   "kind": "LV-4000A",
+   "length_m": 5.0,
+   "conductor_kg": 677,
+   "cost": 8129
+  },
+  {
+   "name": "PT-S11 > INLET-S11 LV 4,000 A",
+   "kind": "LV-4000A",
+   "length_m": 5.0,
+   "conductor_kg": 677,
+   "cost": 8129
+  },
+  {
+   "name": "PT-S12 > INLET-S12 LV 4,000 A",
+   "kind": "LV-4000A",
+   "length_m": 5.0,
+   "conductor_kg": 677,
+   "cost": 8129
+  },
+  {
+   "name": "DC-E1-1 > HTP-E1 Facility water",
+   "kind": "FW-DN150",
+   "length_m": 20.4,
+   "conductor_kg": 0,
+   "cost": 18315
+  },
+  {
+   "name": "DC-E1-2 > HTP-E1 Facility water",
+   "kind": "FW-DN150",
+   "length_m": 16.8,
+   "conductor_kg": 0,
+   "cost": 15075
+  },
+  {
+   "name": "DC-E1-3 > HTP-E1 Facility water",
+   "kind": "FW-DN150",
+   "length_m": 20.4,
+   "conductor_kg": 0,
+   "cost": 18315
+  },
+  {
+   "name": "DC-E1-4 > HTP-E1 Facility water",
+   "kind": "FW-DN150",
+   "length_m": 34.4,
+   "conductor_kg": 0,
+   "cost": 30915
+  },
+  {
+   "name": "DC-E1-5 > HTP-E1 Facility water",
+   "kind": "FW-DN150",
+   "length_m": 30.8,
+   "conductor_kg": 0,
+   "cost": 27675
+  },
+  {
+   "name": "DC-E1-6 > HTP-E1 Facility water",
+   "kind": "FW-DN150",
+   "length_m": 34.4,
+   "conductor_kg": 0,
+   "cost": 30915
+  },
+  {
+   "name": "DC-E2-1 > HTP-E2 Facility water",
+   "kind": "FW-DN150",
+   "length_m": 20.4,
+   "conductor_kg": 0,
+   "cost": 18315
+  },
+  {
+   "name": "DC-E2-2 > HTP-E2 Facility water",
+   "kind": "FW-DN150",
+   "length_m": 16.8,
+   "conductor_kg": 0,
+   "cost": 15075
+  },
+  {
+   "name": "DC-E2-3 > HTP-E2 Facility water",
+   "kind": "FW-DN150",
+   "length_m": 20.4,
+   "conductor_kg": 0,
+   "cost": 18315
+  },
+  {
+   "name": "DC-E2-4 > HTP-E2 Facility water",
+   "kind": "FW-DN150",
+   "length_m": 34.4,
+   "conductor_kg": 0,
+   "cost": 30915
+  },
+  {
+   "name": "DC-E2-5 > HTP-E2 Facility water",
+   "kind": "FW-DN150",
+   "length_m": 30.8,
+   "conductor_kg": 0,
+   "cost": 27675
+  },
+  {
+   "name": "DC-E2-6 > HTP-E2 Facility water",
+   "kind": "FW-DN150",
+   "length_m": 34.4,
+   "conductor_kg": 0,
+   "cost": 30915
+  },
+  {
+   "name": "DC-E3-1 > HTP-E3 Facility water",
+   "kind": "FW-DN150",
+   "length_m": 20.4,
+   "conductor_kg": 0,
+   "cost": 18315
+  },
+  {
+   "name": "DC-E3-2 > HTP-E3 Facility water",
+   "kind": "FW-DN150",
+   "length_m": 16.8,
+   "conductor_kg": 0,
+   "cost": 15075
+  },
+  {
+   "name": "DC-E3-3 > HTP-E3 Facility water",
+   "kind": "FW-DN150",
+   "length_m": 20.4,
+   "conductor_kg": 0,
+   "cost": 18315
+  },
+  {
+   "name": "DC-E3-4 > HTP-E3 Facility water",
+   "kind": "FW-DN150",
+   "length_m": 34.4,
+   "conductor_kg": 0,
+   "cost": 30915
+  },
+  {
+   "name": "DC-E3-5 > HTP-E3 Facility water",
+   "kind": "FW-DN150",
+   "length_m": 30.8,
+   "conductor_kg": 0,
+   "cost": 27675
+  },
+  {
+   "name": "DC-E3-6 > HTP-E3 Facility water",
+   "kind": "FW-DN150",
+   "length_m": 34.4,
+   "conductor_kg": 0,
+   "cost": 30915
+  },
+  {
+   "name": "DC-W1-1 > HTP-W1 Facility water",
+   "kind": "FW-DN150",
+   "length_m": 20.4,
+   "conductor_kg": 0,
+   "cost": 18315
+  },
+  {
+   "name": "DC-W1-2 > HTP-W1 Facility water",
+   "kind": "FW-DN150",
+   "length_m": 16.8,
+   "conductor_kg": 0,
+   "cost": 15075
+  },
+  {
+   "name": "DC-W1-3 > HTP-W1 Facility water",
+   "kind": "FW-DN150",
+   "length_m": 20.4,
+   "conductor_kg": 0,
+   "cost": 18315
+  },
+  {
+   "name": "DC-W1-4 > HTP-W1 Facility water",
+   "kind": "FW-DN150",
+   "length_m": 34.4,
+   "conductor_kg": 0,
+   "cost": 30915
+  },
+  {
+   "name": "DC-W1-5 > HTP-W1 Facility water",
+   "kind": "FW-DN150",
+   "length_m": 30.8,
+   "conductor_kg": 0,
+   "cost": 27675
+  },
+  {
+   "name": "DC-W1-6 > HTP-W1 Facility water",
+   "kind": "FW-DN150",
+   "length_m": 34.4,
+   "conductor_kg": 0,
+   "cost": 30915
+  },
+  {
+   "name": "DC-W2-1 > HTP-W2 Facility water",
+   "kind": "FW-DN150",
+   "length_m": 20.4,
+   "conductor_kg": 0,
+   "cost": 18315
+  },
+  {
+   "name": "DC-W2-2 > HTP-W2 Facility water",
+   "kind": "FW-DN150",
+   "length_m": 16.8,
+   "conductor_kg": 0,
+   "cost": 15075
+  },
+  {
+   "name": "DC-W2-3 > HTP-W2 Facility water",
+   "kind": "FW-DN150",
+   "length_m": 20.4,
+   "conductor_kg": 0,
+   "cost": 18315
+  },
+  {
+   "name": "DC-W2-4 > HTP-W2 Facility water",
+   "kind": "FW-DN150",
+   "length_m": 34.4,
+   "conductor_kg": 0,
+   "cost": 30915
+  },
+  {
+   "name": "DC-W2-5 > HTP-W2 Facility water",
+   "kind": "FW-DN150",
+   "length_m": 30.8,
+   "conductor_kg": 0,
+   "cost": 27675
+  },
+  {
+   "name": "DC-W2-6 > HTP-W2 Facility water",
+   "kind": "FW-DN150",
+   "length_m": 34.4,
+   "conductor_kg": 0,
+   "cost": 30915
+  },
+  {
+   "name": "DC-W3-1 > HTP-W3 Facility water",
+   "kind": "FW-DN150",
+   "length_m": 20.4,
+   "conductor_kg": 0,
+   "cost": 18315
+  },
+  {
+   "name": "DC-W3-2 > HTP-W3 Facility water",
+   "kind": "FW-DN150",
+   "length_m": 16.8,
+   "conductor_kg": 0,
+   "cost": 15075
+  },
+  {
+   "name": "DC-W3-3 > HTP-W3 Facility water",
+   "kind": "FW-DN150",
+   "length_m": 20.4,
+   "conductor_kg": 0,
+   "cost": 18315
+  },
+  {
+   "name": "DC-W3-4 > HTP-W3 Facility water",
+   "kind": "FW-DN150",
+   "length_m": 34.4,
+   "conductor_kg": 0,
+   "cost": 30915
+  },
+  {
+   "name": "DC-W3-5 > HTP-W3 Facility water",
+   "kind": "FW-DN150",
+   "length_m": 30.8,
+   "conductor_kg": 0,
+   "cost": 27675
+  },
+  {
+   "name": "DC-W3-6 > HTP-W3 Facility water",
+   "kind": "FW-DN150",
+   "length_m": 34.4,
+   "conductor_kg": 0,
+   "cost": 30915
+  },
+  {
+   "name": "HTP-E1 > FW-E1 Facility water",
+   "kind": "FW-DN350",
+   "length_m": 6.2,
+   "conductor_kg": 0,
+   "cost": 17500
+  },
+  {
+   "name": "HTP-E2 > FW-E2 Facility water",
+   "kind": "FW-DN350",
+   "length_m": 6.2,
+   "conductor_kg": 0,
+   "cost": 17500
+  },
+  {
+   "name": "HTP-E3 > FW-E3 Facility water",
+   "kind": "FW-DN350",
+   "length_m": 6.2,
+   "conductor_kg": 0,
+   "cost": 17500
+  },
+  {
+   "name": "HTP-W1 > FW-W1 Facility water",
+   "kind": "FW-DN350",
+   "length_m": 6.2,
+   "conductor_kg": 0,
+   "cost": 17500
+  },
+  {
+   "name": "HTP-W2 > FW-W2 Facility water",
+   "kind": "FW-DN350",
+   "length_m": 6.2,
+   "conductor_kg": 0,
+   "cost": 17500
+  },
+  {
+   "name": "HTP-W3 > FW-W3 Facility water",
+   "kind": "FW-DN350",
+   "length_m": 6.2,
+   "conductor_kg": 0,
+   "cost": 17500
+  },
+  {
+   "name": "CH-1 > LTP-1 Chilled water",
+   "kind": "CHW-DN250",
+   "length_m": 12.0,
+   "conductor_kg": 0,
+   "cost": 19200
+  },
+  {
+   "name": "CH-2 > LTP-1 Chilled water",
+   "kind": "CHW-DN250",
+   "length_m": 17.0,
+   "conductor_kg": 0,
+   "cost": 27200
+  },
+  {
+   "name": "CH-3 > LTP-2 Chilled water",
+   "kind": "CHW-DN250",
+   "length_m": 12.0,
+   "conductor_kg": 0,
+   "cost": 19200
+  },
+  {
+   "name": "CH-4 > LTP-2 Chilled water",
+   "kind": "CHW-DN250",
+   "length_m": 17.0,
+   "conductor_kg": 0,
+   "cost": 27200
+  },
+  {
+   "name": "LTP-1 > CHW-W Chilled water",
+   "kind": "CHW-DN400",
+   "length_m": 25.5,
+   "conductor_kg": 0,
+   "cost": 81600
+  },
+  {
+   "name": "LTP-2 > CHW-E Chilled water",
+   "kind": "CHW-DN400",
+   "length_m": 25.5,
+   "conductor_kg": 0,
+   "cost": 81600
+  },
+  {
+   "name": "FUEL-N > GEN-N1 Diesel",
+   "kind": "FUEL-DN50",
+   "length_m": 182.2,
+   "conductor_kg": 0,
+   "cost": 27338
+  },
+  {
+   "name": "FUEL-N > GEN-N2 Diesel",
+   "kind": "FUEL-DN50",
+   "length_m": 169.8,
+   "conductor_kg": 0,
+   "cost": 25462
+  },
+  {
+   "name": "FUEL-N > GEN-N3 Diesel",
+   "kind": "FUEL-DN50",
+   "length_m": 157.2,
+   "conductor_kg": 0,
+   "cost": 23588
+  },
+  {
+   "name": "FUEL-N > GEN-N4 Diesel",
+   "kind": "FUEL-DN50",
+   "length_m": 144.8,
+   "conductor_kg": 0,
+   "cost": 21712
+  },
+  {
+   "name": "FUEL-N > GEN-N5 Diesel",
+   "kind": "FUEL-DN50",
+   "length_m": 132.2,
+   "conductor_kg": 0,
+   "cost": 19838
+  },
+  {
+   "name": "FUEL-N > GEN-N6 Diesel",
+   "kind": "FUEL-DN50",
+   "length_m": 119.8,
+   "conductor_kg": 0,
+   "cost": 17962
+  },
+  {
+   "name": "FUEL-N > GEN-N7 Diesel",
+   "kind": "FUEL-DN50",
+   "length_m": 107.2,
+   "conductor_kg": 0,
+   "cost": 16088
+  },
+  {
+   "name": "FUEL-N > GEN-N8 Diesel",
+   "kind": "FUEL-DN50",
+   "length_m": 94.8,
+   "conductor_kg": 0,
+   "cost": 14212
+  },
+  {
+   "name": "FUEL-N > GEN-N9 Diesel",
+   "kind": "FUEL-DN50",
+   "length_m": 82.2,
+   "conductor_kg": 0,
+   "cost": 12338
+  },
+  {
+   "name": "FUEL-N > GEN-N10 Diesel",
+   "kind": "FUEL-DN50",
+   "length_m": 69.8,
+   "conductor_kg": 0,
+   "cost": 10462
+  },
+  {
+   "name": "FUEL-N > GEN-N11 Diesel",
+   "kind": "FUEL-DN50",
+   "length_m": 57.2,
+   "conductor_kg": 0,
+   "cost": 8588
+  },
+  {
+   "name": "FUEL-N > GEN-N12 Diesel",
+   "kind": "FUEL-DN50",
+   "length_m": 44.8,
+   "conductor_kg": 0,
+   "cost": 6712
+  },
+  {
+   "name": "FUEL-S > GEN-S1 Diesel",
+   "kind": "FUEL-DN50",
+   "length_m": 44.8,
+   "conductor_kg": 0,
+   "cost": 6712
+  },
+  {
+   "name": "FUEL-S > GEN-S2 Diesel",
+   "kind": "FUEL-DN50",
+   "length_m": 57.2,
+   "conductor_kg": 0,
+   "cost": 8588
+  },
+  {
+   "name": "FUEL-S > GEN-S3 Diesel",
+   "kind": "FUEL-DN50",
+   "length_m": 69.8,
+   "conductor_kg": 0,
+   "cost": 10462
+  },
+  {
+   "name": "FUEL-S > GEN-S4 Diesel",
+   "kind": "FUEL-DN50",
+   "length_m": 82.2,
+   "conductor_kg": 0,
+   "cost": 12338
+  },
+  {
+   "name": "FUEL-S > GEN-S5 Diesel",
+   "kind": "FUEL-DN50",
+   "length_m": 94.8,
+   "conductor_kg": 0,
+   "cost": 14212
+  },
+  {
+   "name": "FUEL-S > GEN-S6 Diesel",
+   "kind": "FUEL-DN50",
+   "length_m": 107.2,
+   "conductor_kg": 0,
+   "cost": 16088
+  },
+  {
+   "name": "FUEL-S > GEN-S7 Diesel",
+   "kind": "FUEL-DN50",
+   "length_m": 119.8,
+   "conductor_kg": 0,
+   "cost": 17962
+  },
+  {
+   "name": "FUEL-S > GEN-S8 Diesel",
+   "kind": "FUEL-DN50",
+   "length_m": 132.2,
+   "conductor_kg": 0,
+   "cost": 19838
+  },
+  {
+   "name": "FUEL-S > GEN-S9 Diesel",
+   "kind": "FUEL-DN50",
+   "length_m": 144.8,
+   "conductor_kg": 0,
+   "cost": 21712
+  },
+  {
+   "name": "FUEL-S > GEN-S10 Diesel",
+   "kind": "FUEL-DN50",
+   "length_m": 157.2,
+   "conductor_kg": 0,
+   "cost": 23588
+  },
+  {
+   "name": "FUEL-S > GEN-S11 Diesel",
+   "kind": "FUEL-DN50",
+   "length_m": 169.8,
+   "conductor_kg": 0,
+   "cost": 25462
+  },
+  {
+   "name": "FUEL-S > GEN-S12 Diesel",
+   "kind": "FUEL-DN50",
+   "length_m": 182.2,
+   "conductor_kg": 0,
+   "cost": 27338
+  },
+  {
+   "name": "CARRIER-1 > MMR-1 Carrier fibre",
+   "kind": "FIBRE",
+   "length_m": 80.0,
+   "conductor_kg": 0,
+   "cost": 4800
+  },
+  {
+   "name": "CARRIER-2 > MMR-2 Carrier fibre",
+   "kind": "FIBRE",
+   "length_m": 200.0,
+   "conductor_kg": 0,
+   "cost": 12000
+  }
+ ],
+ "cost": {
+  "total": 5868334,
+  "conductor_t": 274.74,
+  "by_kind": {
+   "MV": {
+    "n": 26,
+    "m": 3751.0,
+    "conductor_t": 0.0,
+    "cost": 937750
+   },
+   "LV-5000A": {
+    "n": 48,
+    "m": 1440.0,
+    "conductor_t": 260.11,
+    "cost": 3121344
+   },
+   "LV-4000A": {
+    "n": 24,
+    "m": 108.0,
+    "conductor_t": 14.63,
+    "cost": 175584
+   },
+   "FW-DN150": {
+    "n": 36,
+    "m": 943.2,
+    "conductor_t": 0.0,
+    "cost": 847260
+   },
+   "FW-DN350": {
+    "n": 6,
+    "m": 37.2,
+    "conductor_t": 0.0,
+    "cost": 105000
+   },
+   "CHW-DN250": {
+    "n": 4,
+    "m": 58.0,
+    "conductor_t": 0.0,
+    "cost": 92800
+   },
+   "CHW-DN400": {
+    "n": 2,
+    "m": 51.0,
+    "conductor_t": 0.0,
+    "cost": 163200
+   },
+   "FUEL-DN50": {
+    "n": 24,
+    "m": 2724.0,
+    "conductor_t": 0.0,
+    "cost": 408600
+   },
+   "FIBRE": {
+    "n": 2,
+    "m": 280.0,
+    "conductor_t": 0.0,
+    "cost": 16800
+   }
+  }
+ },
+ "ontology": [
+  {
+   "relation": "Utility connection > MV switchboard (MV incomer)",
+   "view": "electrical",
+   "multiplicity": "1:1",
+   "pairs": [
+    [
+     "UTILITY-A",
+     "MVSW-A"
+    ],
+    [
+     "UTILITY-B",
+     "MVSW-B"
+    ]
+   ],
+   "problems": []
+  },
+  {
+   "relation": "MV switchboard > Transformer (MV feeder)",
+   "view": "electrical",
+   "multiplicity": "1:N",
+   "pairs": [
+    [
+     "MVSW-A",
+     "TX-N1"
+    ],
+    [
+     "MVSW-A",
+     "TX-N2"
+    ],
+    [
+     "MVSW-A",
+     "TX-N3"
+    ],
+    [
+     "MVSW-A",
+     "TX-N4"
+    ],
+    [
+     "MVSW-A",
+     "TX-N5"
+    ],
+    [
+     "MVSW-A",
+     "TX-N6"
+    ],
+    [
+     "MVSW-A",
+     "TX-N7"
+    ],
+    [
+     "MVSW-A",
+     "TX-N8"
+    ],
+    [
+     "MVSW-A",
+     "TX-N9"
+    ],
+    [
+     "MVSW-A",
+     "TX-N10"
+    ],
+    [
+     "MVSW-A",
+     "TX-N11"
+    ],
+    [
+     "MVSW-A",
+     "TX-N12"
+    ],
+    [
+     "MVSW-B",
+     "TX-S1"
+    ],
+    [
+     "MVSW-B",
+     "TX-S2"
+    ],
+    [
+     "MVSW-B",
+     "TX-S3"
+    ],
+    [
+     "MVSW-B",
+     "TX-S4"
+    ],
+    [
+     "MVSW-B",
+     "TX-S5"
+    ],
+    [
+     "MVSW-B",
+     "TX-S6"
+    ],
+    [
+     "MVSW-B",
+     "TX-S7"
+    ],
+    [
+     "MVSW-B",
+     "TX-S8"
+    ],
+    [
+     "MVSW-B",
+     "TX-S9"
+    ],
+    [
+     "MVSW-B",
+     "TX-S10"
+    ],
+    [
+     "MVSW-B",
+     "TX-S11"
+    ],
+    [
+     "MVSW-B",
+     "TX-S12"
+    ]
+   ],
+   "problems": []
+  },
+  {
+   "relation": "Transformer > Power train (LV 5,000 A)",
+   "view": "electrical",
+   "multiplicity": "1:1",
+   "pairs": [
+    [
+     "TX-N1",
+     "PT-N1"
+    ],
+    [
+     "TX-N2",
+     "PT-N2"
+    ],
+    [
+     "TX-N3",
+     "PT-N3"
+    ],
+    [
+     "TX-N4",
+     "PT-N4"
+    ],
+    [
+     "TX-N5",
+     "PT-N5"
+    ],
+    [
+     "TX-N6",
+     "PT-N6"
+    ],
+    [
+     "TX-N7",
+     "PT-N7"
+    ],
+    [
+     "TX-N8",
+     "PT-N8"
+    ],
+    [
+     "TX-N9",
+     "PT-N9"
+    ],
+    [
+     "TX-N10",
+     "PT-N10"
+    ],
+    [
+     "TX-N11",
+     "PT-N11"
+    ],
+    [
+     "TX-N12",
+     "PT-N12"
+    ],
+    [
+     "TX-S1",
+     "PT-S1"
+    ],
+    [
+     "TX-S2",
+     "PT-S2"
+    ],
+    [
+     "TX-S3",
+     "PT-S3"
+    ],
+    [
+     "TX-S4",
+     "PT-S4"
+    ],
+    [
+     "TX-S5",
+     "PT-S5"
+    ],
+    [
+     "TX-S6",
+     "PT-S6"
+    ],
+    [
+     "TX-S7",
+     "PT-S7"
+    ],
+    [
+     "TX-S8",
+     "PT-S8"
+    ],
+    [
+     "TX-S9",
+     "PT-S9"
+    ],
+    [
+     "TX-S10",
+     "PT-S10"
+    ],
+    [
+     "TX-S11",
+     "PT-S11"
+    ],
+    [
+     "TX-S12",
+     "PT-S12"
+    ]
+   ],
+   "problems": []
+  },
+  {
+   "relation": "Generator > Power train (LV 5,000 A standby)",
+   "view": "electrical",
+   "multiplicity": "1:1",
+   "pairs": [
+    [
+     "GEN-N1",
+     "PT-N1"
+    ],
+    [
+     "GEN-N2",
+     "PT-N2"
+    ],
+    [
+     "GEN-N3",
+     "PT-N3"
+    ],
+    [
+     "GEN-N4",
+     "PT-N4"
+    ],
+    [
+     "GEN-N5",
+     "PT-N5"
+    ],
+    [
+     "GEN-N6",
+     "PT-N6"
+    ],
+    [
+     "GEN-N7",
+     "PT-N7"
+    ],
+    [
+     "GEN-N8",
+     "PT-N8"
+    ],
+    [
+     "GEN-N9",
+     "PT-N9"
+    ],
+    [
+     "GEN-N10",
+     "PT-N10"
+    ],
+    [
+     "GEN-N11",
+     "PT-N11"
+    ],
+    [
+     "GEN-N12",
+     "PT-N12"
+    ],
+    [
+     "GEN-S1",
+     "PT-S1"
+    ],
+    [
+     "GEN-S2",
+     "PT-S2"
+    ],
+    [
+     "GEN-S3",
+     "PT-S3"
+    ],
+    [
+     "GEN-S4",
+     "PT-S4"
+    ],
+    [
+     "GEN-S5",
+     "PT-S5"
+    ],
+    [
+     "GEN-S6",
+     "PT-S6"
+    ],
+    [
+     "GEN-S7",
+     "PT-S7"
+    ],
+    [
+     "GEN-S8",
+     "PT-S8"
+    ],
+    [
+     "GEN-S9",
+     "PT-S9"
+    ],
+    [
+     "GEN-S10",
+     "PT-S10"
+    ],
+    [
+     "GEN-S11",
+     "PT-S11"
+    ],
+    [
+     "GEN-S12",
+     "PT-S12"
+    ]
+   ],
+   "problems": []
+  },
+  {
+   "relation": "Power train > Hall busway inlet (LV 4,000 A)",
+   "view": "electrical",
+   "multiplicity": "1:1",
+   "pairs": [
+    [
+     "PT-N1",
+     "INLET-N1"
+    ],
+    [
+     "PT-N2",
+     "INLET-N2"
+    ],
+    [
+     "PT-N3",
+     "INLET-N3"
+    ],
+    [
+     "PT-N4",
+     "INLET-N4"
+    ],
+    [
+     "PT-N5",
+     "INLET-N5"
+    ],
+    [
+     "PT-N6",
+     "INLET-N6"
+    ],
+    [
+     "PT-N7",
+     "INLET-N7"
+    ],
+    [
+     "PT-N8",
+     "INLET-N8"
+    ],
+    [
+     "PT-N9",
+     "INLET-N9"
+    ],
+    [
+     "PT-N10",
+     "INLET-N10"
+    ],
+    [
+     "PT-N11",
+     "INLET-N11"
+    ],
+    [
+     "PT-N12",
+     "INLET-N12"
+    ],
+    [
+     "PT-S1",
+     "INLET-S1"
+    ],
+    [
+     "PT-S2",
+     "INLET-S2"
+    ],
+    [
+     "PT-S3",
+     "INLET-S3"
+    ],
+    [
+     "PT-S4",
+     "INLET-S4"
+    ],
+    [
+     "PT-S5",
+     "INLET-S5"
+    ],
+    [
+     "PT-S6",
+     "INLET-S6"
+    ],
+    [
+     "PT-S7",
+     "INLET-S7"
+    ],
+    [
+     "PT-S8",
+     "INLET-S8"
+    ],
+    [
+     "PT-S9",
+     "INLET-S9"
+    ],
+    [
+     "PT-S10",
+     "INLET-S10"
+    ],
+    [
+     "PT-S11",
+     "INLET-S11"
+    ],
+    [
+     "PT-S12",
+     "INLET-S12"
+    ]
+   ],
+   "problems": []
+  },
+  {
+   "relation": "Power train > Facility water pump plant (LV mechanical supply)",
+   "view": "electrical",
+   "multiplicity": "N:M",
+   "pairs": [
+    [
+     "PT-N1",
+     "HTP-E1"
+    ],
+    [
+     "PT-N1",
+     "HTP-E2"
+    ],
+    [
+     "PT-N1",
+     "HTP-E3"
+    ],
+    [
+     "PT-N1",
+     "HTP-W1"
+    ],
+    [
+     "PT-N1",
+     "HTP-W2"
+    ],
+    [
+     "PT-N1",
+     "HTP-W3"
+    ],
+    [
+     "PT-N2",
+     "HTP-E1"
+    ],
+    [
+     "PT-N2",
+     "HTP-E2"
+    ],
+    [
+     "PT-N2",
+     "HTP-E3"
+    ],
+    [
+     "PT-N2",
+     "HTP-W1"
+    ],
+    [
+     "PT-N2",
+     "HTP-W2"
+    ],
+    [
+     "PT-N2",
+     "HTP-W3"
+    ],
+    [
+     "PT-N3",
+     "HTP-E1"
+    ],
+    [
+     "PT-N3",
+     "HTP-E2"
+    ],
+    [
+     "PT-N3",
+     "HTP-E3"
+    ],
+    [
+     "PT-N3",
+     "HTP-W1"
+    ],
+    [
+     "PT-N3",
+     "HTP-W2"
+    ],
+    [
+     "PT-N3",
+     "HTP-W3"
+    ],
+    [
+     "PT-N4",
+     "HTP-E1"
+    ],
+    [
+     "PT-N4",
+     "HTP-E2"
+    ],
+    [
+     "PT-N4",
+     "HTP-E3"
+    ],
+    [
+     "PT-N4",
+     "HTP-W1"
+    ],
+    [
+     "PT-N4",
+     "HTP-W2"
+    ],
+    [
+     "PT-N4",
+     "HTP-W3"
+    ],
+    [
+     "PT-N5",
+     "HTP-E1"
+    ],
+    [
+     "PT-N5",
+     "HTP-E2"
+    ],
+    [
+     "PT-N5",
+     "HTP-E3"
+    ],
+    [
+     "PT-N5",
+     "HTP-W1"
+    ],
+    [
+     "PT-N5",
+     "HTP-W2"
+    ],
+    [
+     "PT-N5",
+     "HTP-W3"
+    ],
+    [
+     "PT-N6",
+     "HTP-E1"
+    ],
+    [
+     "PT-N6",
+     "HTP-E2"
+    ],
+    [
+     "PT-N6",
+     "HTP-E3"
+    ],
+    [
+     "PT-N6",
+     "HTP-W1"
+    ],
+    [
+     "PT-N6",
+     "HTP-W2"
+    ],
+    [
+     "PT-N6",
+     "HTP-W3"
+    ],
+    [
+     "PT-N7",
+     "HTP-E1"
+    ],
+    [
+     "PT-N7",
+     "HTP-E2"
+    ],
+    [
+     "PT-N7",
+     "HTP-E3"
+    ],
+    [
+     "PT-N7",
+     "HTP-W1"
+    ],
+    [
+     "PT-N7",
+     "HTP-W2"
+    ],
+    [
+     "PT-N7",
+     "HTP-W3"
+    ],
+    [
+     "PT-N8",
+     "HTP-E1"
+    ],
+    [
+     "PT-N8",
+     "HTP-E2"
+    ],
+    [
+     "PT-N8",
+     "HTP-E3"
+    ],
+    [
+     "PT-N8",
+     "HTP-W1"
+    ],
+    [
+     "PT-N8",
+     "HTP-W2"
+    ],
+    [
+     "PT-N8",
+     "HTP-W3"
+    ],
+    [
+     "PT-N9",
+     "HTP-E1"
+    ],
+    [
+     "PT-N9",
+     "HTP-E2"
+    ],
+    [
+     "PT-N9",
+     "HTP-E3"
+    ],
+    [
+     "PT-N9",
+     "HTP-W1"
+    ],
+    [
+     "PT-N9",
+     "HTP-W2"
+    ],
+    [
+     "PT-N9",
+     "HTP-W3"
+    ],
+    [
+     "PT-N10",
+     "HTP-E1"
+    ],
+    [
+     "PT-N10",
+     "HTP-E2"
+    ],
+    [
+     "PT-N10",
+     "HTP-E3"
+    ],
+    [
+     "PT-N10",
+     "HTP-W1"
+    ],
+    [
+     "PT-N10",
+     "HTP-W2"
+    ],
+    [
+     "PT-N10",
+     "HTP-W3"
+    ],
+    [
+     "PT-N11",
+     "HTP-E1"
+    ],
+    [
+     "PT-N11",
+     "HTP-E2"
+    ],
+    [
+     "PT-N11",
+     "HTP-E3"
+    ],
+    [
+     "PT-N11",
+     "HTP-W1"
+    ],
+    [
+     "PT-N11",
+     "HTP-W2"
+    ],
+    [
+     "PT-N11",
+     "HTP-W3"
+    ],
+    [
+     "PT-N12",
+     "HTP-E1"
+    ],
+    [
+     "PT-N12",
+     "HTP-E2"
+    ],
+    [
+     "PT-N12",
+     "HTP-E3"
+    ],
+    [
+     "PT-N12",
+     "HTP-W1"
+    ],
+    [
+     "PT-N12",
+     "HTP-W2"
+    ],
+    [
+     "PT-N12",
+     "HTP-W3"
+    ],
+    [
+     "PT-S1",
+     "HTP-E1"
+    ],
+    [
+     "PT-S1",
+     "HTP-E2"
+    ],
+    [
+     "PT-S1",
+     "HTP-E3"
+    ],
+    [
+     "PT-S1",
+     "HTP-W1"
+    ],
+    [
+     "PT-S1",
+     "HTP-W2"
+    ],
+    [
+     "PT-S1",
+     "HTP-W3"
+    ],
+    [
+     "PT-S2",
+     "HTP-E1"
+    ],
+    [
+     "PT-S2",
+     "HTP-E2"
+    ],
+    [
+     "PT-S2",
+     "HTP-E3"
+    ],
+    [
+     "PT-S2",
+     "HTP-W1"
+    ],
+    [
+     "PT-S2",
+     "HTP-W2"
+    ],
+    [
+     "PT-S2",
+     "HTP-W3"
+    ],
+    [
+     "PT-S3",
+     "HTP-E1"
+    ],
+    [
+     "PT-S3",
+     "HTP-E2"
+    ],
+    [
+     "PT-S3",
+     "HTP-E3"
+    ],
+    [
+     "PT-S3",
+     "HTP-W1"
+    ],
+    [
+     "PT-S3",
+     "HTP-W2"
+    ],
+    [
+     "PT-S3",
+     "HTP-W3"
+    ],
+    [
+     "PT-S4",
+     "HTP-E1"
+    ],
+    [
+     "PT-S4",
+     "HTP-E2"
+    ],
+    [
+     "PT-S4",
+     "HTP-E3"
+    ],
+    [
+     "PT-S4",
+     "HTP-W1"
+    ],
+    [
+     "PT-S4",
+     "HTP-W2"
+    ],
+    [
+     "PT-S4",
+     "HTP-W3"
+    ],
+    [
+     "PT-S5",
+     "HTP-E1"
+    ],
+    [
+     "PT-S5",
+     "HTP-E2"
+    ],
+    [
+     "PT-S5",
+     "HTP-E3"
+    ],
+    [
+     "PT-S5",
+     "HTP-W1"
+    ],
+    [
+     "PT-S5",
+     "HTP-W2"
+    ],
+    [
+     "PT-S5",
+     "HTP-W3"
+    ],
+    [
+     "PT-S6",
+     "HTP-E1"
+    ],
+    [
+     "PT-S6",
+     "HTP-E2"
+    ],
+    [
+     "PT-S6",
+     "HTP-E3"
+    ],
+    [
+     "PT-S6",
+     "HTP-W1"
+    ],
+    [
+     "PT-S6",
+     "HTP-W2"
+    ],
+    [
+     "PT-S6",
+     "HTP-W3"
+    ],
+    [
+     "PT-S7",
+     "HTP-E1"
+    ],
+    [
+     "PT-S7",
+     "HTP-E2"
+    ],
+    [
+     "PT-S7",
+     "HTP-E3"
+    ],
+    [
+     "PT-S7",
+     "HTP-W1"
+    ],
+    [
+     "PT-S7",
+     "HTP-W2"
+    ],
+    [
+     "PT-S7",
+     "HTP-W3"
+    ],
+    [
+     "PT-S8",
+     "HTP-E1"
+    ],
+    [
+     "PT-S8",
+     "HTP-E2"
+    ],
+    [
+     "PT-S8",
+     "HTP-E3"
+    ],
+    [
+     "PT-S8",
+     "HTP-W1"
+    ],
+    [
+     "PT-S8",
+     "HTP-W2"
+    ],
+    [
+     "PT-S8",
+     "HTP-W3"
+    ],
+    [
+     "PT-S9",
+     "HTP-E1"
+    ],
+    [
+     "PT-S9",
+     "HTP-E2"
+    ],
+    [
+     "PT-S9",
+     "HTP-E3"
+    ],
+    [
+     "PT-S9",
+     "HTP-W1"
+    ],
+    [
+     "PT-S9",
+     "HTP-W2"
+    ],
+    [
+     "PT-S9",
+     "HTP-W3"
+    ],
+    [
+     "PT-S10",
+     "HTP-E1"
+    ],
+    [
+     "PT-S10",
+     "HTP-E2"
+    ],
+    [
+     "PT-S10",
+     "HTP-E3"
+    ],
+    [
+     "PT-S10",
+     "HTP-W1"
+    ],
+    [
+     "PT-S10",
+     "HTP-W2"
+    ],
+    [
+     "PT-S10",
+     "HTP-W3"
+    ],
+    [
+     "PT-S11",
+     "HTP-E1"
+    ],
+    [
+     "PT-S11",
+     "HTP-E2"
+    ],
+    [
+     "PT-S11",
+     "HTP-E3"
+    ],
+    [
+     "PT-S11",
+     "HTP-W1"
+    ],
+    [
+     "PT-S11",
+     "HTP-W2"
+    ],
+    [
+     "PT-S11",
+     "HTP-W3"
+    ],
+    [
+     "PT-S12",
+     "HTP-E1"
+    ],
+    [
+     "PT-S12",
+     "HTP-E2"
+    ],
+    [
+     "PT-S12",
+     "HTP-E3"
+    ],
+    [
+     "PT-S12",
+     "HTP-W1"
+    ],
+    [
+     "PT-S12",
+     "HTP-W2"
+    ],
+    [
+     "PT-S12",
+     "HTP-W3"
+    ]
+   ],
+   "problems": []
+  },
+  {
+   "relation": "Power train > Chilled water pump plant (LV mechanical supply)",
+   "view": "electrical",
+   "multiplicity": "N:M",
+   "pairs": [
+    [
+     "PT-N1",
+     "LTP-1"
+    ],
+    [
+     "PT-N1",
+     "LTP-2"
+    ],
+    [
+     "PT-N2",
+     "LTP-1"
+    ],
+    [
+     "PT-N2",
+     "LTP-2"
+    ],
+    [
+     "PT-N3",
+     "LTP-1"
+    ],
+    [
+     "PT-N3",
+     "LTP-2"
+    ],
+    [
+     "PT-N4",
+     "LTP-1"
+    ],
+    [
+     "PT-N4",
+     "LTP-2"
+    ],
+    [
+     "PT-N5",
+     "LTP-1"
+    ],
+    [
+     "PT-N5",
+     "LTP-2"
+    ],
+    [
+     "PT-N6",
+     "LTP-1"
+    ],
+    [
+     "PT-N6",
+     "LTP-2"
+    ],
+    [
+     "PT-N7",
+     "LTP-1"
+    ],
+    [
+     "PT-N7",
+     "LTP-2"
+    ],
+    [
+     "PT-N8",
+     "LTP-1"
+    ],
+    [
+     "PT-N8",
+     "LTP-2"
+    ],
+    [
+     "PT-N9",
+     "LTP-1"
+    ],
+    [
+     "PT-N9",
+     "LTP-2"
+    ],
+    [
+     "PT-N10",
+     "LTP-1"
+    ],
+    [
+     "PT-N10",
+     "LTP-2"
+    ],
+    [
+     "PT-N11",
+     "LTP-1"
+    ],
+    [
+     "PT-N11",
+     "LTP-2"
+    ],
+    [
+     "PT-N12",
+     "LTP-1"
+    ],
+    [
+     "PT-N12",
+     "LTP-2"
+    ],
+    [
+     "PT-S1",
+     "LTP-1"
+    ],
+    [
+     "PT-S1",
+     "LTP-2"
+    ],
+    [
+     "PT-S2",
+     "LTP-1"
+    ],
+    [
+     "PT-S2",
+     "LTP-2"
+    ],
+    [
+     "PT-S3",
+     "LTP-1"
+    ],
+    [
+     "PT-S3",
+     "LTP-2"
+    ],
+    [
+     "PT-S4",
+     "LTP-1"
+    ],
+    [
+     "PT-S4",
+     "LTP-2"
+    ],
+    [
+     "PT-S5",
+     "LTP-1"
+    ],
+    [
+     "PT-S5",
+     "LTP-2"
+    ],
+    [
+     "PT-S6",
+     "LTP-1"
+    ],
+    [
+     "PT-S6",
+     "LTP-2"
+    ],
+    [
+     "PT-S7",
+     "LTP-1"
+    ],
+    [
+     "PT-S7",
+     "LTP-2"
+    ],
+    [
+     "PT-S8",
+     "LTP-1"
+    ],
+    [
+     "PT-S8",
+     "LTP-2"
+    ],
+    [
+     "PT-S9",
+     "LTP-1"
+    ],
+    [
+     "PT-S9",
+     "LTP-2"
+    ],
+    [
+     "PT-S10",
+     "LTP-1"
+    ],
+    [
+     "PT-S10",
+     "LTP-2"
+    ],
+    [
+     "PT-S11",
+     "LTP-1"
+    ],
+    [
+     "PT-S11",
+     "LTP-2"
+    ],
+    [
+     "PT-S12",
+     "LTP-1"
+    ],
+    [
+     "PT-S12",
+     "LTP-2"
+    ]
+   ],
+   "problems": []
+  },
+  {
+   "relation": "Dry cooler > Facility water pump plant (Facility water)",
+   "view": "mechanical",
+   "multiplicity": "N:1",
+   "pairs": [
+    [
+     "DC-E1-1",
+     "HTP-E1"
+    ],
+    [
+     "DC-E1-2",
+     "HTP-E1"
+    ],
+    [
+     "DC-E1-3",
+     "HTP-E1"
+    ],
+    [
+     "DC-E1-4",
+     "HTP-E1"
+    ],
+    [
+     "DC-E1-5",
+     "HTP-E1"
+    ],
+    [
+     "DC-E1-6",
+     "HTP-E1"
+    ],
+    [
+     "DC-E2-1",
+     "HTP-E2"
+    ],
+    [
+     "DC-E2-2",
+     "HTP-E2"
+    ],
+    [
+     "DC-E2-3",
+     "HTP-E2"
+    ],
+    [
+     "DC-E2-4",
+     "HTP-E2"
+    ],
+    [
+     "DC-E2-5",
+     "HTP-E2"
+    ],
+    [
+     "DC-E2-6",
+     "HTP-E2"
+    ],
+    [
+     "DC-E3-1",
+     "HTP-E3"
+    ],
+    [
+     "DC-E3-2",
+     "HTP-E3"
+    ],
+    [
+     "DC-E3-3",
+     "HTP-E3"
+    ],
+    [
+     "DC-E3-4",
+     "HTP-E3"
+    ],
+    [
+     "DC-E3-5",
+     "HTP-E3"
+    ],
+    [
+     "DC-E3-6",
+     "HTP-E3"
+    ],
+    [
+     "DC-W1-1",
+     "HTP-W1"
+    ],
+    [
+     "DC-W1-2",
+     "HTP-W1"
+    ],
+    [
+     "DC-W1-3",
+     "HTP-W1"
+    ],
+    [
+     "DC-W1-4",
+     "HTP-W1"
+    ],
+    [
+     "DC-W1-5",
+     "HTP-W1"
+    ],
+    [
+     "DC-W1-6",
+     "HTP-W1"
+    ],
+    [
+     "DC-W2-1",
+     "HTP-W2"
+    ],
+    [
+     "DC-W2-2",
+     "HTP-W2"
+    ],
+    [
+     "DC-W2-3",
+     "HTP-W2"
+    ],
+    [
+     "DC-W2-4",
+     "HTP-W2"
+    ],
+    [
+     "DC-W2-5",
+     "HTP-W2"
+    ],
+    [
+     "DC-W2-6",
+     "HTP-W2"
+    ],
+    [
+     "DC-W3-1",
+     "HTP-W3"
+    ],
+    [
+     "DC-W3-2",
+     "HTP-W3"
+    ],
+    [
+     "DC-W3-3",
+     "HTP-W3"
+    ],
+    [
+     "DC-W3-4",
+     "HTP-W3"
+    ],
+    [
+     "DC-W3-5",
+     "HTP-W3"
+    ],
+    [
+     "DC-W3-6",
+     "HTP-W3"
+    ]
+   ],
+   "problems": []
+  },
+  {
+   "relation": "Facility water pump plant > Facility water entry (Facility water)",
+   "view": "mechanical",
+   "multiplicity": "1:1",
+   "pairs": [
+    [
+     "HTP-E1",
+     "FW-E1"
+    ],
+    [
+     "HTP-E2",
+     "FW-E2"
+    ],
+    [
+     "HTP-E3",
+     "FW-E3"
+    ],
+    [
+     "HTP-W1",
+     "FW-W1"
+    ],
+    [
+     "HTP-W2",
+     "FW-W2"
+    ],
+    [
+     "HTP-W3",
+     "FW-W3"
+    ]
+   ],
+   "problems": []
+  },
+  {
+   "relation": "Chiller > Chilled water pump plant (Chilled water)",
+   "view": "mechanical",
+   "multiplicity": "N:1",
+   "pairs": [
+    [
+     "CH-1",
+     "LTP-1"
+    ],
+    [
+     "CH-2",
+     "LTP-1"
+    ],
+    [
+     "CH-3",
+     "LTP-2"
+    ],
+    [
+     "CH-4",
+     "LTP-2"
+    ]
+   ],
+   "problems": []
+  },
+  {
+   "relation": "Chilled water pump plant > Chilled water entry (Chilled water)",
+   "view": "mechanical",
+   "multiplicity": "1:1",
+   "pairs": [
+    [
+     "LTP-1",
+     "CHW-W"
+    ],
+    [
+     "LTP-2",
+     "CHW-E"
+    ]
+   ],
+   "problems": []
+  },
+  {
+   "relation": "Bulk fuel tank > Generator (Diesel)",
+   "view": "mechanical",
+   "multiplicity": "1:N",
+   "pairs": [
+    [
+     "FUEL-N",
+     "GEN-N1"
+    ],
+    [
+     "FUEL-N",
+     "GEN-N2"
+    ],
+    [
+     "FUEL-N",
+     "GEN-N3"
+    ],
+    [
+     "FUEL-N",
+     "GEN-N4"
+    ],
+    [
+     "FUEL-N",
+     "GEN-N5"
+    ],
+    [
+     "FUEL-N",
+     "GEN-N6"
+    ],
+    [
+     "FUEL-N",
+     "GEN-N7"
+    ],
+    [
+     "FUEL-N",
+     "GEN-N8"
+    ],
+    [
+     "FUEL-N",
+     "GEN-N9"
+    ],
+    [
+     "FUEL-N",
+     "GEN-N10"
+    ],
+    [
+     "FUEL-N",
+     "GEN-N11"
+    ],
+    [
+     "FUEL-N",
+     "GEN-N12"
+    ],
+    [
+     "FUEL-S",
+     "GEN-S1"
+    ],
+    [
+     "FUEL-S",
+     "GEN-S2"
+    ],
+    [
+     "FUEL-S",
+     "GEN-S3"
+    ],
+    [
+     "FUEL-S",
+     "GEN-S4"
+    ],
+    [
+     "FUEL-S",
+     "GEN-S5"
+    ],
+    [
+     "FUEL-S",
+     "GEN-S6"
+    ],
+    [
+     "FUEL-S",
+     "GEN-S7"
+    ],
+    [
+     "FUEL-S",
+     "GEN-S8"
+    ],
+    [
+     "FUEL-S",
+     "GEN-S9"
+    ],
+    [
+     "FUEL-S",
+     "GEN-S10"
+    ],
+    [
+     "FUEL-S",
+     "GEN-S11"
+    ],
+    [
+     "FUEL-S",
+     "GEN-S12"
+    ]
+   ],
+   "problems": []
+  },
+  {
+   "relation": "Carrier network > Meet-me room (Carrier fibre)",
+   "view": "data",
+   "multiplicity": "1:1",
+   "pairs": [
+    [
+     "CARRIER-1",
+     "MMR-1"
+    ],
+    [
+     "CARRIER-2",
+     "MMR-2"
+    ]
+   ],
+   "problems": []
+  }
+ ],
+ "install_order": null,
+ "lifts": null,
+ "geometry": {
+  "items": {
+   "PT-N1": {
+    "type": "PT",
+    "body": [
+     79250.0,
+     150300.0,
+     83250.0,
+     164300.0
+    ],
+    "plinth": [
+     78950.0,
+     150000.0,
+     83550.0,
+     164600.0
+    ],
+    "z0": 0.0,
+    "top": 4000.0,
+    "on": null
+   },
+   "TX-N1": {
+    "type": "TX",
+    "body": [
+     79650.0,
+     180700.0,
+     82850.0,
+     183300.0
+    ],
+    "plinth": [
+     79250.0,
+     180300.0,
+     83250.0,
+     183700.0
+    ],
+    "z0": 0.0,
+    "top": 3000.0,
+    "on": null
+   },
+   "GEN-N1": {
+    "type": "GEN",
+    "body": [
+     79550.0,
+     195500.0,
+     82950.0,
+     208500.0
+    ],
+    "plinth": [
+     79250.0,
+     195200.0,
+     83250.0,
+     208800.0
+    ],
+    "z0": 0.0,
+    "top": 4500.0,
+    "on": null
+   },
+   "PT-N2": {
+    "type": "PT",
+    "body": [
+     91750.0,
+     150300.0,
+     95750.0,
+     164300.0
+    ],
+    "plinth": [
+     91450.0,
+     150000.0,
+     96050.0,
+     164600.0
+    ],
+    "z0": 0.0,
+    "top": 4000.0,
+    "on": null
+   },
+   "TX-N2": {
+    "type": "TX",
+    "body": [
+     92150.0,
+     180700.0,
+     95350.0,
+     183300.0
+    ],
+    "plinth": [
+     91750.0,
+     180300.0,
+     95750.0,
+     183700.0
+    ],
+    "z0": 0.0,
+    "top": 3000.0,
+    "on": null
+   },
+   "GEN-N2": {
+    "type": "GEN",
+    "body": [
+     92050.0,
+     195500.0,
+     95450.0,
+     208500.0
+    ],
+    "plinth": [
+     91750.0,
+     195200.0,
+     95750.0,
+     208800.0
+    ],
+    "z0": 0.0,
+    "top": 4500.0,
+    "on": null
+   },
+   "PT-N3": {
+    "type": "PT",
+    "body": [
+     104250.0,
+     150300.0,
+     108250.0,
+     164300.0
+    ],
+    "plinth": [
+     103950.0,
+     150000.0,
+     108550.0,
+     164600.0
+    ],
+    "z0": 0.0,
+    "top": 4000.0,
+    "on": null
+   },
+   "TX-N3": {
+    "type": "TX",
+    "body": [
+     104650.0,
+     180700.0,
+     107850.0,
+     183300.0
+    ],
+    "plinth": [
+     104250.0,
+     180300.0,
+     108250.0,
+     183700.0
+    ],
+    "z0": 0.0,
+    "top": 3000.0,
+    "on": null
+   },
+   "GEN-N3": {
+    "type": "GEN",
+    "body": [
+     104550.0,
+     195500.0,
+     107950.0,
+     208500.0
+    ],
+    "plinth": [
+     104250.0,
+     195200.0,
+     108250.0,
+     208800.0
+    ],
+    "z0": 0.0,
+    "top": 4500.0,
+    "on": null
+   },
+   "PT-N4": {
+    "type": "PT",
+    "body": [
+     116750.0,
+     150300.0,
+     120750.0,
+     164300.0
+    ],
+    "plinth": [
+     116450.0,
+     150000.0,
+     121050.0,
+     164600.0
+    ],
+    "z0": 0.0,
+    "top": 4000.0,
+    "on": null
+   },
+   "TX-N4": {
+    "type": "TX",
+    "body": [
+     117150.0,
+     180700.0,
+     120350.0,
+     183300.0
+    ],
+    "plinth": [
+     116750.0,
+     180300.0,
+     120750.0,
+     183700.0
+    ],
+    "z0": 0.0,
+    "top": 3000.0,
+    "on": null
+   },
+   "GEN-N4": {
+    "type": "GEN",
+    "body": [
+     117050.0,
+     195500.0,
+     120450.0,
+     208500.0
+    ],
+    "plinth": [
+     116750.0,
+     195200.0,
+     120750.0,
+     208800.0
+    ],
+    "z0": 0.0,
+    "top": 4500.0,
+    "on": null
+   },
+   "PT-N5": {
+    "type": "PT",
+    "body": [
+     129250.0,
+     150300.0,
+     133250.0,
+     164300.0
+    ],
+    "plinth": [
+     128950.0,
+     150000.0,
+     133550.0,
+     164600.0
+    ],
+    "z0": 0.0,
+    "top": 4000.0,
+    "on": null
+   },
+   "TX-N5": {
+    "type": "TX",
+    "body": [
+     129650.0,
+     180700.0,
+     132850.0,
+     183300.0
+    ],
+    "plinth": [
+     129250.0,
+     180300.0,
+     133250.0,
+     183700.0
+    ],
+    "z0": 0.0,
+    "top": 3000.0,
+    "on": null
+   },
+   "GEN-N5": {
+    "type": "GEN",
+    "body": [
+     129550.0,
+     195500.0,
+     132950.0,
+     208500.0
+    ],
+    "plinth": [
+     129250.0,
+     195200.0,
+     133250.0,
+     208800.0
+    ],
+    "z0": 0.0,
+    "top": 4500.0,
+    "on": null
+   },
+   "PT-N6": {
+    "type": "PT",
+    "body": [
+     141750.0,
+     150300.0,
+     145750.0,
+     164300.0
+    ],
+    "plinth": [
+     141450.0,
+     150000.0,
+     146050.0,
+     164600.0
+    ],
+    "z0": 0.0,
+    "top": 4000.0,
+    "on": null
+   },
+   "TX-N6": {
+    "type": "TX",
+    "body": [
+     142150.0,
+     180700.0,
+     145350.0,
+     183300.0
+    ],
+    "plinth": [
+     141750.0,
+     180300.0,
+     145750.0,
+     183700.0
+    ],
+    "z0": 0.0,
+    "top": 3000.0,
+    "on": null
+   },
+   "GEN-N6": {
+    "type": "GEN",
+    "body": [
+     142050.0,
+     195500.0,
+     145450.0,
+     208500.0
+    ],
+    "plinth": [
+     141750.0,
+     195200.0,
+     145750.0,
+     208800.0
+    ],
+    "z0": 0.0,
+    "top": 4500.0,
+    "on": null
+   },
+   "PT-N7": {
+    "type": "PT",
+    "body": [
+     154250.0,
+     150300.0,
+     158250.0,
+     164300.0
+    ],
+    "plinth": [
+     153950.0,
+     150000.0,
+     158550.0,
+     164600.0
+    ],
+    "z0": 0.0,
+    "top": 4000.0,
+    "on": null
+   },
+   "TX-N7": {
+    "type": "TX",
+    "body": [
+     154650.0,
+     180700.0,
+     157850.0,
+     183300.0
+    ],
+    "plinth": [
+     154250.0,
+     180300.0,
+     158250.0,
+     183700.0
+    ],
+    "z0": 0.0,
+    "top": 3000.0,
+    "on": null
+   },
+   "GEN-N7": {
+    "type": "GEN",
+    "body": [
+     154550.0,
+     195500.0,
+     157950.0,
+     208500.0
+    ],
+    "plinth": [
+     154250.0,
+     195200.0,
+     158250.0,
+     208800.0
+    ],
+    "z0": 0.0,
+    "top": 4500.0,
+    "on": null
+   },
+   "PT-N8": {
+    "type": "PT",
+    "body": [
+     166750.0,
+     150300.0,
+     170750.0,
+     164300.0
+    ],
+    "plinth": [
+     166450.0,
+     150000.0,
+     171050.0,
+     164600.0
+    ],
+    "z0": 0.0,
+    "top": 4000.0,
+    "on": null
+   },
+   "TX-N8": {
+    "type": "TX",
+    "body": [
+     167150.0,
+     180700.0,
+     170350.0,
+     183300.0
+    ],
+    "plinth": [
+     166750.0,
+     180300.0,
+     170750.0,
+     183700.0
+    ],
+    "z0": 0.0,
+    "top": 3000.0,
+    "on": null
+   },
+   "GEN-N8": {
+    "type": "GEN",
+    "body": [
+     167050.0,
+     195500.0,
+     170450.0,
+     208500.0
+    ],
+    "plinth": [
+     166750.0,
+     195200.0,
+     170750.0,
+     208800.0
+    ],
+    "z0": 0.0,
+    "top": 4500.0,
+    "on": null
+   },
+   "PT-N9": {
+    "type": "PT",
+    "body": [
+     179250.0,
+     150300.0,
+     183250.0,
+     164300.0
+    ],
+    "plinth": [
+     178950.0,
+     150000.0,
+     183550.0,
+     164600.0
+    ],
+    "z0": 0.0,
+    "top": 4000.0,
+    "on": null
+   },
+   "TX-N9": {
+    "type": "TX",
+    "body": [
+     179650.0,
+     180700.0,
+     182850.0,
+     183300.0
+    ],
+    "plinth": [
+     179250.0,
+     180300.0,
+     183250.0,
+     183700.0
+    ],
+    "z0": 0.0,
+    "top": 3000.0,
+    "on": null
+   },
+   "GEN-N9": {
+    "type": "GEN",
+    "body": [
+     179550.0,
+     195500.0,
+     182950.0,
+     208500.0
+    ],
+    "plinth": [
+     179250.0,
+     195200.0,
+     183250.0,
+     208800.0
+    ],
+    "z0": 0.0,
+    "top": 4500.0,
+    "on": null
+   },
+   "PT-N10": {
+    "type": "PT",
+    "body": [
+     191750.0,
+     150300.0,
+     195750.0,
+     164300.0
+    ],
+    "plinth": [
+     191450.0,
+     150000.0,
+     196050.0,
+     164600.0
+    ],
+    "z0": 0.0,
+    "top": 4000.0,
+    "on": null
+   },
+   "TX-N10": {
+    "type": "TX",
+    "body": [
+     192150.0,
+     180700.0,
+     195350.0,
+     183300.0
+    ],
+    "plinth": [
+     191750.0,
+     180300.0,
+     195750.0,
+     183700.0
+    ],
+    "z0": 0.0,
+    "top": 3000.0,
+    "on": null
+   },
+   "GEN-N10": {
+    "type": "GEN",
+    "body": [
+     192050.0,
+     195500.0,
+     195450.0,
+     208500.0
+    ],
+    "plinth": [
+     191750.0,
+     195200.0,
+     195750.0,
+     208800.0
+    ],
+    "z0": 0.0,
+    "top": 4500.0,
+    "on": null
+   },
+   "PT-N11": {
+    "type": "PT",
+    "body": [
+     204250.0,
+     150300.0,
+     208250.0,
+     164300.0
+    ],
+    "plinth": [
+     203950.0,
+     150000.0,
+     208550.0,
+     164600.0
+    ],
+    "z0": 0.0,
+    "top": 4000.0,
+    "on": null
+   },
+   "TX-N11": {
+    "type": "TX",
+    "body": [
+     204650.0,
+     180700.0,
+     207850.0,
+     183300.0
+    ],
+    "plinth": [
+     204250.0,
+     180300.0,
+     208250.0,
+     183700.0
+    ],
+    "z0": 0.0,
+    "top": 3000.0,
+    "on": null
+   },
+   "GEN-N11": {
+    "type": "GEN",
+    "body": [
+     204550.0,
+     195500.0,
+     207950.0,
+     208500.0
+    ],
+    "plinth": [
+     204250.0,
+     195200.0,
+     208250.0,
+     208800.0
+    ],
+    "z0": 0.0,
+    "top": 4500.0,
+    "on": null
+   },
+   "PT-N12": {
+    "type": "PT",
+    "body": [
+     216750.0,
+     150300.0,
+     220750.0,
+     164300.0
+    ],
+    "plinth": [
+     216450.0,
+     150000.0,
+     221050.0,
+     164600.0
+    ],
+    "z0": 0.0,
+    "top": 4000.0,
+    "on": null
+   },
+   "TX-N12": {
+    "type": "TX",
+    "body": [
+     217150.0,
+     180700.0,
+     220350.0,
+     183300.0
+    ],
+    "plinth": [
+     216750.0,
+     180300.0,
+     220750.0,
+     183700.0
+    ],
+    "z0": 0.0,
+    "top": 3000.0,
+    "on": null
+   },
+   "GEN-N12": {
+    "type": "GEN",
+    "body": [
+     217050.0,
+     195500.0,
+     220450.0,
+     208500.0
+    ],
+    "plinth": [
+     216750.0,
+     195200.0,
+     220750.0,
+     208800.0
+    ],
+    "z0": 0.0,
+    "top": 4500.0,
+    "on": null
+   },
+   "PT-S1": {
+    "type": "PT",
+    "body": [
+     79250.0,
+     65700.0,
+     83250.0,
+     79700.0
+    ],
+    "plinth": [
+     78950.0,
+     65400.0,
+     83550.0,
+     80000.0
+    ],
+    "z0": 0.0,
+    "top": 4000.0,
+    "on": null
+   },
+   "TX-S1": {
+    "type": "TX",
+    "body": [
+     79650.0,
+     46700.0,
+     82850.0,
+     49300.0
+    ],
+    "plinth": [
+     79250.0,
+     46300.0,
+     83250.0,
+     49700.0
+    ],
+    "z0": 0.0,
+    "top": 3000.0,
+    "on": null
+   },
+   "GEN-S1": {
+    "type": "GEN",
+    "body": [
+     79550.0,
+     21500.0,
+     82950.0,
+     34500.0
+    ],
+    "plinth": [
+     79250.0,
+     21200.0,
+     83250.0,
+     34800.0
+    ],
+    "z0": 0.0,
+    "top": 4500.0,
+    "on": null
+   },
+   "PT-S2": {
+    "type": "PT",
+    "body": [
+     91750.0,
+     65700.0,
+     95750.0,
+     79700.0
+    ],
+    "plinth": [
+     91450.0,
+     65400.0,
+     96050.0,
+     80000.0
+    ],
+    "z0": 0.0,
+    "top": 4000.0,
+    "on": null
+   },
+   "TX-S2": {
+    "type": "TX",
+    "body": [
+     92150.0,
+     46700.0,
+     95350.0,
+     49300.0
+    ],
+    "plinth": [
+     91750.0,
+     46300.0,
+     95750.0,
+     49700.0
+    ],
+    "z0": 0.0,
+    "top": 3000.0,
+    "on": null
+   },
+   "GEN-S2": {
+    "type": "GEN",
+    "body": [
+     92050.0,
+     21500.0,
+     95450.0,
+     34500.0
+    ],
+    "plinth": [
+     91750.0,
+     21200.0,
+     95750.0,
+     34800.0
+    ],
+    "z0": 0.0,
+    "top": 4500.0,
+    "on": null
+   },
+   "PT-S3": {
+    "type": "PT",
+    "body": [
+     104250.0,
+     65700.0,
+     108250.0,
+     79700.0
+    ],
+    "plinth": [
+     103950.0,
+     65400.0,
+     108550.0,
+     80000.0
+    ],
+    "z0": 0.0,
+    "top": 4000.0,
+    "on": null
+   },
+   "TX-S3": {
+    "type": "TX",
+    "body": [
+     104650.0,
+     46700.0,
+     107850.0,
+     49300.0
+    ],
+    "plinth": [
+     104250.0,
+     46300.0,
+     108250.0,
+     49700.0
+    ],
+    "z0": 0.0,
+    "top": 3000.0,
+    "on": null
+   },
+   "GEN-S3": {
+    "type": "GEN",
+    "body": [
+     104550.0,
+     21500.0,
+     107950.0,
+     34500.0
+    ],
+    "plinth": [
+     104250.0,
+     21200.0,
+     108250.0,
+     34800.0
+    ],
+    "z0": 0.0,
+    "top": 4500.0,
+    "on": null
+   },
+   "PT-S4": {
+    "type": "PT",
+    "body": [
+     116750.0,
+     65700.0,
+     120750.0,
+     79700.0
+    ],
+    "plinth": [
+     116450.0,
+     65400.0,
+     121050.0,
+     80000.0
+    ],
+    "z0": 0.0,
+    "top": 4000.0,
+    "on": null
+   },
+   "TX-S4": {
+    "type": "TX",
+    "body": [
+     117150.0,
+     46700.0,
+     120350.0,
+     49300.0
+    ],
+    "plinth": [
+     116750.0,
+     46300.0,
+     120750.0,
+     49700.0
+    ],
+    "z0": 0.0,
+    "top": 3000.0,
+    "on": null
+   },
+   "GEN-S4": {
+    "type": "GEN",
+    "body": [
+     117050.0,
+     21500.0,
+     120450.0,
+     34500.0
+    ],
+    "plinth": [
+     116750.0,
+     21200.0,
+     120750.0,
+     34800.0
+    ],
+    "z0": 0.0,
+    "top": 4500.0,
+    "on": null
+   },
+   "PT-S5": {
+    "type": "PT",
+    "body": [
+     129250.0,
+     65700.0,
+     133250.0,
+     79700.0
+    ],
+    "plinth": [
+     128950.0,
+     65400.0,
+     133550.0,
+     80000.0
+    ],
+    "z0": 0.0,
+    "top": 4000.0,
+    "on": null
+   },
+   "TX-S5": {
+    "type": "TX",
+    "body": [
+     129650.0,
+     46700.0,
+     132850.0,
+     49300.0
+    ],
+    "plinth": [
+     129250.0,
+     46300.0,
+     133250.0,
+     49700.0
+    ],
+    "z0": 0.0,
+    "top": 3000.0,
+    "on": null
+   },
+   "GEN-S5": {
+    "type": "GEN",
+    "body": [
+     129550.0,
+     21500.0,
+     132950.0,
+     34500.0
+    ],
+    "plinth": [
+     129250.0,
+     21200.0,
+     133250.0,
+     34800.0
+    ],
+    "z0": 0.0,
+    "top": 4500.0,
+    "on": null
+   },
+   "PT-S6": {
+    "type": "PT",
+    "body": [
+     141750.0,
+     65700.0,
+     145750.0,
+     79700.0
+    ],
+    "plinth": [
+     141450.0,
+     65400.0,
+     146050.0,
+     80000.0
+    ],
+    "z0": 0.0,
+    "top": 4000.0,
+    "on": null
+   },
+   "TX-S6": {
+    "type": "TX",
+    "body": [
+     142150.0,
+     46700.0,
+     145350.0,
+     49300.0
+    ],
+    "plinth": [
+     141750.0,
+     46300.0,
+     145750.0,
+     49700.0
+    ],
+    "z0": 0.0,
+    "top": 3000.0,
+    "on": null
+   },
+   "GEN-S6": {
+    "type": "GEN",
+    "body": [
+     142050.0,
+     21500.0,
+     145450.0,
+     34500.0
+    ],
+    "plinth": [
+     141750.0,
+     21200.0,
+     145750.0,
+     34800.0
+    ],
+    "z0": 0.0,
+    "top": 4500.0,
+    "on": null
+   },
+   "PT-S7": {
+    "type": "PT",
+    "body": [
+     154250.0,
+     65700.0,
+     158250.0,
+     79700.0
+    ],
+    "plinth": [
+     153950.0,
+     65400.0,
+     158550.0,
+     80000.0
+    ],
+    "z0": 0.0,
+    "top": 4000.0,
+    "on": null
+   },
+   "TX-S7": {
+    "type": "TX",
+    "body": [
+     154650.0,
+     46700.0,
+     157850.0,
+     49300.0
+    ],
+    "plinth": [
+     154250.0,
+     46300.0,
+     158250.0,
+     49700.0
+    ],
+    "z0": 0.0,
+    "top": 3000.0,
+    "on": null
+   },
+   "GEN-S7": {
+    "type": "GEN",
+    "body": [
+     154550.0,
+     21500.0,
+     157950.0,
+     34500.0
+    ],
+    "plinth": [
+     154250.0,
+     21200.0,
+     158250.0,
+     34800.0
+    ],
+    "z0": 0.0,
+    "top": 4500.0,
+    "on": null
+   },
+   "PT-S8": {
+    "type": "PT",
+    "body": [
+     166750.0,
+     65700.0,
+     170750.0,
+     79700.0
+    ],
+    "plinth": [
+     166450.0,
+     65400.0,
+     171050.0,
+     80000.0
+    ],
+    "z0": 0.0,
+    "top": 4000.0,
+    "on": null
+   },
+   "TX-S8": {
+    "type": "TX",
+    "body": [
+     167150.0,
+     46700.0,
+     170350.0,
+     49300.0
+    ],
+    "plinth": [
+     166750.0,
+     46300.0,
+     170750.0,
+     49700.0
+    ],
+    "z0": 0.0,
+    "top": 3000.0,
+    "on": null
+   },
+   "GEN-S8": {
+    "type": "GEN",
+    "body": [
+     167050.0,
+     21500.0,
+     170450.0,
+     34500.0
+    ],
+    "plinth": [
+     166750.0,
+     21200.0,
+     170750.0,
+     34800.0
+    ],
+    "z0": 0.0,
+    "top": 4500.0,
+    "on": null
+   },
+   "PT-S9": {
+    "type": "PT",
+    "body": [
+     179250.0,
+     65700.0,
+     183250.0,
+     79700.0
+    ],
+    "plinth": [
+     178950.0,
+     65400.0,
+     183550.0,
+     80000.0
+    ],
+    "z0": 0.0,
+    "top": 4000.0,
+    "on": null
+   },
+   "TX-S9": {
+    "type": "TX",
+    "body": [
+     179650.0,
+     46700.0,
+     182850.0,
+     49300.0
+    ],
+    "plinth": [
+     179250.0,
+     46300.0,
+     183250.0,
+     49700.0
+    ],
+    "z0": 0.0,
+    "top": 3000.0,
+    "on": null
+   },
+   "GEN-S9": {
+    "type": "GEN",
+    "body": [
+     179550.0,
+     21500.0,
+     182950.0,
+     34500.0
+    ],
+    "plinth": [
+     179250.0,
+     21200.0,
+     183250.0,
+     34800.0
+    ],
+    "z0": 0.0,
+    "top": 4500.0,
+    "on": null
+   },
+   "PT-S10": {
+    "type": "PT",
+    "body": [
+     191750.0,
+     65700.0,
+     195750.0,
+     79700.0
+    ],
+    "plinth": [
+     191450.0,
+     65400.0,
+     196050.0,
+     80000.0
+    ],
+    "z0": 0.0,
+    "top": 4000.0,
+    "on": null
+   },
+   "TX-S10": {
+    "type": "TX",
+    "body": [
+     192150.0,
+     46700.0,
+     195350.0,
+     49300.0
+    ],
+    "plinth": [
+     191750.0,
+     46300.0,
+     195750.0,
+     49700.0
+    ],
+    "z0": 0.0,
+    "top": 3000.0,
+    "on": null
+   },
+   "GEN-S10": {
+    "type": "GEN",
+    "body": [
+     192050.0,
+     21500.0,
+     195450.0,
+     34500.0
+    ],
+    "plinth": [
+     191750.0,
+     21200.0,
+     195750.0,
+     34800.0
+    ],
+    "z0": 0.0,
+    "top": 4500.0,
+    "on": null
+   },
+   "PT-S11": {
+    "type": "PT",
+    "body": [
+     204250.0,
+     65700.0,
+     208250.0,
+     79700.0
+    ],
+    "plinth": [
+     203950.0,
+     65400.0,
+     208550.0,
+     80000.0
+    ],
+    "z0": 0.0,
+    "top": 4000.0,
+    "on": null
+   },
+   "TX-S11": {
+    "type": "TX",
+    "body": [
+     204650.0,
+     46700.0,
+     207850.0,
+     49300.0
+    ],
+    "plinth": [
+     204250.0,
+     46300.0,
+     208250.0,
+     49700.0
+    ],
+    "z0": 0.0,
+    "top": 3000.0,
+    "on": null
+   },
+   "GEN-S11": {
+    "type": "GEN",
+    "body": [
+     204550.0,
+     21500.0,
+     207950.0,
+     34500.0
+    ],
+    "plinth": [
+     204250.0,
+     21200.0,
+     208250.0,
+     34800.0
+    ],
+    "z0": 0.0,
+    "top": 4500.0,
+    "on": null
+   },
+   "PT-S12": {
+    "type": "PT",
+    "body": [
+     216750.0,
+     65700.0,
+     220750.0,
+     79700.0
+    ],
+    "plinth": [
+     216450.0,
+     65400.0,
+     221050.0,
+     80000.0
+    ],
+    "z0": 0.0,
+    "top": 4000.0,
+    "on": null
+   },
+   "TX-S12": {
+    "type": "TX",
+    "body": [
+     217150.0,
+     46700.0,
+     220350.0,
+     49300.0
+    ],
+    "plinth": [
+     216750.0,
+     46300.0,
+     220750.0,
+     49700.0
+    ],
+    "z0": 0.0,
+    "top": 3000.0,
+    "on": null
+   },
+   "GEN-S12": {
+    "type": "GEN",
+    "body": [
+     217050.0,
+     21500.0,
+     220450.0,
+     34500.0
+    ],
+    "plinth": [
+     216750.0,
+     21200.0,
+     220750.0,
+     34800.0
+    ],
+    "z0": 0.0,
+    "top": 4500.0,
+    "on": null
+   },
+   "HTP-W1": {
+    "type": "HTP",
+    "body": [
+     65250.0,
+     89000.0,
+     68750.0,
+     101000.0
+    ],
+    "plinth": [
+     64950.0,
+     88700.0,
+     69050.0,
+     101300.0
+    ],
+    "z0": 0.0,
+    "top": 3500.0,
+    "on": null
+   },
+   "DC-W1-1": {
+    "type": "DC",
+    "body": [
+     49000.0,
+     90200.0,
+     61000.0,
+     92600.0
+    ],
+    "plinth": [
+     49000.0,
+     90200.0,
+     61000.0,
+     92600.0
+    ],
+    "z0": 0.0,
+    "top": 2800.0,
+    "on": null
+   },
+   "DC-W1-2": {
+    "type": "DC",
+    "body": [
+     49000.0,
+     93800.0,
+     61000.0,
+     96200.0
+    ],
+    "plinth": [
+     49000.0,
+     93800.0,
+     61000.0,
+     96200.0
+    ],
+    "z0": 0.0,
+    "top": 2800.0,
+    "on": null
+   },
+   "DC-W1-3": {
+    "type": "DC",
+    "body": [
+     49000.0,
+     97400.0,
+     61000.0,
+     99800.0
+    ],
+    "plinth": [
+     49000.0,
+     97400.0,
+     61000.0,
+     99800.0
+    ],
+    "z0": 0.0,
+    "top": 2800.0,
+    "on": null
+   },
+   "DC-W1-4": {
+    "type": "DC",
+    "body": [
+     35000.0,
+     90200.0,
+     47000.0,
+     92600.0
+    ],
+    "plinth": [
+     35000.0,
+     90200.0,
+     47000.0,
+     92600.0
+    ],
+    "z0": 0.0,
+    "top": 2800.0,
+    "on": null
+   },
+   "DC-W1-5": {
+    "type": "DC",
+    "body": [
+     35000.0,
+     93800.0,
+     47000.0,
+     96200.0
+    ],
+    "plinth": [
+     35000.0,
+     93800.0,
+     47000.0,
+     96200.0
+    ],
+    "z0": 0.0,
+    "top": 2800.0,
+    "on": null
+   },
+   "DC-W1-6": {
+    "type": "DC",
+    "body": [
+     35000.0,
+     97400.0,
+     47000.0,
+     99800.0
+    ],
+    "plinth": [
+     35000.0,
+     97400.0,
+     47000.0,
+     99800.0
+    ],
+    "z0": 0.0,
+    "top": 2800.0,
+    "on": null
+   },
+   "HTP-W2": {
+    "type": "HTP",
+    "body": [
+     65250.0,
+     109000.0,
+     68750.0,
+     121000.0
+    ],
+    "plinth": [
+     64950.0,
+     108700.0,
+     69050.0,
+     121300.0
+    ],
+    "z0": 0.0,
+    "top": 3500.0,
+    "on": null
+   },
+   "DC-W2-1": {
+    "type": "DC",
+    "body": [
+     49000.0,
+     110200.0,
+     61000.0,
+     112600.0
+    ],
+    "plinth": [
+     49000.0,
+     110200.0,
+     61000.0,
+     112600.0
+    ],
+    "z0": 0.0,
+    "top": 2800.0,
+    "on": null
+   },
+   "DC-W2-2": {
+    "type": "DC",
+    "body": [
+     49000.0,
+     113800.0,
+     61000.0,
+     116200.0
+    ],
+    "plinth": [
+     49000.0,
+     113800.0,
+     61000.0,
+     116200.0
+    ],
+    "z0": 0.0,
+    "top": 2800.0,
+    "on": null
+   },
+   "DC-W2-3": {
+    "type": "DC",
+    "body": [
+     49000.0,
+     117400.0,
+     61000.0,
+     119800.0
+    ],
+    "plinth": [
+     49000.0,
+     117400.0,
+     61000.0,
+     119800.0
+    ],
+    "z0": 0.0,
+    "top": 2800.0,
+    "on": null
+   },
+   "DC-W2-4": {
+    "type": "DC",
+    "body": [
+     35000.0,
+     110200.0,
+     47000.0,
+     112600.0
+    ],
+    "plinth": [
+     35000.0,
+     110200.0,
+     47000.0,
+     112600.0
+    ],
+    "z0": 0.0,
+    "top": 2800.0,
+    "on": null
+   },
+   "DC-W2-5": {
+    "type": "DC",
+    "body": [
+     35000.0,
+     113800.0,
+     47000.0,
+     116200.0
+    ],
+    "plinth": [
+     35000.0,
+     113800.0,
+     47000.0,
+     116200.0
+    ],
+    "z0": 0.0,
+    "top": 2800.0,
+    "on": null
+   },
+   "DC-W2-6": {
+    "type": "DC",
+    "body": [
+     35000.0,
+     117400.0,
+     47000.0,
+     119800.0
+    ],
+    "plinth": [
+     35000.0,
+     117400.0,
+     47000.0,
+     119800.0
+    ],
+    "z0": 0.0,
+    "top": 2800.0,
+    "on": null
+   },
+   "HTP-W3": {
+    "type": "HTP",
+    "body": [
+     65250.0,
+     129000.0,
+     68750.0,
+     141000.0
+    ],
+    "plinth": [
+     64950.0,
+     128700.0,
+     69050.0,
+     141300.0
+    ],
+    "z0": 0.0,
+    "top": 3500.0,
+    "on": null
+   },
+   "DC-W3-1": {
+    "type": "DC",
+    "body": [
+     49000.0,
+     130200.0,
+     61000.0,
+     132600.0
+    ],
+    "plinth": [
+     49000.0,
+     130200.0,
+     61000.0,
+     132600.0
+    ],
+    "z0": 0.0,
+    "top": 2800.0,
+    "on": null
+   },
+   "DC-W3-2": {
+    "type": "DC",
+    "body": [
+     49000.0,
+     133800.0,
+     61000.0,
+     136200.0
+    ],
+    "plinth": [
+     49000.0,
+     133800.0,
+     61000.0,
+     136200.0
+    ],
+    "z0": 0.0,
+    "top": 2800.0,
+    "on": null
+   },
+   "DC-W3-3": {
+    "type": "DC",
+    "body": [
+     49000.0,
+     137400.0,
+     61000.0,
+     139800.0
+    ],
+    "plinth": [
+     49000.0,
+     137400.0,
+     61000.0,
+     139800.0
+    ],
+    "z0": 0.0,
+    "top": 2800.0,
+    "on": null
+   },
+   "DC-W3-4": {
+    "type": "DC",
+    "body": [
+     35000.0,
+     130200.0,
+     47000.0,
+     132600.0
+    ],
+    "plinth": [
+     35000.0,
+     130200.0,
+     47000.0,
+     132600.0
+    ],
+    "z0": 0.0,
+    "top": 2800.0,
+    "on": null
+   },
+   "DC-W3-5": {
+    "type": "DC",
+    "body": [
+     35000.0,
+     133800.0,
+     47000.0,
+     136200.0
+    ],
+    "plinth": [
+     35000.0,
+     133800.0,
+     47000.0,
+     136200.0
+    ],
+    "z0": 0.0,
+    "top": 2800.0,
+    "on": null
+   },
+   "DC-W3-6": {
+    "type": "DC",
+    "body": [
+     35000.0,
+     137400.0,
+     47000.0,
+     139800.0
+    ],
+    "plinth": [
+     35000.0,
+     137400.0,
+     47000.0,
+     139800.0
+    ],
+    "z0": 0.0,
+    "top": 2800.0,
+    "on": null
+   },
+   "HTP-E1": {
+    "type": "HTP",
+    "body": [
+     261250.0,
+     89000.0,
+     264750.0,
+     101000.0
+    ],
+    "plinth": [
+     260950.0,
+     88700.0,
+     265050.0,
+     101300.0
+    ],
+    "z0": 0.0,
+    "top": 3500.0,
+    "on": null
+   },
+   "DC-E1-1": {
+    "type": "DC",
+    "body": [
+     269000.0,
+     90200.0,
+     281000.0,
+     92600.0
+    ],
+    "plinth": [
+     269000.0,
+     90200.0,
+     281000.0,
+     92600.0
+    ],
+    "z0": 0.0,
+    "top": 2800.0,
+    "on": null
+   },
+   "DC-E1-2": {
+    "type": "DC",
+    "body": [
+     269000.0,
+     93800.0,
+     281000.0,
+     96200.0
+    ],
+    "plinth": [
+     269000.0,
+     93800.0,
+     281000.0,
+     96200.0
+    ],
+    "z0": 0.0,
+    "top": 2800.0,
+    "on": null
+   },
+   "DC-E1-3": {
+    "type": "DC",
+    "body": [
+     269000.0,
+     97400.0,
+     281000.0,
+     99800.0
+    ],
+    "plinth": [
+     269000.0,
+     97400.0,
+     281000.0,
+     99800.0
+    ],
+    "z0": 0.0,
+    "top": 2800.0,
+    "on": null
+   },
+   "DC-E1-4": {
+    "type": "DC",
+    "body": [
+     283000.0,
+     90200.0,
+     295000.0,
+     92600.0
+    ],
+    "plinth": [
+     283000.0,
+     90200.0,
+     295000.0,
+     92600.0
+    ],
+    "z0": 0.0,
+    "top": 2800.0,
+    "on": null
+   },
+   "DC-E1-5": {
+    "type": "DC",
+    "body": [
+     283000.0,
+     93800.0,
+     295000.0,
+     96200.0
+    ],
+    "plinth": [
+     283000.0,
+     93800.0,
+     295000.0,
+     96200.0
+    ],
+    "z0": 0.0,
+    "top": 2800.0,
+    "on": null
+   },
+   "DC-E1-6": {
+    "type": "DC",
+    "body": [
+     283000.0,
+     97400.0,
+     295000.0,
+     99800.0
+    ],
+    "plinth": [
+     283000.0,
+     97400.0,
+     295000.0,
+     99800.0
+    ],
+    "z0": 0.0,
+    "top": 2800.0,
+    "on": null
+   },
+   "HTP-E2": {
+    "type": "HTP",
+    "body": [
+     261250.0,
+     109000.0,
+     264750.0,
+     121000.0
+    ],
+    "plinth": [
+     260950.0,
+     108700.0,
+     265050.0,
+     121300.0
+    ],
+    "z0": 0.0,
+    "top": 3500.0,
+    "on": null
+   },
+   "DC-E2-1": {
+    "type": "DC",
+    "body": [
+     269000.0,
+     110200.0,
+     281000.0,
+     112600.0
+    ],
+    "plinth": [
+     269000.0,
+     110200.0,
+     281000.0,
+     112600.0
+    ],
+    "z0": 0.0,
+    "top": 2800.0,
+    "on": null
+   },
+   "DC-E2-2": {
+    "type": "DC",
+    "body": [
+     269000.0,
+     113800.0,
+     281000.0,
+     116200.0
+    ],
+    "plinth": [
+     269000.0,
+     113800.0,
+     281000.0,
+     116200.0
+    ],
+    "z0": 0.0,
+    "top": 2800.0,
+    "on": null
+   },
+   "DC-E2-3": {
+    "type": "DC",
+    "body": [
+     269000.0,
+     117400.0,
+     281000.0,
+     119800.0
+    ],
+    "plinth": [
+     269000.0,
+     117400.0,
+     281000.0,
+     119800.0
+    ],
+    "z0": 0.0,
+    "top": 2800.0,
+    "on": null
+   },
+   "DC-E2-4": {
+    "type": "DC",
+    "body": [
+     283000.0,
+     110200.0,
+     295000.0,
+     112600.0
+    ],
+    "plinth": [
+     283000.0,
+     110200.0,
+     295000.0,
+     112600.0
+    ],
+    "z0": 0.0,
+    "top": 2800.0,
+    "on": null
+   },
+   "DC-E2-5": {
+    "type": "DC",
+    "body": [
+     283000.0,
+     113800.0,
+     295000.0,
+     116200.0
+    ],
+    "plinth": [
+     283000.0,
+     113800.0,
+     295000.0,
+     116200.0
+    ],
+    "z0": 0.0,
+    "top": 2800.0,
+    "on": null
+   },
+   "DC-E2-6": {
+    "type": "DC",
+    "body": [
+     283000.0,
+     117400.0,
+     295000.0,
+     119800.0
+    ],
+    "plinth": [
+     283000.0,
+     117400.0,
+     295000.0,
+     119800.0
+    ],
+    "z0": 0.0,
+    "top": 2800.0,
+    "on": null
+   },
+   "HTP-E3": {
+    "type": "HTP",
+    "body": [
+     261250.0,
+     129000.0,
+     264750.0,
+     141000.0
+    ],
+    "plinth": [
+     260950.0,
+     128700.0,
+     265050.0,
+     141300.0
+    ],
+    "z0": 0.0,
+    "top": 3500.0,
+    "on": null
+   },
+   "DC-E3-1": {
+    "type": "DC",
+    "body": [
+     269000.0,
+     130200.0,
+     281000.0,
+     132600.0
+    ],
+    "plinth": [
+     269000.0,
+     130200.0,
+     281000.0,
+     132600.0
+    ],
+    "z0": 0.0,
+    "top": 2800.0,
+    "on": null
+   },
+   "DC-E3-2": {
+    "type": "DC",
+    "body": [
+     269000.0,
+     133800.0,
+     281000.0,
+     136200.0
+    ],
+    "plinth": [
+     269000.0,
+     133800.0,
+     281000.0,
+     136200.0
+    ],
+    "z0": 0.0,
+    "top": 2800.0,
+    "on": null
+   },
+   "DC-E3-3": {
+    "type": "DC",
+    "body": [
+     269000.0,
+     137400.0,
+     281000.0,
+     139800.0
+    ],
+    "plinth": [
+     269000.0,
+     137400.0,
+     281000.0,
+     139800.0
+    ],
+    "z0": 0.0,
+    "top": 2800.0,
+    "on": null
+   },
+   "DC-E3-4": {
+    "type": "DC",
+    "body": [
+     283000.0,
+     130200.0,
+     295000.0,
+     132600.0
+    ],
+    "plinth": [
+     283000.0,
+     130200.0,
+     295000.0,
+     132600.0
+    ],
+    "z0": 0.0,
+    "top": 2800.0,
+    "on": null
+   },
+   "DC-E3-5": {
+    "type": "DC",
+    "body": [
+     283000.0,
+     133800.0,
+     295000.0,
+     136200.0
+    ],
+    "plinth": [
+     283000.0,
+     133800.0,
+     295000.0,
+     136200.0
+    ],
+    "z0": 0.0,
+    "top": 2800.0,
+    "on": null
+   },
+   "DC-E3-6": {
+    "type": "DC",
+    "body": [
+     283000.0,
+     137400.0,
+     295000.0,
+     139800.0
+    ],
+    "plinth": [
+     283000.0,
+     137400.0,
+     295000.0,
+     139800.0
+    ],
+    "z0": 0.0,
+    "top": 2800.0,
+    "on": null
+   },
+   "MVSW-A": {
+    "type": "MVSW",
+    "body": [
+     282000.0,
+     197500.0,
+     298000.0,
+     202500.0
+    ],
+    "plinth": [
+     281700.0,
+     197200.0,
+     298300.0,
+     202800.0
+    ],
+    "z0": 0.0,
+    "top": 3500.0,
+    "on": null
+   },
+   "MVSW-B": {
+    "type": "MVSW",
+    "body": [
+     267000.0,
+     22500.0,
+     283000.0,
+     27500.0
+    ],
+    "plinth": [
+     266700.0,
+     22200.0,
+     283300.0,
+     27800.0
+    ],
+    "z0": 0.0,
+    "top": 3500.0,
+    "on": null
+   },
+   "CH-1": {
+    "type": "CH",
+    "body": [
+     34000.0,
+     158850.0,
+     46000.0,
+     161150.0
+    ],
+    "plinth": [
+     34000.0,
+     158850.0,
+     46000.0,
+     161150.0
+    ],
+    "z0": 0.0,
+    "top": 2600.0,
+    "on": null
+   },
+   "CH-2": {
+    "type": "CH",
+    "body": [
+     34000.0,
+     163850.0,
+     46000.0,
+     166150.0
+    ],
+    "plinth": [
+     34000.0,
+     163850.0,
+     46000.0,
+     166150.0
+    ],
+    "z0": 0.0,
+    "top": 2600.0,
+    "on": null
+   },
+   "LTP-1": {
+    "type": "LTP",
+    "body": [
+     57500.0,
+     158500.0,
+     66500.0,
+     161500.0
+    ],
+    "plinth": [
+     57200.0,
+     158200.0,
+     66800.0,
+     161800.0
+    ],
+    "z0": 0.0,
+    "top": 3200.0,
+    "on": null
+   },
+   "CH-3": {
+    "type": "CH",
+    "body": [
+     284000.0,
+     68850.0,
+     296000.0,
+     71150.0
+    ],
+    "plinth": [
+     284000.0,
+     68850.0,
+     296000.0,
+     71150.0
+    ],
+    "z0": 0.0,
+    "top": 2600.0,
+    "on": null
+   },
+   "CH-4": {
+    "type": "CH",
+    "body": [
+     284000.0,
+     63850.0,
+     296000.0,
+     66150.0
+    ],
+    "plinth": [
+     284000.0,
+     63850.0,
+     296000.0,
+     66150.0
+    ],
+    "z0": 0.0,
+    "top": 2600.0,
+    "on": null
+   },
+   "LTP-2": {
+    "type": "LTP",
+    "body": [
+     263500.0,
+     68500.0,
+     272500.0,
+     71500.0
+    ],
+    "plinth": [
+     263200.0,
+     68200.0,
+     272800.0,
+     71800.0
+    ],
+    "z0": 0.0,
+    "top": 3200.0,
+    "on": null
+   },
+   "FUEL-N": {
+    "type": "FUEL",
+    "body": [
+     243500.0,
+     185000.0,
+     246500.0,
+     195000.0
+    ],
+    "plinth": [
+     243000.0,
+     184500.0,
+     247000.0,
+     195500.0
+    ],
+    "z0": 0.0,
+    "top": 3200.0,
+    "on": null
+   },
+   "FUEL-S": {
+    "type": "FUEL",
+    "body": [
+     53500.0,
+     35000.0,
+     56500.0,
+     45000.0
+    ],
+    "plinth": [
+     53000.0,
+     34500.0,
+     57000.0,
+     45500.0
+    ],
+    "z0": 0.0,
+    "top": 3200.0,
+    "on": null
+   }
+  },
+  "fixed": {},
+  "zones": {},
+  "walls": []
+ }
+}

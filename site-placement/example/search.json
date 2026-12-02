@@ -1,0 +1,132 @@
+{
+ "name": "example-best",
+ "variables": {
+  "tx": {
+   "min": 6000,
+   "max": 54000,
+   "step": 250,
+   "start": 50000
+  },
+  "ty": {
+   "min": 5000,
+   "max": 22000,
+   "step": 250,
+   "start": 8000
+  },
+  "ux": {
+   "min": 10000,
+   "max": 50000,
+   "step": 250,
+   "start": 30000
+  },
+  "uy": {
+   "min": 6000,
+   "max": 24000,
+   "step": 250,
+   "start": 18000
+  },
+  "ur": {
+   "choices": [
+    0,
+    180
+   ]
+  },
+  "gx": {
+   "min": 8000,
+   "max": 52000,
+   "step": 250,
+   "start": 12000
+  },
+  "gy": {
+   "min": 6000,
+   "max": 24000,
+   "step": 250,
+   "start": 12000
+  },
+  "gr": {
+   "choices": [
+    0,
+    180
+   ]
+  },
+  "cx": {
+   "min": 4000,
+   "max": 56000,
+   "step": 250,
+   "start": 46000
+  },
+  "cy": {
+   "min": 4000,
+   "max": 25000,
+   "step": 250,
+   "start": 20000
+  },
+  "cr": {
+   "choices": [
+    90,
+    0,
+    180,
+    270
+   ]
+  }
+ },
+ "derived": {},
+ "require": [
+  "=abs(ux - gx) + abs(uy - gy) > 5000"
+ ],
+ "penalty": {
+  "per_rule": 1000000,
+  "per_mm": 100
+ },
+ "temperature": 0.03,
+ "layout": {
+  "name": "example-best",
+  "items": {
+   "TX1": {
+    "type": "TX",
+    "x": "=tx",
+    "y": "=ty",
+    "rot": 0
+   },
+   "U1": {
+    "type": "UNIT",
+    "x": "=ux",
+    "y": "=uy",
+    "rot": "=ur"
+   },
+   "GEN1": {
+    "type": "GEN",
+    "x": "=gx",
+    "y": "=gy",
+    "rot": "=gr"
+   },
+   "CH1": {
+    "type": "CHILLER",
+    "x": "=cx",
+    "y": "=cy",
+    "rot": "=cr"
+   }
+  },
+  "zones": [
+   {
+    "name": "pad",
+    "rect": [
+     "=tx - 4000",
+     "=ty - 3250",
+     "=tx + 4000",
+     "=ty + 3250"
+    ],
+    "tags": [
+     "solid",
+     "pad",
+     "bund",
+     "no_tray"
+    ],
+    "allow_tags": [
+     "hv"
+    ]
+   }
+  ],
+  "walls": []
+ }
+}

@@ -57,6 +57,9 @@ else
   ( cd "$HERE/power-sim" && PYTHONPATH=model python3 -m pytest -q model/tests ) || fail=1
 fi
 
+# site-placement: yard plant layout against a rule list. Synthetic examples only.
+run "site-placement — rules, ontology, search"        site-placement python3 -m pytest -q tests
+
 printf '\n'
 if [ "$fail" -eq 0 ]; then echo "All suites passed."; else echo "One or more suites FAILED."; fi
 exit "$fail"
