@@ -1,0 +1,311 @@
+{
+ "schema": "sd-dc/brief@1",
+ "id": "rs-500",
+ "name": "Reference site 500 MW",
+ "_note": "Synthetic reference site. Every figure is invented for testing; nothing describes a real site.",
+ "purpose": "Campus of ten 50 MW buildings (each an rs-50 hall) around an on-site 330 kV substation, built in five 100 MW stages. Hot humid climate limits dry cooling and makes water use matter. Exercises scale, campus routing and staging.",
+ "units": "SI; lengths in m unless a key says otherwise",
+ "site": {
+  "boundary_m": [
+   [
+    0,
+    0
+   ],
+   [
+    1200,
+    0
+   ],
+   [
+    1200,
+    900
+   ],
+   [
+    0,
+    900
+   ]
+  ],
+  "area_ha": 108.0,
+  "setback_m": 20,
+  "altitude_m": 20,
+  "entries": {
+   "access": [
+    [
+     600,
+     0
+    ],
+    [
+     0,
+     450
+    ]
+   ],
+   "utility": [
+    1200,
+    450
+   ],
+   "carriers": [
+    [
+     0,
+     300
+    ],
+    [
+     600,
+     900
+    ],
+    [
+     1200,
+     800
+    ]
+   ]
+  }
+ },
+ "climate": {
+  "model": "synthetic-v1",
+  "zone": "hot humid",
+  "annual_mean_db_c": 26.0,
+  "annual_amplitude_k": 3.0,
+  "diurnal_amplitude_k": 4.0,
+  "design_db_c": 36.0,
+  "design_wb_c": 28.5,
+  "extreme_db_c": 38.0,
+  "mean_wb_depression_k": 3.0,
+  "seed": 500
+ },
+ "grid": {
+  "utility_kv": 330,
+  "firm_supply_mva": 650,
+  "connections": 2,
+  "onsite_substation": true
+ },
+ "it": {
+  "total_kw": 499500,
+  "halls": [
+   {
+    "name": "B01",
+    "racks": [
+     {
+      "type": "GB300 NVL72",
+      "kw": 135,
+      "liquid_fraction": 0.9,
+      "source": "Lenovo Press LP2357 (135 kW per rack, about 90 % to liquid); the rest is invented",
+      "count": 370
+     }
+    ],
+    "building": "B01",
+    "lineups": 24
+   },
+   {
+    "name": "B02",
+    "racks": [
+     {
+      "type": "GB300 NVL72",
+      "kw": 135,
+      "liquid_fraction": 0.9,
+      "source": "Lenovo Press LP2357 (135 kW per rack, about 90 % to liquid); the rest is invented",
+      "count": 370
+     }
+    ],
+    "building": "B02",
+    "lineups": 24
+   },
+   {
+    "name": "B03",
+    "racks": [
+     {
+      "type": "GB300 NVL72",
+      "kw": 135,
+      "liquid_fraction": 0.9,
+      "source": "Lenovo Press LP2357 (135 kW per rack, about 90 % to liquid); the rest is invented",
+      "count": 370
+     }
+    ],
+    "building": "B03",
+    "lineups": 24
+   },
+   {
+    "name": "B04",
+    "racks": [
+     {
+      "type": "GB300 NVL72",
+      "kw": 135,
+      "liquid_fraction": 0.9,
+      "source": "Lenovo Press LP2357 (135 kW per rack, about 90 % to liquid); the rest is invented",
+      "count": 370
+     }
+    ],
+    "building": "B04",
+    "lineups": 24
+   },
+   {
+    "name": "B05",
+    "racks": [
+     {
+      "type": "GB300 NVL72",
+      "kw": 135,
+      "liquid_fraction": 0.9,
+      "source": "Lenovo Press LP2357 (135 kW per rack, about 90 % to liquid); the rest is invented",
+      "count": 370
+     }
+    ],
+    "building": "B05",
+    "lineups": 24
+   },
+   {
+    "name": "B06",
+    "racks": [
+     {
+      "type": "GB300 NVL72",
+      "kw": 135,
+      "liquid_fraction": 0.9,
+      "source": "Lenovo Press LP2357 (135 kW per rack, about 90 % to liquid); the rest is invented",
+      "count": 370
+     }
+    ],
+    "building": "B06",
+    "lineups": 24
+   },
+   {
+    "name": "B07",
+    "racks": [
+     {
+      "type": "GB300 NVL72",
+      "kw": 135,
+      "liquid_fraction": 0.9,
+      "source": "Lenovo Press LP2357 (135 kW per rack, about 90 % to liquid); the rest is invented",
+      "count": 370
+     }
+    ],
+    "building": "B07",
+    "lineups": 24
+   },
+   {
+    "name": "B08",
+    "racks": [
+     {
+      "type": "GB300 NVL72",
+      "kw": 135,
+      "liquid_fraction": 0.9,
+      "source": "Lenovo Press LP2357 (135 kW per rack, about 90 % to liquid); the rest is invented",
+      "count": 370
+     }
+    ],
+    "building": "B08",
+    "lineups": 24
+   },
+   {
+    "name": "B09",
+    "racks": [
+     {
+      "type": "GB300 NVL72",
+      "kw": 135,
+      "liquid_fraction": 0.9,
+      "source": "Lenovo Press LP2357 (135 kW per rack, about 90 % to liquid); the rest is invented",
+      "count": 370
+     }
+    ],
+    "building": "B09",
+    "lineups": 24
+   },
+   {
+    "name": "B10",
+    "racks": [
+     {
+      "type": "GB300 NVL72",
+      "kw": 135,
+      "liquid_fraction": 0.9,
+      "source": "Lenovo Press LP2357 (135 kW per rack, about 90 % to liquid); the rest is invented",
+      "count": 370
+     }
+    ],
+    "building": "B10",
+    "lineups": 24
+   }
+  ]
+ },
+ "power": {
+  "topology": "block redundant (lineups) per building",
+  "ups_ride_through_min": 5,
+  "generator_autonomy_h": 48,
+  "mechanical_ups": true
+ },
+ "cooling": {
+  "loops": [
+   {
+    "id": "FW",
+    "role": "facility water to CDUs",
+    "t_supply_c": 37,
+    "t_return_c": 47
+   },
+   {
+    "id": "CHW",
+    "role": "chilled water to fan walls",
+    "t_supply_c": 20,
+    "t_return_c": 30
+   }
+  ],
+  "rejection_preference": "free-cooling chillers; evaluate dry coolers",
+  "adiabatic_allowed": true,
+  "redundancy": "N+1 per building"
+ },
+ "phasing": [
+  {
+   "phase": 1,
+   "it_kw": 99900,
+   "buildings": [
+    "B01",
+    "B02"
+   ]
+  },
+  {
+   "phase": 2,
+   "it_kw": 99900,
+   "buildings": [
+    "B03",
+    "B04"
+   ]
+  },
+  {
+   "phase": 3,
+   "it_kw": 99900,
+   "buildings": [
+    "B05",
+    "B06"
+   ]
+  },
+  {
+   "phase": 4,
+   "it_kw": 99900,
+   "buildings": [
+    "B07",
+    "B08"
+   ]
+  },
+  {
+   "phase": 5,
+   "it_kw": 99900,
+   "buildings": [
+    "B09",
+    "B10"
+   ]
+  }
+ ],
+ "targets": {
+  "pue_annual": 1.3,
+  "wue_l_per_kwh": 0.3
+ },
+ "standards": [
+  "AS/NZS 3000:2018",
+  "AS/NZS 3008.1.1:2025",
+  "ASHRAE TC9.9 (2021) class A1 air / W45 liquid"
+ ],
+ "deliverables": [
+  "design basis and specification",
+  "calculation register with every check run",
+  "site layout and yard plant",
+  "single line and cable schedules",
+  "mechanical P&ID and pipe sizing",
+  "hourly energy, PUE and water",
+  "3D model (FreeCAD/STEP/glTF)",
+  "construction drawing set",
+  "construction staging sequence"
+ ]
+}
