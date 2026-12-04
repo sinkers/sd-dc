@@ -32,7 +32,7 @@ cable-sizing/out/
 # ── Corpus and third-party documents ──────────────────────────────────────
 # Vendor datasheets, vendor CAD and planning-portal drawings are third-party
 # copyright. They are collected for internal engineering use and must not be
-# redistributed from a public repo. See PUBLISH-REVIEW.md.
+# redistributed from a public repo. See "Purpose and use" in README.md.
 dc-model/sources/**/*.pdf
 dc-model/eval/**/img/
 dc-model/derived/
@@ -112,9 +112,9 @@ cable-tray-ezystrut/reference/*.png
 cable-tray-ezystrut/INDEX.md
 cable-tray-ezystrut/GUIDELINES.md
 
-# Spec-exchange working files that carry transcribed table values. The ASK and
-# ANS documents themselves are tracked and publishable; anything needing real
-# numbers to make its point lives here instead.
+# Spec-exchange working files that carry transcribed table values. Only the
+# protocol is tracked here; a project's questions and answers live in the
+# private config repo, and anything needing real numbers lives here locally.
 spec-exchange/private/
 
 # Claude Code session state. Local scheduling and task bookkeeping, not source.
@@ -122,7 +122,7 @@ spec-exchange/private/
 # now, where a re-init cannot lose it again.
 .claude/
 
-# Third-party calculator captures. B7 in PUBLISH-REVIEW.md: the same category as
+# Third-party calculator captures. Finding B7 of the pre-publication review: the same category as
 # the Ezystrut screenshots in B6, in a directory B6 never scanned. The ELEK pages
 # carry "© 2026 ELEK® Software. All Rights Reserved." verbatim, tricab-cable-calc.js
 # is Tricab's own source, and elek-calculator.png is a screenshot of their UI.
@@ -150,7 +150,12 @@ model-review/viewer/model/
 # replaces it.
 model-review/deploy/.published-path
 
+# Deploy target (domain, host, key name). Configuration, not code: a project's
+# deploy.env lives in the private config repo and is pointed at with DEPLOY_ENV,
+# or copied here.
+**/deploy/deploy.env
+
 # ── piping benchmark data ─────────────────────────────────────────────────
-# Project coordinates extracted from DAME project models by
+# Project coordinates extracted from real project models by
 # piping/tools/extract_revb.py. Never commit them: this repo is public.
 piping/private/

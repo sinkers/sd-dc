@@ -70,7 +70,7 @@ containers:
     area_m2: 72.0                         # measured from the polygon
     rds_area_m2: 72.0                     # from the room data sheet, for the D10 check
     security_zone: restricted
-    source: DAME-AIH-ARC-011 Rev E
+    source: <PROJECT>-ARC-0011 Rev E     # the drawing it was taken from
 - id: YARD-W
   name: West plant yard
   type: area
@@ -132,8 +132,8 @@ kind fits, use `load` and log the gap. Do not invent a kind.
 
 ## Interfaces and connections
 
-As the schema has them (see `planning/industroml-private/au013_revb.yaml` for a
-worked model). Interface IDs are `ASSET.PORT`; positions go in
+As the schema has them (a worked project model is kept in the private config
+repo, not here). Interface IDs are `ASSET.PORT`; positions go in
 `attributes.position_mm` relative to the asset, with `direction`.
 
 The schema needs at least one asset, interface and connection, so a model

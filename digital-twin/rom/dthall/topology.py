@@ -3,9 +3,11 @@
 A `HallSpec` is a purely geometric/nameplate description — no calibration
 parameters, no state. Two loaders build one:
 
-  * `from_cfd_export()`   - the as-built AU01 room, from the FreeCAD export
-                            contract `cfd_export_params.json`. This is what the
-                            twin runs.
+  * `from_cfd_export()`   - an as-built room, from the FreeCAD export contract
+                            `cfd_export_params.json`. This is what the twin
+                            runs. A *hall directory* (`hall.json` + the export +
+                            optional ROM params and viewer geometry) wraps it;
+                            see `load_hall()`.
   * `from_hall_parameters()` - the parametric `case-hall` model, from its
                             `system/hallParameters`. This is what the ROM is
                             calibrated against, because it is the case with
@@ -25,41 +27,12 @@ asymmetric result; the split by row is what lets the two rows differ.
 from __future__ import annotations
 
 import json
-from dataclasses import dataclass, field
+import os
+import re
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 
 from .constants import to_kelvin
-
-# The AU01 Concept-A load map (PLAN-CONCEPT-A.md). Air-side kW only: the B300
-# racks also reject ~68.25 kW each to liquid, which is out of scope for the
-# air-side twin.
-B300_SCHEDULE_KW = {
-    "A01": (0.0, "spare"),
-    "A02": (36.75, "b300"),
-    "A03": (36.75, "b300"),
-    "A04": (36.75, "b300"),
-    "A05": (36.75, "b300"),
-    "A06": (40.0, "ib_leaf"),
-    "A07": (45.0, "ib_spine"),
-    "A08": (36.75, "b300"),
-    "A09": (36.75, "b300"),
-    "A10": (36.75, "b300"),
-    "A11": (36.75, "b300"),
-    "A12": (15.0, "storage"),
-    "B01": (0.0, "spare"),
-    "B02": (36.75, "b300"),
-    "B03": (36.75, "b300"),
-    "B04": (36.75, "b300"),
-    "B05": (36.75, "b300"),
-    "B06": (40.0, "ib_leaf"),
-    "B07": (13.8, "ethernet"),
-    "B08": (36.75, "b300"),
-    "B09": (36.75, "b300"),
-    "B10": (36.75, "b300"),
-    "B11": (36.75, "b300"),
-    "B12": (0.0, "spare"),
-}
-
 
 @dataclass(frozen=True)
 class RackSpec:
@@ -73,7 +46,7 @@ class RackSpec:
 
 @dataclass(frozen=True)
 class ModuleSpec:
-    name: str  # "W1" / "W2" / "E1" / "E2" (AU01) or "A1".."B2" (case-hall)
+    name: str  # "W1" / "W2" / "E1" / "E2" (export halls) or "A1".."B2" (case-hall)
     end: str  # "west" or "east"
     airflow_m3h: float  # nameplate volumetric flow at full speed
     capacity_kw: float  # net sensible cooling capacity
@@ -150,35 +123,60 @@ def _assign_zone(row: str, position: int, racks_per_row: int) -> str:
 
 
 # ---------------------------------------------------------------------------
-# AU01 as-built (the twin's live configuration)
+# As-built halls from a CFD export (the twin's live configuration)
 # ---------------------------------------------------------------------------
 
-# The AU01 geometry contract. A copy is packaged with dthall so a container can be
-# built from digital-twin/ alone; the sibling CFD tree stays authoritative for
-# local work, and `python3 viewer/prepare_geometry.py` refreshes the copy.
-_PACKAGED_EXPORT = Path(__file__).with_name("au01_export_params.json")
-_SIBLING_EXPORT = (
-    Path(__file__).resolve().parents[3]
-    / "cfd-cabinet-cooling"
-    / "geometry"
-    / "CFD_Export_RevE"
-    / "cfd_export_params.json"
+# Rack tag suffix in an export's `rack_schedule_kw` ("A03-HD") -> twin rack
+# class. A hall's own hall.json can replace these rules.
+DEFAULT_CLASS_RULES = (
+    (r"^HD$", "b300"),
+    (r"^NET$", "net"),
+    (r"^SPARE$", "spare"),
 )
-DEFAULT_CFD_EXPORT = (
-    _SIBLING_EXPORT if _SIBLING_EXPORT.exists() else _PACKAGED_EXPORT
-)
+
+
+def schedule_from_export(
+    p: dict,
+    class_rules=DEFAULT_CLASS_RULES,
+    driven_min_kw: float | None = None,
+) -> dict[str, tuple[float, str]]:
+    """The export's own `rack_schedule_kw` (`A04-HD: 36.0`) as a twin schedule.
+
+    `class_rules` is a list of (regex on the tag suffix, rack class); the first
+    match wins and anything unmatched is "net". If `driven_min_kw` is given,
+    `b300` racks below it are demoted to "hd" so the auto profile only moves the
+    genuinely high-density racks.
+    """
+    rules = [(re.compile(rx), klass) for rx, klass in class_rules]
+    out = {}
+    for tag, kw in p["rack_schedule_kw"].items():
+        num, _, cab = tag.partition("-")
+        klass = next((k for rx, k in rules if rx.match(cab)), "net")
+        if klass == "b300" and driven_min_kw is not None and kw < driven_min_kw:
+            klass = "hd"
+        out[num] = (float(kw), klass)
+    return out
 
 
 def from_cfd_export(
-    path: str | Path = DEFAULT_CFD_EXPORT,
+    path: str | Path,
     schedule: dict[str, tuple[float, str]] | None = None,
     design_delta_t_k: float = 15.0,
+    *,
+    name: str = "hall",
+    fanwall_per_end_m3h: float = 130000.0,
+    fanwall_per_end_kw: float = 475.0,
+    modules_per_end: int = 2,
+    supply_temp_c: float = 28.0,
+    allowable_max_c: float = 35.0,
+    recommended_max_c: float = 27.0,
 ) -> HallSpec:
-    """Build the AU01 spec from the FreeCAD CFD export contract.
+    """Build a hall spec from a FreeCAD CFD export contract.
 
     `schedule` maps rack number ("A05") to (air kW, class). Defaults to the
-    Concept-A B300 map; pass the export's own `rack_schedule_kw` to reproduce
-    the uniform HD/NET case instead.
+    export's own `rack_schedule_kw`, classed by `schedule_from_export`. The fan
+    wall at each end is `modules_per_end` independently failable modules sharing
+    the per-end nameplate airflow and capacity.
     """
     p = json.loads(Path(path).read_text())
     mm = p["scale"]  # 0.001, model mm -> m
@@ -197,7 +195,7 @@ def from_cfd_export(
     rack_h = p["racks"]["h"] * mm
     pod_len = hac_x[1] - hac_x[0]
 
-    schedule = schedule or B300_SCHEDULE_KW
+    schedule = schedule or schedule_from_export(p)
     racks_per_row = len([k for k in schedule if k.startswith("A")])
 
     racks = []
@@ -252,29 +250,31 @@ def from_cfd_export(
         - sum(z.volume_m3 for z in zones),
     )
 
-    # FWCV 40L2 at each end = 2 x 40L1 modules; the JSON quotes per-end totals.
-    per_end_m3h = 130000.0
-    per_end_kw = 475.0
+    # Each end's fan wall is split into independently failable modules; the
+    # export (and hall.json) quote per-end totals.
+    n_mod = int(modules_per_end)
     modules = tuple(
-        ModuleSpec(f"{tag}{i}", end, per_end_m3h / 2.0, per_end_kw / 2.0)
+        ModuleSpec(
+            f"{tag}{i}", end, fanwall_per_end_m3h / n_mod, fanwall_per_end_kw / n_mod
+        )
         for tag, end in (("W", "west"), ("E", "east"))
-        for i in (1, 2)
+        for i in range(1, n_mod + 1)
     )
 
     return HallSpec(
-        name="AU01",
+        name=name,
         racks=tuple(racks),
         modules=modules,
         zones=zones,
         hot_aisle_volume_m3=hot_volume,
         return_volume_m3=return_volume,
-        supply_temp_c=28.0,
+        supply_temp_c=supply_temp_c,
         design_delta_t_k=design_delta_t_k,
-        allowable_max_c=35.0,
-        recommended_max_c=27.0,
+        allowable_max_c=allowable_max_c,
+        recommended_max_c=recommended_max_c,
         notes={
             "source": str(path),
-            "containment": hac["scheme"],
+            "containment": hac.get("scheme", ""),
             "room_volume_m3": round(room_volume, 1),
         },
     )
@@ -410,3 +410,114 @@ def from_hall_parameters(
         recommended_max_c=float(p["recommendedMax_C"]),
         notes={"source": str(path), "hall_volume_m3": round(hall_volume, 1)},
     )
+
+
+# ---------------------------------------------------------------------------
+# Hall directories: which hall the twin runs
+# ---------------------------------------------------------------------------
+#
+# A hall directory holds everything site-specific, so the code carries none:
+#
+#   <hall>/hall.json           name, export file, schedule, fan wall nameplate
+#   <hall>/<export>.json       the FreeCAD CFD export contract
+#   <hall>/<params>.json       optional: this hall's own ROM calibration
+#   <hall>/geometry/           optional: the viewer bundle (prepare_geometry.py)
+#
+# `--hall` / DTHALL_HALL names one. A name is looked up in each directory on
+# DTHALL_HALLS_DIR (os.pathsep-separated), then in the packaged `halls/`, which
+# ships the synthetic `example` hall so the twin runs and tests with no site
+# data. A path to a directory is used as is. "case-hall" is the parametric
+# calibration hall from cfd-cabinet-cooling.
+
+PACKAGED_HALLS = Path(__file__).with_name("halls")
+DEFAULT_HALL = "example"
+CASE_HALL = "case-hall"
+
+
+def hall_search_path() -> list[Path]:
+    extra = os.environ.get("DTHALL_HALLS_DIR", "")
+    roots = [Path(d).expanduser() for d in extra.split(os.pathsep) if d]
+    return roots + [PACKAGED_HALLS]
+
+
+def available_halls() -> list[str]:
+    names = {CASE_HALL}
+    for root in hall_search_path():
+        if root.is_dir():
+            names.update(d.name for d in root.iterdir() if (d / "hall.json").is_file())
+    return sorted(names)
+
+
+def resolve_hall_dir(hall: str | Path) -> Path:
+    """The directory for a hall name or path. Raises FileNotFoundError."""
+    p = Path(hall).expanduser()
+    if (p / "hall.json").is_file():
+        return p.resolve()
+    if p.name == str(hall):  # a bare name: search for it
+        for root in hall_search_path():
+            if (root / str(hall) / "hall.json").is_file():
+                return (root / str(hall)).resolve()
+    raise FileNotFoundError(
+        f"no hall {str(hall)!r}: not a directory with hall.json, and not found on "
+        f"DTHALL_HALLS_DIR or in {PACKAGED_HALLS}. Available: "
+        + ", ".join(available_halls())
+    )
+
+
+def from_hall_dir(hall_dir: str | Path) -> HallSpec:
+    """Build the spec a hall directory describes. See the section comment."""
+    d = Path(hall_dir).resolve()
+    cfg = json.loads((d / "hall.json").read_text())
+    export_path = d / cfg.get("export", "export_params.json")
+    export = json.loads(export_path.read_text())
+
+    sched = cfg.get("schedule", "from_export")
+    if sched == "from_export":
+        schedule = schedule_from_export(
+            export,
+            class_rules=cfg.get("class_rules", DEFAULT_CLASS_RULES),
+            driven_min_kw=cfg.get("driven_min_kw"),
+        )
+    else:
+        schedule = {k: (float(v[0]), str(v[1])) for k, v in sched.items()}
+
+    fw = cfg.get("fanwall", {})
+    spec = from_cfd_export(
+        export_path,
+        schedule=schedule,
+        design_delta_t_k=float(cfg.get("design_delta_t_k", 15.0)),
+        name=cfg.get("name", d.name),
+        fanwall_per_end_m3h=float(fw.get("per_end_m3h", 130000.0)),
+        fanwall_per_end_kw=float(fw.get("per_end_kw", 475.0)),
+        modules_per_end=int(fw.get("modules_per_end", 2)),
+        supply_temp_c=float(cfg.get("supply_temp_c", 28.0)),
+        allowable_max_c=float(cfg.get("allowable_max_c", 35.0)),
+        recommended_max_c=float(cfg.get("recommended_max_c", 27.0)),
+    )
+
+    # Optional: the fan walls' operating duty in kg/s, taken as 100 % fan speed,
+    # when the CFD ran them at duty rather than at nameplate airflow.
+    duty = fw.get("duty_kgs")
+    if duty is not None:
+        from .constants import density
+
+        m3h = float(duty) / density(to_kelvin(spec.supply_temp_c)) * 3600.0
+        spec = replace(
+            spec, modules=tuple(replace(m, airflow_m3h=m3h) for m in spec.modules)
+        )
+
+    notes = dict(spec.notes)
+    notes["hall_dir"] = str(d)
+    params = cfg.get("params")
+    notes["params"] = str(d / params) if params else None
+    geometry = d / cfg.get("geometry", "geometry")
+    notes["geometry"] = str(geometry) if (geometry / "manifest.json").is_file() else None
+    return replace(spec, notes=notes)
+
+
+def load_hall(hall: str | Path | None = None) -> HallSpec:
+    """The hall the twin should run: `hall`, else $DTHALL_HALL, else "example"."""
+    hall = hall or os.environ.get("DTHALL_HALL") or DEFAULT_HALL
+    if str(hall) == CASE_HALL:
+        return from_hall_parameters()
+    return from_hall_dir(resolve_hall_dir(hall))

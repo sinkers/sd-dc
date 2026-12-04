@@ -173,7 +173,7 @@ ck("nothing is drawn inside the caption band", not intrusions, str(intrusions[:2
 # flat touching, 20 % above the old nominal, so drop rose and fault current
 # fell. 5.3594 -> 5.7290 V, 12747.5 -> 11844.0 A.
 #
-# Then again on ANS-001 R-VD-8. Clause 4.4 bands the operating temperature to
+# Then again on methodology rule R-VD-8. Clause 4.4 bands the operating temperature to
 # the nearest of 45, 60, 75, 80, 90 or 110 C before any resistance lookup. Two
 # defects were fixed together: 80 C was missing from TEMP_COLUMNS, and the
 # rounding was UP rather than to nearest. This circuit runs at 84.6 C, which

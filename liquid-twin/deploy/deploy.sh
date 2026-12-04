@@ -5,22 +5,31 @@
 # and a manifest carrying the solved hydraulics - so there is no service to
 # install and nothing to restart. It is an rsync and a Caddy route.
 #
-# It shares a host and a certificate with the air twin at au01-twin.dametech.net
+# It shares a host and a certificate with the air twin at $DOMAIN
 # and sits at /loop/. The two do not share anything else: separate directory,
 # no Python, no port. Deploying one cannot take the other down, and the Caddy
 # reload below is validated before it is applied for the same reason.
 #
-#   ./deploy/deploy.sh                    # deploy to /loop/
-#   BASE_PATH=/liquid ./deploy/deploy.sh  # somewhere else
+#   DEPLOY_ENV=../site/deploy.env ./deploy/deploy.sh   # deploy to /loop/
+#   BASE_PATH=/liquid DEPLOY_ENV=... ./deploy/deploy.sh # somewhere else
 set -euo pipefail
 
-REGION="${REGION:-ap-southeast-2}"
-NAME="${NAME:-au01-twin}"
-DOMAIN="${DOMAIN:-au01-twin.dametech.net}"
+# Site settings come from the environment, or from a private env file named by
+# DEPLOY_ENV (kept out of this repo, e.g. in a site config repo). Nothing here
+# defaults to a real host or domain.
+if [ -n "${DEPLOY_ENV:-}" ]; then
+  [ -f "$DEPLOY_ENV" ] || { echo "[deploy] DEPLOY_ENV=$DEPLOY_ENV not found" >&2; exit 1; }
+  set -a; . "$DEPLOY_ENV"; set +a
+fi
+REGION="${REGION:?set REGION, or DEPLOY_ENV=<site env file>}"
+NAME="${NAME:?set NAME (the instance Name tag), or DEPLOY_ENV=<site env file>}"
+DOMAIN="${DOMAIN:?set DOMAIN, or DEPLOY_ENV=<site env file>}"
 BASE_PATH="${BASE_PATH:-/loop}"
 APP_DIR="${APP_DIR:-/opt/dtloop}"
-KEYNAME="${KEYNAME:-asinclair-dev}"
-KEYFILE="${KEYFILE:-$HOME/.ssh/$KEYNAME.pem}"
+if [ -z "${KEYFILE:-}" ]; then
+  KEYNAME="${KEYNAME:?set KEYFILE or KEYNAME, or DEPLOY_ENV=<site env file>}"
+  KEYFILE="$HOME/.ssh/$KEYNAME.pem"
+fi
 HERE="$(cd "$(dirname "$0")/.." && pwd)"
 
 log() { printf '[deploy] %s\n' "$*"; }

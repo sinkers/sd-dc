@@ -1,6 +1,6 @@
 {
   "name": "N-1 on one module at a load it can carry",
-  "description": "The realistic redundancy check rather than the dramatic one. One 40L1 module is isolated for maintenance, leaving 712.5 kW installed, and the job is held at 28 kW/rack so total IT stays inside that. Shows the asymmetry a single module trip creates across the hall without tipping it into runaway.",
+  "description": "The realistic redundancy check rather than the dramatic one. One fan wall module is isolated for maintenance, leaving 712.5 kW installed, and the job is held at 28 kW/rack so total IT stays inside that. Shows the asymmetry a single module trip creates across the hall without tipping it into runaway.",
   "duration_s": 1800,
   "sample_s": 20,
   "mode": "manual",

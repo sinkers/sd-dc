@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Provision a fresh Ubuntu arm64 host to serve the AU01 twin.
+# Provision a fresh Ubuntu arm64 host to serve the twin.
 #
 # Runs ON the instance. Idempotent — safe to re-run over a working host, which is
 # the point: re-running is how you upgrade Caddy or repair a broken unit without
@@ -11,7 +11,7 @@
 # automatically, and reverse-proxies WebSockets without configuration.
 set -euo pipefail
 
-DOMAIN="${DOMAIN:?DOMAIN must be set, e.g. au01-twin.dametech.net}"
+DOMAIN="${DOMAIN:?DOMAIN must be set, e.g. twin.example.com}"
 APP_USER="${APP_USER:-dthall}"
 APP_DIR="${APP_DIR:-/opt/dthall}"
 PORT="${PORT:-8765}"
@@ -104,7 +104,7 @@ CADDY
 log "writing the systemd unit"
 sudo tee /etc/systemd/system/dthall.service >/dev/null <<UNIT
 [Unit]
-Description=AU01 digital twin
+Description=dthall digital twin
 After=network-online.target
 Wants=network-online.target
 
@@ -123,6 +123,9 @@ Environment=DTHALL_PUBLISH_HZ=10
 Environment=DTHALL_MODE=auto
 # An installed package has no sibling viewer/; point at the deployed copy.
 Environment=DTHALL_VIEWER_ROOT=$APP_DIR/viewer
+# Site halls synced by deploy.sh. Which hall runs (DTHALL_HALL) is set by
+# deploy.sh in the drop-in dthall.service.d/10-hall.conf, which overrides these.
+Environment=DTHALL_HALLS_DIR=$APP_DIR/halls
 ExecStart=$APP_DIR/venv/bin/python -m dthall.cli run --host 127.0.0.1 --port $PORT
 Restart=always
 RestartSec=3

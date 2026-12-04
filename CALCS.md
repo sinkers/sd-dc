@@ -53,9 +53,9 @@ circuit that passes every check, and records why.
 `select_conductor.select()`. Example: `cable-sizing/example_cable_sizing.py`.
 
 **Method.** `cable-sizing/METHODOLOGY.md` (Rev A), with Section 3 and Section 4
-at Rev B (`METHODOLOGY-S3-RevB.md`, `METHODOLOGY-S4-RevB.md`). Every figure in
+at Rev B (project revisions, kept in the private config repo). Every figure in
 Section 4 is marked with its source class (table value, clause rule, published
-answer, DAME convention, third-party cross-check). The order of checks is
+answer, house convention, third-party cross-check). The order of checks is
 Section 2 of the methodology: design current, device, rating factors,
 capacity, voltage drop, short circuit, earth fault loop, PE, neutral.
 
@@ -84,9 +84,10 @@ reports what is transcribed. Synthetic stand-ins in `cable-sizing/tests/fixtures
 - AS/NZS 3000 Table 5.1 (minimum PE size) and the maximum Zs tables are not
   transcribed, so the earth-fault step stops at an `OpenItem`.
 - mV/A·m tables not transcribed (independent cross-check only).
-- `spec-exchange/ASK-003` (transcribe the Section 3 base rating tables) is
-  recorded as OPEN, but the tables are present in the licensed `data/` and the
-  Appendix A and B cases that depend on them pass. Close the record, or say
+- The spec-exchange question asking for the Section 3 base rating tables
+  to be transcribed is recorded as OPEN in the
+  private config repo, but the tables are present in the licensed `data/` and
+  the Appendix A and B cases that depend on them pass. Close the record, or say
   what is still missing.
 - Not yet behind the service; see C2.
 
@@ -138,7 +139,7 @@ service should be checked against C1 until the service moves onto it.
 `board_design_current`, `true_power_factor`, `distortion_factor`,
 `triplen_neutral_current`, `unbalance_neutral_current`, `neutral_current`.
 
-**Method.** Methodology Section 3 Rev B (`cable-sizing/METHODOLOGY-S3-RevB.md`):
+**Method.** Methodology Section 3 Rev B (kept privately):
 displacement and distortion power factor, triplen harmonics adding in the
 neutral, AS/NZS 3000 cl. 3.5.2 "substantial harmonics" at 40 %.
 
@@ -163,7 +164,7 @@ clearances, span choice, and the sizing hand-off. No comparison with a vendor
 span table under test.
 
 **Open item.** `cable-tray-ezystrut/cable_tray_router.py`, the earlier
-hand-scripted router, hard-codes span and load ratings from the AU01-2 drawing
+hand-scripted router, hard-codes span and load ratings from a project drawing
 set. `trays/` replaces it for calculation; the old file is kept for its FreeCAD
 geometry. Those hard-coded ratings are vendor figures in a tracked file.
 
@@ -191,17 +192,18 @@ standard the project specifies.
 ## C6. Air cooling CFD
 
 **Decides** whether the supply air keeps rack intakes inside ASHRAE limits, for
-one cabinet slice (`case`), the AU01 hall (`case-hall`) and the AU01 single
-room (`case-au01`).
+one cabinet slice (`case`) and a 1 MW hall (`case-hall`). A customer project's
+single-room case is kept, with its findings, in the private config repo.
 
 **Engine.** OpenFOAM v2406 in Docker (`opencfd/openfoam-default:2406`,
 `cfd-cabinet-cooling/run.sh`). `buoyantSimpleFoam` (steady) for `case` and
-`case-hall`; `buoyantPimpleFoam` (transient) for `case-au01`, which did not
-converge steady. k-ω SST, blockMesh and snappyHexMesh, air as an ideal gas
+`case-hall`; `buoyantPimpleFoam` (transient) where a case does not converge
+steady. k-ω SST, blockMesh and snappyHexMesh, air as an ideal gas
 (cp 1005 J/kg·K, Pr 0.71). Post-processing in Python and matplotlib.
 
-**Method and limits.** `cfd-cabinet-cooling/README.md`, `FINDINGS-AU01.md`
-(assumptions register with confidence grading), `MODEL-REVIEW.md`. ASHRAE
+**Method and limits.** `cfd-cabinet-cooling/README.md`,
+`MODEL-REVIEW.md`; the project case's assumptions register (with confidence
+grading) is kept privately. ASHRAE
 TC9.9 A1 limits in `plot_metrics.py`; A1–A4 in `plot_hall.py`.
 
 **Verification.**
@@ -212,8 +214,8 @@ TC9.9 A1 limits in `plot_metrics.py`; A1–A4 in `plot_hall.py`.
   the adiabatic energy balance); the run that produced the original was
   overwritten.
 
-**Open items.** No mesh independence study (50 mm cells). AU01 peak
-temperatures are not grid converged; means are (`FINDINGS-AU01.md`). Fan walls
+**Open items.** No mesh independence study (50 mm cells). Hall peak
+temperatures are not grid converged; means are. Fan walls
 are boundary conditions, not machines; surfaces adiabatic, dry air. No tests
 run the solver; solved output (2.3 GB) is in S3, not git.
 
@@ -231,7 +233,7 @@ hot-aisle entrainment; exhaust from a quasi-steady UA balance), `model.HallModel
 **Calibration.** `calibrate.fit` (least squares) to the case-hall CFD (C6);
 parameters in `params_calibrated.json`. Method and scope: `digital-twin/docs/ROM.md`.
 
-**Verification.** `cd digital-twin && python3 -m pytest rom/tests` (119
+**Verification.** `cd digital-twin && python3 -m pytest rom/tests` (124
 tests). The validation gate (`rom/tests/test_validation_gate.py`) holds every
 rack's mean intake within 0.21 K of the CFD, flows within 0.0 %, energy
 closing to 0.00 %. It reads the CFD probes from a committed extract

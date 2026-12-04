@@ -84,7 +84,7 @@ def _fmt(area_mm2):
 #: It is a pure spacing RATIO and is independent of formation, because for a
 #: fixed formation the geometric mean distance scales linearly with centre
 #: spacing. The base column follows the formation actually installed; the uplift
-#: does not. See ANS-002 A3.1 and R-FRM-7 revised.
+#: does not. See methodology rule R-FRM-7 (revised).
 K_SPACING_OHM_KM = 0.06283
 
 
@@ -338,8 +338,8 @@ class SpacedHasNoTabulatedVc(ValueError):
     impedance of the cable (see Clause 4.3) using the revised value of
     reactance detailed in notes to Tables 4.1 and 4.2."
 
-    What is excluded is the tabulated mV/A.m ROUTE, not formation. ANS-002 A3.3
-    corrected ANS-001 on this: a separated equilateral group is a real
+    What is excluded is the tabulated mV/A.m ROUTE, not formation. A later revision of
+    the methodology corrected an earlier reading on this: a separated equilateral group is a real
     installation the standard contemplates -- Clause A.1.2 Method C is trefoil
     groups of single-way underground ducts, and Table 4.1(A) NOTE 2 exists to
     serve it. So `air_spaced` still requires a stated formation; it just has no
@@ -361,7 +361,7 @@ def vc_mv_per_a_m(table, area_mm2, temp_c, column="max", group=None,
     The "0.8 p.f." column is NOT a 0.8 p.f. value: it is the worst case over
     load power factors in [0.8, 1.0], which equals Max while the cable's own
     power factor stays at or above 0.8. See cable_sizing.voltage_drop
-    .mv_per_a_m_08_column and spec-exchange/ANS-001 R-VD-2.
+    .mv_per_a_m_08_column and methodology rule R-VD-2.
 
     Raises SpacedHasNoTabulatedVc if `arrangement` is one the standard routes
     through Clause 4.3 instead.

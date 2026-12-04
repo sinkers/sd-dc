@@ -12,8 +12,8 @@ python3 make_plans.py --geometry plan_geometry.json --config sheets.json --out d
 
 Each sheet comes out three ways from one modelspace: `.dxf` (R2018, true mm, A3 border scaled
 by the sheet's denominator, opens in BricsCAD), `.pdf` (A3 for review) and `.png`. Cut solids
-are poched; things below the cut are thin grey; tags are monospace; the title block is the
-DAME sheet style. The sheet config (project data, kept beside the model, not here) sets each
+are poched; things below the cut are thin grey; tags are monospace; the title block is a plain
+A3 band whose organisation mark comes from the config's `project.org_mark`. The sheet config (project data, kept beside the model, not here) sets each
 sheet's cut, scale, rotation, the parts it includes, layer rules, labels, dimensions and notes.
 Dimension text is always the measured model distance with thousands separators.
 

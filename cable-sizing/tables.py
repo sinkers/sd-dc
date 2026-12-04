@@ -16,7 +16,7 @@ without it imports, runs its unit tests against synthetic fixtures, and fails
 only where a real table is genuinely needed -- with an error that names the
 file, the standard and the clause.
 
-Design rules, inherited from the dame-cable table store:
+Design rules, inherited from the original standalone table store:
 
 1. No silent defaults. A miss raises MissingTableData naming the table, the key
    and the source, so a gap is a shopping list rather than a wrong answer.

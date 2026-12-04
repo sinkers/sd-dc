@@ -2,7 +2,7 @@
  "units": "mm",
  "up_axis": "z",
  "source": "liquid-twin/viewer/prepare_geometry.py from dtloop.layout",
- "layout": "RD110-AU01",
+ "layout": "RD110",
  "binary": "geometry.bin",
  "sides": 12,
  "total_triangles": 19308,
@@ -164,7 +164,7 @@
   "name": "PG25 - 25 % propylene glycol by volume",
   "confidence": "L",
   "source": "generic published 25 % PG tables (ASHRAE Fundamentals ch. 31; Dow DOWFROST agrees within a few percent)",
-  "caveat": "Generic glycol data, NOT a datasheet for the AU01 fill. Replace before quoting pressure drop to a vendor. Viscosity is the property that must not be held constant: it is 5x higher at 0 C than 60 C, and it enters the pressure drop through the Reynolds number.",
+  "caveat": "Generic glycol data, NOT a datasheet for the site's fill. Replace before quoting pressure drop to a vendor. Viscosity is the property that must not be held constant: it is 5x higher at 0 C than 60 C, and it enters the pressure drop through the Reynolds number.",
   "loop_temperatures": {
    "facility_supply_c": 37.0,
    "facility_return_c": 47.0,

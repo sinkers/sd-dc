@@ -1,4 +1,4 @@
-"""dtloop - real-time model of the AU01 two-loop liquid cooling system.
+"""dtloop - real-time model of a two-loop liquid cooling system.
 
 DLC cold plates -> CDU -> dry coolers, as a hydraulic network plus thermal
 transport. See SPEC.md for the physics and the phasing.

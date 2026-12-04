@@ -7,7 +7,7 @@
         freecadcmd extract_plan_geometry.py
 
 Also runs inside the FreeCAD GUI (exec the file with PLANS_ARGS set), which is
-how the AU07 set was first cut. For every Part::Feature under `root`:
+how the first project set was cut. For every Part::Feature under `root`:
 
 - `cuts[name]`: the section loops at that height, if the solid spans it
 - `mid`: one section at mid-height (capped at the lowest cut), for things that

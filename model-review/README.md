@@ -5,15 +5,16 @@ the file, and ten minutes to wait for it. This turns an `.FCStd` into a single
 GLB and a static viewer, so a review is a URL: orbit the plant, switch groups
 off, cut a section, click a part and read the name it has in the model.
 
-The AU01 building goes from a 263 MB FreeCAD document to a **7.4 MB GLB in about
-90 seconds**, keeping every shown part individually named and selectable, and it
-is published behind an unguessable path on the existing au01-twin box.
+The first site model it was built for, a 1 MW hall and its yard plant, goes from
+a 263 MB FreeCAD document to a **7.4 MB GLB in about 90 seconds**, keeping every
+shown part individually named and selectable, and it is published behind an
+unguessable path on a box that already serves the digital twin.
 
 ```
-                 export.sh                       gltfpack                 three.js
-DAME_AU01.FCStd ──────────▶ au01.glb ───────────▶ au01.packed.glb ──────────▶ browser
-    263 MB      freecadcmd     77 MB    meshopt        7.4 MB      deploy.sh    ~1 s load
-                            + au01.parts.json (part table, for diffing revisions)
+                 export.sh                        gltfpack                  three.js
+site.FCStd  ──────────▶ model.glb ───────────▶ model.packed.glb ──────────▶ browser
+    263 MB  freecadcmd     77 MB    meshopt         7.4 MB      deploy.sh    ~1 s load
+                        + model.parts.json (part table, for diffing revisions)
 ```
 
 ## Run it
@@ -23,11 +24,17 @@ DAME_AU01.FCStd ──────────▶ au01.glb ───────
 ./export.sh --fcstd "<model>.FCStd" --out /tmp/probe.glb --probe 150
 
 # The real thing. Writes the GLB, the meshopt-packed GLB, and the part table.
-./export.sh --fcstd "<model>.FCStd" --out viewer/model/au01.glb
+./export.sh --fcstd "<model>.FCStd" --out viewer/model/model.glb [--title "Hall A"]
 
 # Review it.
 ./viewer/serve.sh                     # http://127.0.0.1:8771/
 ```
+
+The viewer loads `viewer/model/model.packed.glb` and its part table
+`model.parts.json`. Several exports can sit side by side: `--out
+viewer/model/<name>.glb`, then open `?model=<name>`. The title shown is the
+export's `--title`, or the source document's name; nothing project-specific is
+written into the viewer itself.
 
 Options: `--deflection` (linear, mm, default 12), `--angular` (degrees, default
 30), `--min-diag` (drop parts smaller than this, mm — useful for a fast
@@ -43,20 +50,29 @@ FREECADCMD=/usr/bin/freecadcmd ./export.sh --fcstd model.FCStd --out out/model.g
 ## Publishing it
 
 ```bash
-./deploy/deploy.sh              # first run mints the path, later runs reuse it
+DEPLOY_ENV=/path/to/deploy.env ./deploy/deploy.sh   # first run mints the path, later runs reuse it
 ./deploy/deploy.sh --rotate     # mint a new path, retiring the old one
 ```
 
-The viewer joins the air twin (`/`) and the liquid loop (`/loop/`) on the same
-`t4g.small` as a third drop-in Caddy route, served straight off disk — no
-service, no port, nothing to restart. The route is validated before Caddy
-reloads and removed again if it does not validate, because that Caddyfile also
-serves the two twins. A deploy moves ~8 MB and takes a few seconds.
+Where it goes is configuration, not code. `deploy.sh` reads `DOMAIN`, `NAME`
+(the box's EC2 Name tag, or `IP` directly), `KEYNAME` and optionally `REGION`
+and `EXTRA_CHECKS` from the environment or from a shell-syntax `deploy.env`,
+`deploy/deploy.env` by default (gitignored) or wherever `DEPLOY_ENV` points. A
+project's `deploy.env` is kept in the private config repo beside its export.
+With nothing configured the script stops and says what is missing.
+
+On the reference deployment the viewer joins the air twin (`/`) and the liquid
+loop (`/loop/`) on the same `t4g.small` as a third drop-in Caddy route, served
+straight off disk — no service, no port, nothing to restart. The route is
+validated before Caddy reloads and removed again if it does not validate,
+because that Caddyfile also serves the two twins; `EXTRA_CHECKS="/healthz
+/loop/"` has the deploy confirm they still answer. A deploy moves ~8 MB and
+takes a few seconds.
 
 The path is a UUID kept in `deploy/.published-path`, which is gitignored so the
 URL does not travel with the repository. **It is obscurity, not
 authentication** — anyone with the link, or anything that scrapes it from a
-browser history, a chat thread or a referrer header, gets the full AU01 design.
+browser history, a chat thread or a referrer header, gets the full design.
 Deliberate call, taken with the same reasoning as `digital-twin/DEPLOY-PLAN.md`.
 Responses carry `X-Robots-Tag: noindex, nofollow, noarchive`, directory listing
 is off, and adding a password is one `basic_auth` block in the route file plus a
@@ -72,7 +88,7 @@ Nothing here needs a GUI, a display, or a GPU. `export_glb.py` runs under
 `freecadcmd`, reads the `.FCStd` off disk and writes a GLB, so the loop is:
 
 1. Model on the VM (or let an agent drive FreeCAD there).
-2. `./export.sh --fcstd model.FCStd --out viewer/model/<name>.glb` on the VM.
+2. `./export.sh --fcstd model.FCStd --out viewer/model/model.glb` on the VM.
 3. Copy `viewer/model/` to wherever the viewer is served. The viewer is four
    static files plus vendored three.js — any static host will do, no build step.
 4. Send the URL.
@@ -95,11 +111,11 @@ everything would emit each boolean's result *and* its inputs.
 **Visible means shown, which is not the same as `Visibility == true`.** FreeCAD
 hides a subtree by hiding its *container* and leaves the children's own flags
 alone, so reading per-object visibility reports parts as visible that nobody can
-see in FreeCAD. That one cost the first published model its credibility: DAME
-keeps a component library in the same file — `CMP_Delta_IT_Run`,
+see in FreeCAD. That one cost the first published model its credibility: the
+project kept a component library in the same file — `CMP_Delta_IT_Run`,
 `CMP_MPD_Dry_Cooler`, `CMP_Minera_TX`, `CMP_Schneider_PTU_3D`,
-`CMP_Grundfos_CR95`, `CMP_Fence_Panel_2400x2100`, and the `AU01 layout - 1 phase`
-working assembly — each parked on the origin with its container hidden. All seven
+`CMP_Grundfos_CR95`, `CMP_Fence_Panel_2400x2100`, and a single-phase working
+layout assembly — each parked on the origin with its container hidden. All seven
 are hidden containers full of visible children, so 3,440 parts of library
 geometry landed in the middle of the building: a second IT pod in the west half,
 a dry cooler floating over the PTUs, and manifold pipework 14.7 m below grade.
@@ -118,13 +134,13 @@ exporter.
 `App::Part` exposes a Shape that is a compound of its children. Emitting both
 doubles the geometry and z-fights. The check is per model, not a list of type
 names: drop the container only if something inside it is being exported. Guessing
-the type list is what broke it once — `App::Link` was on it, and 23 of AU01's 24
+the type list is what broke it once — `App::Link` was on it, and 23 of that model's 24
 links point at a *hidden* target, so the link is the only copy of that
 transformer or pump skid there is. Dropping links silently deleted the heavy
 vendor equipment and cut the model from 2.9 M triangles to 0.6 M.
 
 **Transforms are world transforms: the containers' placements composed with the
-object's own.** AU01 positions plant by wrapping each unit in an `App::Part` that
+object's own.** The site model positions plant by wrapping each unit in an `App::Part` that
 carries the offset onto its plinth — "GEN 4 UNIT" holds (0, −300, +750) — so an
 object's own placement alone leaves it beside the pad rather than on it. Skipping
 the inherited transform sank all eight gensets and PTUs 750 mm into their
@@ -154,7 +170,7 @@ shape — a box test failed 603 good parts.
 part repeated. Parts are keyed on face and edge counts, area, volume, local
 bounding-box dimensions and a hash of every vertex rounded to a micron; a match
 shares one mesh and differs only by a node transform. Every instance keeps its own
-name and tree path, so nothing is lost for review. On the shown AU01 set that is
+name and tree path, so nothing is lost for review. On that model's shown set it is
 123 parts from 63 meshes; before container visibility was respected it carried the
 component library too, and instancing folded 3,563 parts into 451 meshes.
 
@@ -233,8 +249,8 @@ containment.
 | `glb.py` | dependency-free glTF 2.0 / GLB writer with instancing |
 | `audit.py` | predicts tessellation cost from face counts, in seconds |
 | `viewer/` | static viewer: `index.html`, `app.js`, `serve.sh`, `vendor/` |
-| `viewer/model/` | export output, gitignored (project data). `*.packed.glb` is what the viewer loads |
-| `deploy/deploy.sh` | publish to au01-twin.dametech.net behind a UUID path |
+| `viewer/model/` | export output, gitignored (project data). `model.packed.glb` (or `?model=<name>`) is what the viewer loads |
+| `deploy/deploy.sh` | publish to a Caddy host behind a UUID path; host and domain from `deploy.env` |
 
 ## Limits
 

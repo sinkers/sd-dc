@@ -124,7 +124,7 @@ class Observables:
 class HallModel:
     def __init__(self, spec: HallSpec, params: RomParams | None = None):
         self.spec = spec
-        self.params = params or RomParams.load()
+        self.params = params or RomParams.for_spec(spec)
         self.n_racks = len(spec.racks)
         self.n_zones = len(spec.zones)
         self.n_modules = len(spec.modules)

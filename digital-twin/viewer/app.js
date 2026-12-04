@@ -1,7 +1,8 @@
-// AU01 digital twin — real-time 3D viewer.
+// Digital twin — real-time 3D viewer.
 //
-// Geometry comes from viewer/geometry/{manifest.json,geometry.bin}, packed out of
-// the FreeCAD CFD export by prepare_geometry.py with its solid names intact.
+// Geometry comes from ./geometry/{manifest.json,geometry.bin} — the running hall's
+// bundle, served from its hall directory — packed out of the FreeCAD CFD export
+// by prepare_geometry.py with its solid names intact.
 // State comes from the same WebSocket the Unreal scene will use, so this doubles
 // as a working reference implementation of docs/TELEMETRY.md.
 //
@@ -248,11 +249,11 @@ function faceSample(face) {
 }
 
 // Fractions used to split the exhaust between the two ways out of an OPEN-TOP
-// hot aisle. This is a VISUALISATION ASSUMPTION, not a result: no CFD of the
-// AU01 open-top scheme has been run, and the ROM treats the hot aisle as one
-// well-mixed node with no internal geometry, so it cannot tell you the split.
-// The open top is 1.8 x 7.32 = 13.2 m2 against 2 x 3.5 m2 of baffle-channel end,
-// so most of it going up is the physically plausible default.
+// hot aisle. This is a VISUALISATION ASSUMPTION, not a result: the ROM treats
+// the hot aisle as one well-mixed node with no internal geometry, so it cannot
+// tell you the split. A typical open top (1.8 m x ~7.3 m, ~13 m2) is about
+// twice the baffle-channel ends (2 x ~3.5 m2), so most of it going up is the
+// physically plausible default.
 const OVER_THE_TOP_FRACTION = 0.68;
 
 class Streams {
@@ -739,17 +740,16 @@ document.querySelectorAll('#mode button').forEach(b => {
 });
 
 // ── bulkhead height ──────────────────────────────────────────────────────────
-// The bulkheads seal the 2.1 m passages either side of each fan wall unit, so the
+// The bulkheads seal the passages either side of each fan wall unit, so the
 // only way return air reaches the rear intakes is over them, or over the top of
-// the unit itself. That total open area is the design's return-path bottleneck:
-// the as-drawn h3000 quotes ~7.8 m2 and ~2.6 m/s, doubling to ~5.2 m/s on a
-// single slot in N-1.
+// the unit itself. That total open area is the design's return-path bottleneck,
+// and its velocity roughly doubles on a single slot in N-1.
 //
 // IMPORTANT: this control changes the geometry and the airflow routing only. The
 // ROM has ONE lumped return node with no pressure drop, so lowering the
 // bulkheads does not and cannot change any temperature the twin reports. It is a
-// static-pressure question, and answering it needs the CFD (case-au01 already
-// takes `bulkhead h3000|h4000` as a scenario knob). The area and velocity shown
+// static-pressure question, and answering it needs the CFD (with the bulkhead
+// height as a scenario knob). The area and velocity shown
 // here are computed from the geometry, which is a real answer to a real question
 // — just not one the thermal model contributes to.
 const AS_DRAWN_BULKHEAD_TOP = 3.0;
@@ -827,8 +827,8 @@ bind('load', 'load-out', v => `${v.toFixed(2)} kW`, v => ({ cmd: 'set_load', tar
 // Fan speed is a VFD turndown applied to every running module. This is the one
 // control whose effect runs entirely through the gap closure: turning the fans
 // down shrinks the supply until it no longer covers what the racks draw, and the
-// shortfall arrives as hot recirculation. AU01 delivers ~142% of rack demand at
-// full speed, so there is real turndown headroom before the gap flow reverses —
+// shortfall arrives as hot recirculation. A fan wall sized well above rack demand
+// (~140% is typical) has real turndown headroom before the gap flow reverses —
 // and fan power follows roughly the cube of speed, so the headroom is worth money.
 bind('fan', 'fan-out', v => `${v.toFixed(0)} %`, v => ({ _fan: v / 100 }));
 bind('supply', 'supply-out', v => `${v.toFixed(1)} °C`, v => ({ cmd: 'set_supply_temp', celsius: v }));

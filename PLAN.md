@@ -166,7 +166,8 @@ Each component must run on its own, expose a REST API, expose an MCP server for
 agents, and call its peers over HTTP rather than by import or filesystem path.
 
 **Today it does not.** `cable-sizing` reads `../cables/cable_catalog.json`;
-`digital-twin` reads `../cfd-cabinet-cooling/geometry/`. Those relative paths only
+`digital-twin` read its hall from `../cfd-cabinet-cooling/` until hall directories
+(`DTHALL_HALLS_DIR`) replaced that. Relative paths like these only
 resolve inside a monorepo checkout, so no component can be deployed or versioned
 alone. That is the coupling to remove.
 
@@ -382,7 +383,7 @@ Two consequences:
   genuinely common.
 - **`dc-model/` should probably be its own repository.** It carries a training
   corpus of third-party drawings, which is what blocks publication of this repo
-  (see `PUBLISH-REVIEW.md`). Splitting it solves the licensing problem and the
+  (see the pre-publication review). Splitting it solves the licensing problem and the
   conceptual one in the same move: this repo becomes the engineering toolkit,
   `dc-model` becomes the ML project that consumes it.
 
@@ -492,12 +493,12 @@ geometry from `cable-tray-ezystrut/`. Keeping it out of the iteration loop is th
 whole point — headless FreeCAD is too slow and too fragile to sit in a design
 loop, and both of those are load-bearing reasons rather than preferences.
 
-**Generalising the twin.** `digital-twin/` is currently AU01-specific: a ROM
+**Generalising the twin.** `digital-twin/` is currently specific to one hall: a ROM
 calibrated against one CFD case. Driving it from an arbitrary compiled layout is
 a real piece of work, not a config change. The honest path:
 
 1. Compile layout → zones + heat sources + air paths (mechanical, not thermal)
-2. Fit the ROM per zone from a small CFD case set, the way AU01 was fitted
+2. Fit the ROM per zone from a small CFD case set, the way the first hall was fitted
 3. Only then claim the twin runs an arbitrary hall
 
 Step 2 is the expensive one and it is per-topology, not per-layout. Expect the
@@ -531,7 +532,7 @@ neutral sizing, and the finding that a delta primary traps triplens but passes
 
 - Heat map by zone from IT load in the layout
 - CFD case generation: compile a hall into an OpenFOAM case for
-  `cfd-cabinet-cooling`, replacing the hand-built `case-au01`/`case-hall` dicts
+  `cfd-cabinet-cooling`, replacing the hand-built `case-hall` dicts
 - Twin drive: zones, heat sources and air paths as in §4
 - Capacity check per CRAH/CDU/chiller against connected load, with N+1
 - Water-side: flow, ΔT and DN sizing through `piping/`
@@ -607,9 +608,8 @@ runs the layout engine against *live HTTP services only*, with the direct-import
 path unavailable. If that test passes, the separation is real.
 
 **Existing filesystem coupling is technical debt with a deadline.**
-`cable-sizing` reading `../cables/cable_catalog.json` and `digital-twin` reading
-`../cfd-cabinet-cooling/geometry/` both have to go before either component can be
-deployed alone. Cheapest while there are two consumers, not eight.
+`cable-sizing` reading `../cables/cable_catalog.json` has to go before it can be
+deployed alone (`digital-twin` now loads halls from a directory path). Cheapest while there are two consumers, not eight.
 
 ---
 

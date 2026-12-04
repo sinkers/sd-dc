@@ -4,27 +4,44 @@
 # The MCP server itself speaks stdio, which a hosted client cannot spawn, so what
 # is deployed is http_mcp_server.py: the same dispatch reached over HTTP. It runs
 # on loopback as its own user and Caddy is its only route in, sharing the host and
-# certificate with the air twin at au01-twin.dametech.net.
+# certificate with the air twin already on that host.
 #
 # The two share nothing else: separate directory, separate user, separate port,
 # separate systemd unit. Deploying one cannot take the other down, and the Caddy
 # reload is validated before it is applied for exactly that reason.
 #
-#   ./deploy/deploy.sh                     # deploy to /cable/
+# Host settings come from the environment or from a private config file, never
+# from this repo. DEPLOY_ENV names a shell file of KEY=value lines (default
+# deploy/deploy.env, which is not tracked); a project keeps its copy in its
+# private config repo. Required: NAME (EC2 Name tag), DOMAIN (public host name)
+# and KEYNAME (EC2 key pair, ~/.ssh/<KEYNAME>.pem). Variables already set in the
+# environment win over the file.
+#
+#   DEPLOY_ENV=../sd-dc-config/cable-sizing/<site>/deploy.env ./deploy/deploy.sh
+#   NAME=my-host DOMAIN=twin.example.com KEYNAME=my-key ./deploy/deploy.sh
 #   MCP_TOKEN=... ./deploy/deploy.sh       # pin the bearer token
-#   BASE_PATH=/sizing ./deploy/deploy.sh   # somewhere else
+#   BASE_PATH=/sizing ./deploy/deploy.sh   # somewhere other than /cable/
 set -euo pipefail
 
-REGION="${REGION:-ap-southeast-2}"
-NAME="${NAME:-au01-twin}"
-DOMAIN="${DOMAIN:-au01-twin.dametech.net}"
+HERE="$(cd "$(dirname "$0")/.." && pwd)"
+DEPLOY_ENV="${DEPLOY_ENV:-$HERE/deploy/deploy.env}"
+if [ -f "$DEPLOY_ENV" ]; then
+  # Environment wins: only take a key from the file if it is not already set.
+  while IFS='=' read -r key val; do
+    case "$key" in ''|\#*) continue ;; esac
+    [ -n "${!key:-}" ] || export "$key=$val"
+  done < "$DEPLOY_ENV"
+fi
+
+: "${NAME:?set NAME (EC2 Name tag) in the environment or in \$DEPLOY_ENV}"
+: "${DOMAIN:?set DOMAIN (public host name) in the environment or in \$DEPLOY_ENV}"
+: "${KEYNAME:?set KEYNAME (EC2 key pair) in the environment or in \$DEPLOY_ENV}"
+REGION="${REGION:-${AWS_REGION:-ap-southeast-2}}"
 BASE_PATH="${BASE_PATH:-/cable}"
 APP_DIR="${APP_DIR:-/opt/dcable}"
 APP_USER="${APP_USER:-dcable}"
 PORT="${PORT:-8766}"
-KEYNAME="${KEYNAME:-asinclair-dev}"
 KEYFILE="${KEYFILE:-$HOME/.ssh/$KEYNAME.pem}"
-HERE="$(cd "$(dirname "$0")/.." && pwd)"
 
 log() { printf '[deploy] %s\n' "$*"; }
 

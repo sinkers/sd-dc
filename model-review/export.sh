@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # FCStd -> GLB, then meshopt-compress it for the browser.
 #
-#   ./export.sh --fcstd model.FCStd --out viewer/model/au01.glb [--deflection 12]
+#   ./export.sh --fcstd model.FCStd --out viewer/model/model.glb [--deflection 12]
 #   ./export.sh --fcstd model.FCStd --out /tmp/probe.glb --probe 150   # size the job first
 #
 # Everything after this script's own flags is handed to export_glb.py through
@@ -46,7 +46,7 @@ if [ -n "$OUT" ] && [ -f "$OUT" ]; then
     # its FreeCAD name; -ke keeps the extras that carry the tree path.
     #
     # -vpf keeps positions as floats instead of quantising them to a 14-bit grid.
-    # That costs about 10 MB on the AU01 model and is worth it: the grid spans
+    # That costs about 10 MB on a 70 m site model and is worth it: the grid spans
     # the whole 70 m site, so the small parts - pipe fittings, bolted brackets -
     # came out with 372% position error and visibly deformed. gltfpack warns
     # about exactly this. With -vpf it is silent and the geometry is exact.

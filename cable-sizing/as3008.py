@@ -468,8 +468,8 @@ def round_to_temp_column(temp_c, available=None):
     Round-to-nearest is used because it is the only one of the three readings
     that reproduces the observed gap against an independent calculator, and it
     fits both published worked examples (which happen to round downward, so they
-    do not separate nearest from down on their own). Recorded as OI-5.3 in
-    spec-exchange/ANS-001.
+    do not separate nearest from down on their own). Recorded as open item OI-5.3
+    of the voltage drop methodology (M5).
 
     R-VD-11: the candidate set is the INTERSECTION of Clause 4.4's list with the
     columns the table in use actually carries. Pass `available` -- the table's
@@ -493,7 +493,7 @@ def round_to_temp_column(temp_c, available=None):
     A.6(b) 45.3 -> 45, and A.10.3 54 -> 60. A.6 excludes raise-up and A.10.3
     excludes round-down, so only round-to-nearest reproduces all three.
 
-    OI-6.1 DECIDED, 8 September 2026 by Andrew: follow the standard. No
+    OI-6.1 DECIDED, 8 September 2026: follow the standard. No
     conservative departure. R-VD-11 is non-conservative roughly half the time --
     82 C on a multicore table bands DOWN to 75 C -- and a variant that always
     banded upward was available and defensible. It was not taken. The standard's

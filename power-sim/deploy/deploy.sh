@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Publish power-sim to the box that already runs the air twin, the loop viewer
-# and cable sizing, at https://au01-twin.dametech.net/power/.
+# and cable sizing, at https://$DOMAIN/power/.
 #
 # Unlike the loop viewer this is not static: the viewer re-runs the day on the
 # service whenever a setting changes. So it is a systemd unit on a loopback
@@ -12,19 +12,28 @@
 # burst of requests cannot starve the air twin, and the Caddy reload is
 # validated before it is applied.
 #
-#   ./deploy/deploy.sh                     # deploy to /power/
-#   BASE_PATH=/elec ./deploy/deploy.sh     # somewhere else
+#   DEPLOY_ENV=../site/deploy.env ./deploy/deploy.sh   # deploy to /power/
+#   BASE_PATH=/elec DEPLOY_ENV=... ./deploy/deploy.sh  # somewhere else
 set -euo pipefail
 
-REGION="${REGION:-ap-southeast-2}"
-NAME="${NAME:-au01-twin}"
-DOMAIN="${DOMAIN:-au01-twin.dametech.net}"
+# Site settings come from the environment, or from a private env file named by
+# DEPLOY_ENV (kept out of this repo, e.g. in a site config repo). Nothing here
+# defaults to a real host or domain.
+if [ -n "${DEPLOY_ENV:-}" ]; then
+  [ -f "$DEPLOY_ENV" ] || { echo "[deploy] DEPLOY_ENV=$DEPLOY_ENV not found" >&2; exit 1; }
+  set -a; . "$DEPLOY_ENV"; set +a
+fi
+REGION="${REGION:?set REGION, or DEPLOY_ENV=<site env file>}"
+NAME="${NAME:?set NAME (the instance Name tag), or DEPLOY_ENV=<site env file>}"
+DOMAIN="${DOMAIN:?set DOMAIN, or DEPLOY_ENV=<site env file>}"
 BASE_PATH="${BASE_PATH:-/power}"
 APP_DIR="${APP_DIR:-/opt/dtpower}"
 PORT="${PORT:-8780}"
 SVC_USER="${SVC_USER:-dtpower}"
-KEYNAME="${KEYNAME:-asinclair-dev}"
-KEYFILE="${KEYFILE:-$HOME/.ssh/$KEYNAME.pem}"
+if [ -z "${KEYFILE:-}" ]; then
+  KEYNAME="${KEYNAME:?set KEYFILE or KEYNAME, or DEPLOY_ENV=<site env file>}"
+  KEYFILE="$HOME/.ssh/$KEYNAME.pem"
+fi
 HERE="$(cd "$(dirname "$0")/.." && pwd)"
 
 log() { printf '[deploy] %s\n' "$*"; }

@@ -9,10 +9,12 @@
 #   ./remote/ec2-run.sh case-hall
 #   TYPE=c8g.24xlarge ITERS=2000 ./remote/ec2-run.sh case-hall
 #   KEEP=1 ./remote/ec2-run.sh case-hall     # leave the instance up afterwards
+#   ./remote/ec2-run.sh /path/to/case-x      # a case kept outside this repo;
+#                                            # results come home to that path
 #
 set -euo pipefail
 
-CASE="${1:-case-hall}"
+CASE_ARG="${1:-case-hall}"
 REGION="${REGION:-us-east-2}"
 TYPE="${TYPE:-c8g.48xlarge}"
 DISK="${DISK:-120}"
@@ -23,6 +25,14 @@ HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 KEYFILE="$HOME/.ssh/${KEYNAME}.pem"
 IMAGE="${IMAGE:-opencfd/openfoam-default:2406}"
 AQ=(aws --region "$REGION")
+
+# The case may be a directory here or a path anywhere (e.g. a project case in a
+# private config repo). CASE_DIR is the local path; CASE is the name it gets on
+# the instance.
+case "$CASE_ARG" in /*) CASE_DIR="$CASE_ARG" ;; *) CASE_DIR="$HERE/$CASE_ARG" ;; esac
+[ -d "$CASE_DIR" ] || { echo "[ec2] no such case: $CASE_DIR" >&2; exit 2; }
+CASE_DIR="$(cd "$CASE_DIR" && pwd)"
+CASE="$(basename "$CASE_DIR")"
 
 log() { printf '\n[ec2] %s\n' "$*"; }
 
@@ -58,10 +68,11 @@ fi
   --protocol tcp --port 22 --cidr "${MYIP}/32" >/dev/null 2>&1 || true
 
 # --------------------------------------------------------------------- generate
-# Which parameter file exists decides both the generator and where ITERS lands.
+# Which parameter file exists decides where ITERS lands; the generator is the
+# case's own executable `make_dicts` if it ships one, else chosen by that file.
 PARAMS=""
-for p in au01Parameters hallParameters simulationParameters; do
-  if [ -f "$HERE/$CASE/system/$p" ]; then PARAMS="$HERE/$CASE/system/$p"; break; fi
+for p in "$CASE_DIR"/system/*Parameters; do
+  if [ -f "$p" ]; then PARAMS="$p"; break; fi
 done
 if [ -z "$PARAMS" ]; then echo "no parameter file in $CASE/system" 1>&2; exit 2; fi
 
@@ -75,11 +86,15 @@ if [ -n "${ITERS:-}" ]; then
 fi
 
 log "generating dictionaries for $CASE"
-case "$(basename "$PARAMS")" in
-  au01Parameters)       "$HERE/make_au01_dicts.py" "$HERE/$CASE" ;;
-  hallParameters)       "$HERE/make_hall_dicts.py" "$HERE/$CASE" ;;
-  simulationParameters) "$HERE/make_row_dicts.py"  "$HERE/$CASE" ;;
-esac
+if [ -x "$CASE_DIR/make_dicts" ]; then
+  "$CASE_DIR/make_dicts" "$CASE_DIR"
+else
+  case "$(basename "$PARAMS")" in
+    hallParameters)       "$HERE/make_hall_dicts.py" "$CASE_DIR" ;;
+    simulationParameters) "$HERE/make_row_dicts.py"  "$CASE_DIR" ;;
+    *) echo "[ec2] no generator for $(basename "$PARAMS"); ship an executable make_dicts in the case" >&2; exit 2 ;;
+  esac
+fi
 
 # ----------------------------------------------------------------------- launch
 log "requesting $TYPE spot in $REGION"
@@ -131,7 +146,7 @@ RSH="ssh -i $KEYFILE -o StrictHostKeyChecking=accept-new -o UserKnownHostsFile=/
 rsync -az --delete -e "$RSH" \
   --exclude 'processor*' --exclude 'postProcessing' --exclude 'log.*' \
   --include '0.orig/***' --exclude '[0-9]*/' --exclude '*.png' --exclude '*.mp4' --exclude 'web' \
-  "$HERE/$CASE/" "ubuntu@$IP:~/cfd/$CASE/"
+  "$CASE_DIR/" "ubuntu@$IP:~/cfd/$CASE/"
 
 # ------------------------------------------------------------------------- solve
 if [ -n "${RANKS:-}" ]; then
@@ -145,7 +160,7 @@ log "solving on $RANKS ranks"
 # steady one made a completed transient run look like it had never started: the
 # script took the failure path and terminated the instance before fetching
 # postProcessing, losing 2.5 hours of results.
-SOLVER=$(awk '/^application/{gsub(/;/,"",$2); print $2}' "$HERE/$CASE/system/controlDict")
+SOLVER=$(awk '/^application/{gsub(/;/,"",$2); print $2}' "$CASE_DIR/system/controlDict")
 SOLVERLOG="log.${SOLVER:-buoyantSimpleFoam}"
 log "solver is ${SOLVER:-unknown}, expecting $SOLVERLOG"
 
@@ -190,8 +205,8 @@ if [ -z "$FAILED" ] && ! "${SSH[@]}" "test -s ~/cfd/$CASE/$SOLVERLOG"; then
 fi
 if [ -n "$FAILED" ]; then
   log "RUN FAILED in: $FAILED - fetching logs before teardown"
-  rm -rf "$HERE/$CASE"/log.* 2>/dev/null || true
-  rsync -az -e "$RSH" "ubuntu@$IP:~/cfd/$CASE/"log.* "$HERE/$CASE/" 2>/dev/null || true
+  rm -rf "$CASE_DIR"/log.* 2>/dev/null || true
+  rsync -az -e "$RSH" "ubuntu@$IP:~/cfd/$CASE/"log.* "$CASE_DIR/" 2>/dev/null || true
   "${SSH[@]}" "du -sh ~/cfd/$CASE; df -h / | tail -1; ls -d ~/cfd/$CASE/processor* 2>/dev/null | wc -l" || true
   log "logs are in $CASE/ ; tail of the solver log:"
   "${SSH[@]}" "tail -20 ~/cfd/$CASE/$SOLVERLOG" || true
@@ -204,7 +219,7 @@ log "solver completed $ITER iterations"
 # "It ran some iterations" is not the same as "it finished". A truncated
 # transient reported 4696 iterations and looked fine, but had covered 14 s of a
 # 60 s run - so the averaging window was empty and no field was ever written.
-WANT=$(awk '/^endTime/{gsub(/;/,"",$2); print $2}' "$HERE/$CASE/system/controlDict")
+WANT=$(awk '/^endTime/{gsub(/;/,"",$2); print $2}' "$CASE_DIR/system/controlDict")
 GOT=$("${SSH[@]}" "grep '^Time = ' ~/cfd/$CASE/$SOLVERLOG 2>/dev/null | tail -1 | sed 's/^Time = //'" | tr -d ' \r')
 log "reached t = ${GOT:-?} of ${WANT:-?}"
 if [ -n "$WANT" ] && [ -n "$GOT" ]; then
@@ -223,33 +238,32 @@ log "clearing stale local results before fetching"
 # place they accumulate, and a reader that takes the latest time value silently
 # pairs one run's fields with another run's mesh - which is how a 3,216,884-cell
 # field ended up loaded against a 3,216,877-cell mesh.
-find "$HERE/$CASE" -maxdepth 1 -type d -regex '.*/[0-9]+\(\.[0-9]+\)?' \
+find "$CASE_DIR" -maxdepth 1 -type d -regex '.*/[0-9]+\(\.[0-9]+\)?' \
   -not -name 0 -exec rm -rf {} + 2>/dev/null || true
-rm -rf "$HERE/$CASE/postProcessing" "$HERE/$CASE"/log.* 2>/dev/null || true
+rm -rf "$CASE_DIR/postProcessing" "$CASE_DIR"/log.* 2>/dev/null || true
 log "syncing results home"
 rsync -az -e "$RSH" --exclude 'processor*' \
   "ubuntu@$IP:~/cfd/$CASE/postProcessing" "ubuntu@$IP:~/cfd/$CASE/"log.* \
-  "$HERE/$CASE/"
+  "$CASE_DIR/"
 # '[0-9]*' matches 0.orig as well, and 'sort -n' reads it as 0, so with no real
 # time directory written this picked 0.orig and fetched the initial conditions
 # back over the local ones. Require a purely numeric name.
 LATEST=$("${SSH[@]}" "cd ~/cfd/$CASE && ls -d [0-9]* 2>/dev/null | grep -xE '[0-9]+([.][0-9]+)?' | grep -vx 0 | sort -n | tail -1" | tr -d '\r')
 if [ -n "$LATEST" ]; then
   log "fetching time directory $LATEST"
-  rsync -az -e "$RSH" "ubuntu@$IP:~/cfd/$CASE/$LATEST" "$HERE/$CASE/"
+  rsync -az -e "$RSH" "ubuntu@$IP:~/cfd/$CASE/$LATEST" "$CASE_DIR/"
   # Fields are useless without the mesh they were written on. reconstructParMesh
   # writes constant/polyMesh on the instance; the upload rsync only ever sent the
   # blockMesh version, and nothing brought the real one back - so a fetched time
   # directory could not be opened at all.
   log "fetching the reconstructed mesh"
-  rsync -az -e "$RSH" "ubuntu@$IP:~/cfd/$CASE/constant/polyMesh" "$HERE/$CASE/constant/" || true
+  rsync -az -e "$RSH" "ubuntu@$IP:~/cfd/$CASE/constant/polyMesh" "$CASE_DIR/constant/" || true
 fi
 
 if [ "${SHORT:-0}" = "1" ]; then
   log "NOTE: this run did NOT reach endTime - treat every number as provisional"
 fi
-case "$CASE" in
-  *au01*) log "done. Next:  ./plot_au01.py $CASE" ;;
-  *hall*) log "done. Next:  ./plot_hall.py $CASE" ;;
-  *)      log "done. Next:  ./plot_row.py $CASE"  ;;
-esac
+if   [ -x "$CASE_DIR/make_dicts" ]; then log "done. Results are in $CASE_DIR; plot with the case's own scripts."
+elif [ -f "$CASE_DIR/system/hallParameters" ]; then log "done. Next:  ./plot_hall.py $CASE_DIR"
+else log "done. Next:  ./plot_row.py $CASE_DIR"
+fi

@@ -457,81 +457,48 @@ cfd-cabinet-cooling/
         └── slices                 centreline sampling for plot_slice.py
 ```
 
-## AU01 whitespace (`case-au01`)
+## Project cases (STL-driven, kept outside this repo)
 
-The current case. Unlike `case`, `case-row` and `case-hall`, its geometry is not
-described in a parameter file at all — it is **read from the FreeCAD export**, so
-the CFD and the building model cannot drift apart:
+`case`, `case-row` and `case-hall` describe their geometry in a parameter file.
+A real building does not fit that mould — gable roofs, gantries and bulkheads
+are not axis-aligned boxes — so project cases read their geometry from a CAD
+export instead (STL surfaces plus a JSON of planes, extents and per-rack loads)
+and mesh it with `snappyHexMesh`. Those cases, their generators, plotting scripts
+and findings name real sites, so they live in a private config repo, not here.
 
-| input | role |
-|---|---|
-| `case-au01/system/cfd_export_params.json` | every plane, extent and the per-rack kW schedule |
-| `case-au01/constant/triSurface/*.stl` | the surfaces `snappyHexMesh` actually cuts to |
-| `geometry/CFD_Export_RevE/` | archived copy of the export, so a run reproduces without the project document store |
-| `case-au01/system/au01Parameters` | **solver-side choices only** — cell size, duty, scenario, iterations |
+The run scripts take such a case by path and hand dictionary generation to the
+case itself:
 
-To take a new room revision, re-export from FreeCAD and re-copy both the JSON and
-the STLs. Nothing in the generator needs editing.
+- `CASE_DIR` (for `run.sh`) and the first argument of `remote/ec2-run.sh` may be
+  an absolute path outside this directory. `run.sh` mounts it into the
+  container separately; `ec2-run.sh` brings results home to that path.
+- If the case contains an executable `make_dicts`, it is run with the case
+  directory as its argument instead of the built-in `make_hall_dicts.py` /
+  `make_row_dicts.py`.
 
 ```sh
-./make_au01_dicts.py case-au01        # dictionaries + 0.orig, prints a summary
-CASE_DIR=case-au01 ./run.sh           # local; only sane at a coarse cellSize
-./remote/ec2-run.sh case-au01         # 192-core Graviton spot, results come home
-./plot_au01.py case-au01              # verdict, per-rack table, chart
+CASE_DIR=/path/to/config/cfd-cabinet-cooling/<site>/case-x ./run.sh
+./remote/ec2-run.sh /path/to/config/cfd-cabinet-cooling/<site>/case-x
 ```
 
-### What is different from `case-hall`
+### Traps STL-driven cases have hit
 
-- **`snappyHexMesh`, not `blockMesh` + `subsetMesh`.** The gable roof and the
-  overhead gantry are not axis-aligned boxes, so the old pipeline cannot
-  represent them. Walls and floor are still `blockMesh` patches, because they
-  coincide exactly with the background mesh; only the roof and the internal
-  solids go to snappy. Handing it coincident surfaces invites trouble for
-  nothing.
-- **Racks stay fluid.** They are `cellZone`s with a heat source and a fan source,
-  not solid blockages. A solid rack with a prescribed exhaust temperature would
-  answer a different question — the point here is what each rack does to the air
-  it actually ingests.
-- **Per-rack loads.** 16 HD at 36 kW and 8 NET at 20 kW, straight from the
-  export's `rack_schedule_kw`. Each rack's fan is sized from its own load, so a
-  20 kW rack does not move 36 kW of air.
-- **Fans are prescribed by flow rate, not velocity.** `flowRateInletVelocity`
-  with the brochure's m³/h. A `fixedValue` velocity delivers `U × A_meshed`, and
-  snapping resolves the 8.0 m² discharge face a few per cent short — which would
-  quietly under-supply the hall by that margin.
-- **Schemes are non-orthogonality tolerant.** Cell-limited gradients everywhere
-  and `limited corrected 0.33`. `case-hall`'s plain `Gauss linear` diverges
-  within ten iterations on a cut mesh.
-- **Metrics are window-averaged.** `plot_au01.py` averages the tail of the run
-  rather than reading the last iteration, because the hall-end flow does not
-  settle — see `MODEL-REVIEW.md`.
-
-### Scenarios
-
-`unitsOff` takes any of `W1 W2 E1 E2`, so N−1 is a parameter change rather than a
-re-mesh. A stopped module is modelled as blanked off; a failed unit whose fans
-free-wheel would let air short-circuit through it, which is worse and separate.
-`bulkhead` switches `h3000` (as drawn) against `h4000` (comparison only — the
-export's own slot arithmetic has it failing the 70 Pa ESP at N−1).
-
-### Traps this case has already hit
-
-- `Allclean` must not delete `constant/triSurface/`. `roof.stl` is written by the
-  host generator before the container starts; deleting it leaves snappy with no
-  geometry and a confusing "cannot find surface" in the *processor* directory.
+- `Allclean` must not delete `constant/triSurface/`. Surfaces written by the
+  host-side generator before the container starts would go with it, leaving
+  snappy with no geometry and a confusing "cannot find surface" in the
+  *processor* directory.
 - `p_rgh` is absolute pressure less the hydrostatic part. Initialising it to 0
   instead of 101325 drives ρ to zero and the run dies in three iterations with a
   negative temperature.
-- The mesh is only ever built decomposed, so `restore0Dir -processor` needs a
+- A mesh only ever built decomposed needs `restore0Dir -processor` and a
   `"procBoundary.*"` entry in every field.
 - `snappyHexMesh` names a patch **per STL solid** (`roof_room_roof_s`,
   `hac_hac_baffle_a`), not per file. Wall regexes must allow for the suffix.
 - The shipped `meshQualityDict` has no `errorReduction` or `nSmoothScale`, and
   snappy reads both unconditionally.
-
-## AU01 findings
-
-See **[FINDINGS-AU01.md](FINDINGS-AU01.md)** for the whitespace airflow study:
-why the as-drawn arrangement recirculates, the return-plenum fix and the fan
-throttle it forces, the 446 mm ceiling constraint, and the tooling bugs worth
-knowing about. Generate the HTML version with `./build_report_au01.py case-au01`.
+- Prescribe fans by flow rate (`flowRateInletVelocity`), not velocity: snapping
+  resolves a discharge face a few per cent short, and a `fixedValue` velocity
+  then quietly under-supplies the room by that margin.
+- Use non-orthogonality tolerant schemes (cell-limited gradients,
+  `limited corrected 0.33`); plain `Gauss linear` diverges within ten
+  iterations on a cut mesh.

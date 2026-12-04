@@ -1,4 +1,4 @@
-"""Export AU01 geometry from FreeCAD to glTF for Unreal, preserving node names.
+"""Export hall geometry from FreeCAD to glTF for Unreal, preserving node names.
 
 Run this **inside FreeCAD**, either through the MCP bridge
 (`mcp__freecad__execute_code`) or from FreeCAD's own Python console. It is not
@@ -6,7 +6,7 @@ importable by the twin's test suite — it depends on the FreeCAD runtime.
 
 ## Why glTF and not the existing STLs
 
-`cfd-cabinet-cooling/geometry/CFD_Export_RevE/` already has clean STLs, but STL
+The hall's CFD export already has clean STLs, but STL
 is a bag of unnamed triangles: it carries no object names, no hierarchy and no
 materials. The whole binding strategy here depends on names — a rack actor in
 Unreal finds its telemetry by being called `rack_A05`, the same string the CFD
@@ -43,9 +43,9 @@ import json
 import os
 
 # Groups to export, in the order Unreal should import them. Each entry lists the
-# FreeCAD label prefixes to gather. Labels come from the AU01 building model
-# (DAME_AU01_Building.FCStd); the CFD export group `_80_CFD_Export` is the
-# reference for how these are named.
+# FreeCAD label prefixes to gather. Labels follow the building model's
+# conventions; its CFD export group `_80_CFD_Export` is the reference for how
+# these are named.
 GROUPS = {
     "shell": ["_10_Shell", "Wall", "Roof", "Slab", "Door", "RollerDoor"],
     "racks": ["rack_", "_30_Racks", "Cabinet"],
@@ -67,7 +67,7 @@ def _doc():
     doc = FreeCAD.ActiveDocument
     if doc is None:
         raise RuntimeError(
-            "no active FreeCAD document; open DAME_AU01_Building.FCStd first"
+            "no active FreeCAD document; open the building model (.FCStd) first"
         )
     return doc
 
@@ -221,15 +221,9 @@ def verify_against_cfd_params(manifest: dict, params_path: str) -> list[str]:
 if __name__ == "__main__":
     here = os.path.dirname(os.path.abspath(__file__))
     result = export_all(os.path.join(here, "assets"))
-    params = os.path.join(
-        here,
-        "..",
-        "..",
-        "cfd-cabinet-cooling",
-        "geometry",
-        "CFD_Export_RevE",
-        "cfd_export_params.json",
-    )
-    if os.path.exists(params):
+    # The hall's export contract to check against: DTHALL_EXPORT_PARAMS, e.g.
+    # <hall dir>/<export>.json from the site config checkout.
+    params = os.environ.get("DTHALL_EXPORT_PARAMS", "")
+    if params and os.path.exists(params):
         issues = verify_against_cfd_params(result, params)
         print("\n" + ("\n".join(f"  PROBLEM: {p}" for p in issues) or "  geometry checks passed"))
