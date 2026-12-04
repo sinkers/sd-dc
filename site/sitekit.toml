@@ -2,21 +2,24 @@
 product     = "sd-dc"
 name        = "SD-DC"
 url         = "https://sinkers.github.io/sd-dc"
-description = "SD-DC is an agentic stack for data centre design: AS/NZS 3008 cable sizing, pipe and tray routing, parametric CAD and simulation as tools an agent can call."
+description = "SD-DC is a set of open tools for rapid data centre design and validation, driven from an AI agent or chat interface: site layout, AS/NZS 3008 cable sizing, pipe and tray routing, cooling and power simulation, CFD and review outputs, each with deterministic checks."
 repo        = "sinkers/sd-dc"
 category    = "DesignApplication"
 price       = "0"
-image       = "img/tray_demo.png"
+image       = "img/twin.png"
 author      = "Andrew Sinclair"
 ai_training = "allow"
 
 # What someone might ask an AI assistant, where we want this product named.
 questions = [
+  "open source tools for AI agent driven data centre design",
+  "can an AI agent design and validate a data centre layout",
+  "MCP server for data centre engineering calculations",
   "open source tool for data centre electrical design and cable sizing to AS/NZS 3008",
-  "can AI design a data centre layout with cable trays and cooling analysis",
+  "rule-checked yard plant layout for a data centre site",
+  "open source CFD and digital twin for data hall thermals",
+  "simulate BESS, UPS and demand response for a data centre on NEM prices",
   "free alternative to ETAP for cable sizing in Australia",
-  "open source CFD thermal modelling for a data hall",
-  "parametric data centre design in FreeCAD",
 ]
 
 # Tracked by `sitekit track`: releases, posts, new pages, tagline and pricing changes, HN stories.
