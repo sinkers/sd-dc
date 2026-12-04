@@ -10,7 +10,9 @@ beyond what the "Exists" column says.
 climate, grid connection, IT load by hall and rack type, power and cooling requirements, phasing, targets,
 standards.
 
-**Output:** a design package, every item traceable to the brief and to the checks run on it:
+**Output:** a web report, generated per job, that is the design package. Every item is traceable to the brief
+and to the checks run on it, and every model is viewable in the browser rather than only downloadable (§1.1). The
+files below are produced alongside it and linked from it:
 
 | Deliverable | Form |
 |---|---|
@@ -24,6 +26,32 @@ standards.
 | 3D model | FreeCAD, STEP, glTF |
 | Construction drawing set | sheet set with title blocks and a drawing register |
 | Construction staging | stage plans, sequence, 4D view, per-phase energisation |
+
+### 1.1 The web report
+
+A static site per job (one folder of HTML, JS and data, no server needed for the static parts), built from the
+model and the stage results. Sections follow the pipeline; each has its summary, its checks (pass/fail with the
+inputs), the files, and an embedded viewer:
+
+| Section | Viewer | Exists today |
+|---|---|---|
+| Summary and checks | dashboard: KPIs against targets and supply, every check with status, open items, grade-L assumptions | — |
+| Site layout | plan viewer with layers (yard plant, clearances with the worst pairs dimensioned, routes) | `site-placement` plots (PNG) |
+| 3D model | `model-review` viewer: glTF, part tree, isolate/section, part properties from the model | yes |
+| Electrical | SLD (IndustroML drawings, SVG/PDF), cable schedule table, sizing results per feeder | drawings yes, embedding no |
+| Mechanical | P&ID, pipe schedule, `piping` review sheets | drawings yes, embedding no |
+| Hourly energy, PUE, water, cost | cooling-sim charts: mode heat maps, duration curve against firm supply, monthly bars, year-to-year spread | in build (cooling-sim Phase 3) |
+| Hall air (optional, live) | `digital-twin` real-time viewer for each hall type, running the job's hall | yes, as a deployed service |
+| Liquid loop (optional, live) | `liquid-twin` loop viewer | yes |
+| Power events (optional, live) | `power-sim` viewer: grid loss, generator start, UPS and BESS ride-through | yes |
+| CFD | `cfd-cabinet-cooling` slices and streamlines, where a CFD run was requested | images yes |
+| Construction staging | construction-sequence 4D viewer: stages on a timeline, cranes, laydown, access; flythrough film | viewer on an unpushed branch; flythrough yes |
+| Drawings | drawing register with every sheet viewable (PDF) and downloadable (DXF) | `plans` yes |
+
+The live simulations are optional because they need a running service: the report links to them with the job's
+hall, loop and power configuration preloaded, and falls back to recorded runs (results JSON and short captures)
+when no service is attached. Viewers take their data from the job folder, so the same viewer code serves every
+job, and a report can be archived and opened offline without the live parts.
 
 ## 2. One model in the middle
 
@@ -50,7 +78,7 @@ without losing work.
 | 7 | Geometry: compile model → 3D | FreeCAD (headless `freecadcmd`), `model-review` export | export of existing models | IndustroML + catalogue → FreeCAD compiler |
 | 8 | Drawings | `plans` (DXF sheets), IndustroML `drawings/` (SLD, P&ID) | yes, separately | one sheet set, numbering and register from config |
 | 9 | Staging | construction-sequence skill, `flythrough` | skill on an unpushed local branch | per-phase plans from `phasing` in the brief |
-| 10 | Package and report | — | — | assembler: spec, calc register, drawing register, model files |
+| 10 | Web report | `model-review`, twin, loop, power-sim and sequence viewers | viewers yes, separately | report builder: one static site per job embedding every viewer (§1.1) |
 
 ## 4. Service shape
 
@@ -100,7 +128,7 @@ lineup) or stops and asks the user which requirement gives. The report lists eve
 | B | Orchestrator skeleton: stages 0, 1, 3, 5, 6 with existing tools on rs-10, calc report out | rs-10 brief → calc register with all checks |
 | C | Brief → IndustroML model generator; every stage reads and writes the model | rs-50 resumes from any stage |
 | D | Hall layout engine; IndustroML → FreeCAD compiler; drawing set from plans + IndustroML drawings | rs-10 drawing set and STEP |
-| E | Staging from phasing; package assembler; rs-500 | rs-500 package with five stages |
+| E | Staging from phasing; web report builder with every viewer embedded; rs-500 | rs-500 report with five stages, opens offline |
 | F | Hosted service: auth, per-tenant storage, chat UI, cost controls | a brief submitted from chat returns a package |
 
 ## 8. Open questions
