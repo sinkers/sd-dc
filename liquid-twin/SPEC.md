@@ -6,7 +6,7 @@ picture - is now load-bearing rather than aspirational. Sections 4.1-4.4 (elemen
 hydraulic half of 12 are implemented and tested; see README.md for what
 changed once the physics was actually run.
 
-A real-time model of the AU01 liquid cooling system: DLC cold plates → CDU →
+A real-time model of a data hall's liquid cooling system: DLC cold plates → CDU →
 dry coolers. Built to answer operating questions the CFD cannot — what happens
 when a valve shuts, a CDU trips, or ambient hits 45 °C — and to drive a live
 viewer showing fluid temperature and flow direction through the actual routed
@@ -32,7 +32,7 @@ branches are conventionally sized, skip it.
 
 ## 2. The governing decision: flow is an output
 
-`cfd-cabinet-cooling/case-au01/0.orig/U` prescribes fan wall mass flow. Correct
+The air-side CFD prescribes fan wall mass flow. Correct
 for a steady design-point study, useless for asking what a closed valve does.
 
 **This model must never prescribe a flow rate.** Every frame solves a pressure
@@ -170,7 +170,7 @@ Facility Cooling and IT Space attribute tables), with the piping topology from
 | ASHRAE liquid class | **W40** | M | derived: 37 °C supply sits in the W40 band |
 | RD110 outdoor range | −9.6 to 39.3 °C | H | stated, for Paris and Singapore |
 | Dry cooler approach | **still open** | — | RD110 cannot settle it — §7.1 |
-| AU01 design ambient | **still open** | — | needs the site weather file, dry *and* wet bulb |
+| Site design ambient | **still open** | — | needs the site weather file, dry *and* wet bulb |
 | Cold plate max inlet | **still open** | — | 40 °C is RD110's design value, not the allowable limit |
 
 Both loops run a 10 K rise, and the whole chain is only 13 K wide: 37 → 40 at the
@@ -259,21 +259,25 @@ upstream has 37 °C to work with — which is the whole of §7.1 in one line.
 
 ## 8. Load and plant data
 
-Sourced from this repo; confidence marked as in `FINDINGS-AU01.md`.
+The packaged `loop_params.json` carries a **synthetic example site**, so the
+model runs and tests without any project data. A real site's sheet lives outside
+this repo and is selected with `DTLOOP_PARAMS=/path/to/loop_params.json`.
+Confidence grades: H from a primary document, M derived from one, C carried
+forward from a superseded source, L judgement or placeholder.
 
-| Item | Value | Source | Confidence |
+| Item | Example value | Source | Confidence |
 |---|---|---|---|
-| Hall liquid load | ~1,092 kW | `cfd-cabinet-cooling/FINDINGS-AU01.md` §6 | M |
-| B300 rack liquid share | ~68 kW | `digital-twin/README.md` scope limits | M |
-| B300 rack air share | 36.75 kW | `AU013-143-cooling-check.md` | C |
-| DLC heat capture | "up to 95 %" | `FINDINGS-AU01.md` §365 — **split still open** | L |
+| Hall liquid load | 960 kW | synthetic: 16 racks × rack liquid share | L |
+| High-density rack liquid share | 60 kW | synthetic | L |
+| High-density rack air share | 32 kW | synthetic | L |
+| DLC heat capture | "up to 95 %" (vendor claim) | **split still open** | L |
 | CDUs | 3 × Vertiv XDU 1350 | `cooling-model/README.md`, `SPEC.md` §207 | M |
 | Dry cooler | 2.5 MW | `cooling-model/README.md` | L — placeholder geometry |
-| CDU standing losses | 10–25 kW | `AU013-143-cooling-check.md` | L |
+| CDU standing losses | 10–25 kW | engineering judgement | L |
 
-**Open:** the air/liquid split is not settled (`FINDINGS-AU01.md` §365). 68 + 36.75
-= 104.75 kW/rack implies a 65 % liquid share, well below "up to 95 %". Resolve
-before the model is used for capacity decisions.
+**Open:** the air/liquid split is not settled. 60 + 32 = 92 kW/rack implies a
+65 % liquid share, well below "up to 95 %". Resolve for the real site before the
+model is used for capacity decisions.
 
 ## 9. Network source
 
@@ -296,7 +300,7 @@ Replayable JSON, same format as `digital-twin/scenarios/`.
 | Scenario | Shows |
 |---|---|
 | `valve_close_rack.json` | flow redistribution, pump riding its curve, isolated branch heating — **the headline demo** |
-| `cdu_trip.json` | N-1 across 3 × XDU 1350 at ~1,092 kW |
+| `cdu_trip.json` | N-1 across 3 × XDU 1350 at the site liquid load (960 kW in the example) |
 | `hot_day.json` | ambient sweep to design + extreme; where control authority is lost |
 | `pump_trip.json` | facility pump loss, standby start, transport delay visible |
 | `adiabatic_assist.json` | spray assist recovering a hot-day excursion |
@@ -338,8 +342,8 @@ sign and velocity. Reuses the three.js shell and geometry packer.
 - Cold plates are a lumped branch — no die-level or per-node resolution.
 - Fouling factors constant; no fouling growth over time.
 - Dry cooler performance from the rating point scaled by flow exponents, not from
-  part-load vendor data. The air twin carries the same caveat
-  (`FINDINGS-AU01.md` §7) and it is the same weakness.
+  part-load vendor data. The air-side CFD carries the same caveat and it is
+  the same weakness.
 
 ## 14. Phasing
 

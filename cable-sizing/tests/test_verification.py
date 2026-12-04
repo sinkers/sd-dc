@@ -40,7 +40,7 @@ def test_computed_mv_per_a_m_matches_the_standard(
     not the Clause 4.5 value at exactly 0.8. The two 4 and 35 mm2 cases were
     previously xfail because they compared those two quantities against each
     other; both were correct and they are not the same thing. See
-    spec-exchange/ANS-001, sections A1.2 and A1.4.
+    methodology rule R-VD-2.
     """
     cable = Cable(material=material, insulation=insulation,
                   construction=construction, size_mm2=size, cores_loaded=3)

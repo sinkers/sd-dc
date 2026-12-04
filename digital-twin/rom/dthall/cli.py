@@ -6,6 +6,7 @@
     dthall validate       score the committed parameters against the CFD
     dthall replay         run a scripted scenario headlessly, write CSV
     dthall info           print the hall topology the twin is built from
+    dthall halls          list the halls --hall can name
 """
 
 from __future__ import annotations
@@ -20,17 +21,21 @@ from . import topology
 
 
 def _spec(args):
-    if getattr(args, "hall", "au01") == "case-hall":
-        return topology.from_hall_parameters()
-    return topology.from_cfd_export()
+    try:
+        return topology.load_hall(getattr(args, "hall", None))
+    except FileNotFoundError as exc:
+        raise SystemExit(str(exc)) from None
 
 
 def _add_hall_arg(p):
     p.add_argument(
         "--hall",
-        choices=("au01", "case-hall"),
-        default="au01",
-        help="which hall to model (default: the as-built AU01 room)",
+        default=None,
+        help=(
+            "hall to model: a name looked up on $DTHALL_HALLS_DIR and then the "
+            "packaged halls/, a path to a hall directory, or 'case-hall'. "
+            "Default: $DTHALL_HALL, else 'example' (a synthetic hall)."
+        ),
     )
 
 
@@ -128,6 +133,16 @@ def cmd_info(args) -> int:
     return 0
 
 
+def cmd_halls(args) -> int:
+    print("search path (DTHALL_HALLS_DIR, then packaged):")
+    for root in topology.hall_search_path():
+        print(f"  {root}{'' if root.is_dir() else '  (missing)'}")
+    print("halls:")
+    for name in topology.available_halls():
+        print(f"  {name}")
+    return 0
+
+
 def cmd_replay(args) -> int:
     from .replay import run_scenario
 
@@ -185,6 +200,9 @@ def build_parser() -> argparse.ArgumentParser:
     _add_hall_arg(p)
     p.add_argument("--json", action="store_true")
     p.set_defaults(func=cmd_info)
+
+    p = sub.add_parser("halls", help="list the halls --hall can name")
+    p.set_defaults(func=cmd_halls)
 
     p = sub.add_parser("replay", help="run a scripted scenario headlessly")
     _add_hall_arg(p)

@@ -45,11 +45,20 @@ replied to it — supersede it with a new number and say what it supersedes.
 The implementation agent maintains `INDEX.md`. The standards agent may append
 to it but should not rewrite existing rows.
 
+## Where the exchanges live
+
+This public directory holds the protocol only. A project's own `ASK-*.md`,
+`ANS-*.md` and `INDEX.md` record its decisions and conventions, so they live in
+that project's private config repo (for example `spec-exchange/<project>/`),
+not here. Code may cite a rule by its identifier (`R-VD-2`, `R-BAND-2`) without
+the exchange that settled it being public.
+
 ## The rule that matters most: licensed data
 
-`ASK-*.md` and `ANS-*.md` are **tracked in git and will be published**. They may
-carry clause numbers, table numbers, column numbers, structure, conventions and
-DAME's own arithmetic. They may **not** carry transcribed table values.
+Even in a private repo, treat `ASK-*.md` and `ANS-*.md` as if they will be
+published. They may carry clause numbers, table numbers, column numbers,
+structure, conventions and the project's own arithmetic. They may **not** carry
+transcribed table values.
 
 Anything that needs real table values goes in `spec-exchange/private/`, which is
 gitignored, and the public file references it by name. If a value is needed to
@@ -77,6 +86,6 @@ answer does not re-derive work that is done.
 
 ## Signalling
 
-Neither agent watches the filesystem. After writing a file, tell Andrew; he
-tells the other side. `INDEX.md` is the source of truth for what is waiting on
+Neither agent watches the filesystem. After writing a file, tell the person
+coordinating the two agents; they tell the other side. `INDEX.md` is the source of truth for what is waiting on
 whom.

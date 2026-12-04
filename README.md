@@ -1,9 +1,9 @@
 # SD-DC — an agentic stack for data centre design
 
 <p align="center">
-  <img src="digital-twin/docs/viewer-sustained.png" alt="The AU01 hall digital twin at 709.8 kW sustained load: cyan cold air entering the rack intake faces, an amber exhaust plume rising into the return, containment and fan walls visible, and every rack's inlet, peak, outlet and recirculation listed" width="100%">
+  <img src="site/img/twin.png" alt="The digital twin of a 1 MW hall at 709.8 kW sustained load: cyan cold air entering the rack intake faces, an amber exhaust plume rising into the return, containment and fan walls visible, and every rack's inlet, peak, outlet and recirculation listed" width="100%">
 </p>
-<p align="center"><sub>The AU01 hall at 709.8&nbsp;kW sustained, solved faster than real time and streamed to a browser. Cyan is supply into the rack faces, amber is the exhaust plume. Worst rack 28.85&nbsp;°C against a 35&nbsp;°C envelope — <a href="https://au01-twin.dametech.net/">au01-twin.dametech.net</a></sub></p>
+<p align="center"><sub>A 1&nbsp;MW hall at 709.8&nbsp;kW sustained, solved faster than real time and streamed to a browser. Cyan is supply into the rack faces, amber is the exhaust plume. Worst rack 28.85&nbsp;°C against a 35&nbsp;°C envelope</sub></p>
 
 A data centre is sized, routed, costed and simulated by a dozen different tools
 that do not speak to each other, and a human carries numbers between them. This
@@ -211,7 +211,7 @@ The vision above is the destination. This is the odometer.
 | Component | Layer | What it does | State |
 |---|---|---|---|
 | [`cable-sizing/`](cable-sizing/) | Engineering | AS/NZS 3008 cable sizing with a full audit trail. REST API, MCP over stdio **and HTTP**, browser UI | **Mature** — reference engine 113 tests; service engine 308 checks |
-| [`digital-twin/`](digital-twin/) | Simulation | Real-time AU01 hall thermals, calibrated against the CFD, streamed to a browser and Unreal | **Deployed** — 119 tests |
+| [`digital-twin/`](digital-twin/) | Simulation | Real-time hall thermals for a 1 MW hall, calibrated against the CFD, streamed to a browser and Unreal | **Deployed** — 119 tests |
 | [`cfd-cabinet-cooling/`](cfd-cabinet-cooling/) | Simulation | OpenFOAM: does a fan wall keep a 30 kW cabinet inside ASHRAE limits? | Working |
 | [`liquid-twin/`](liquid-twin/) | Simulation | Two-loop liquid cooling — DLC cold plates to CDU to chillers, as a pressure-driven hydraulic network | Phases 0–1, steady HX and chiller plant — 137 tests |
 | [`power-sim/`](power-sim/) | Simulation | Drop-in electrical components as IndustroML kinds (grid, BESS, UPS, GPU load, generator, DR controller): demand response on recorded NEM prices, grid-disturbance ride-through, standby generation | **Deployed**, sim 1 of 2 — 167 tests |
@@ -221,7 +221,7 @@ The vision above is the destination. This is the odometer.
 | [`piping/`](piping/) | Engineering | Orthogonal pipe routing with A* obstacle avoidance, generating solid FreeCAD geometry | Working — 47 tests; scenarios A–C route, D and E correctly refused |
 | [`cooling-model/`](cooling-model/) | Engineering | Parametric cooling plant and pump skid geometry, exported to STEP/OBJ | Working |
 | [`vm-setup/`](vm-setup/) | Infrastructure | Headless FreeCAD VM, XML-RPC server, MCP bridge | Working |
-| [`spec-exchange/`](spec-exchange/) | Process | Questions to the standards owner and their answers, with values held privately | Working |
+| [`spec-exchange/`](spec-exchange/) | Process | The protocol for putting questions to a standards owner; a project's questions and answers live in the private config repo | Working |
 | [IndustroML](https://github.com/sinkers/industroml) | Model | Cross-domain site schema, validator, Mermaid/PNG generator, Next.js editor | Separate repo — v0.1 |
 | `dc-model` | Catalogue | Private repo — DC-1 training corpus and extraction platform | External |
 | `sddc-collector` | Catalogue | Separate repo — polite crawler, content-addressed store | External |
@@ -271,6 +271,13 @@ The split is deliberate and it runs through the whole system:
 | Source registries and crawlers | | `sddc-collector` |
 | Training corpus and DC-1 | | `dc-model` |
 | Installed rates for costing | | (planned, private) |
+| Project data: site layouts, model exports, CFD cases, deploy targets, engagement docs | | `sd-dc-config` |
+
+**Project data lives in a separate private config repo.** Everything that names a
+real site or customer — layouts, FreeCAD exports, calibrated CFD cases, findings,
+deploy hosts and domains — is kept in `sd-dc-config` under `<tool>/<site>/`. The
+tools here read it from a path, an environment variable or a gitignored folder,
+and run on synthetic or example data without it.
 
 This is the posture the established AS/NZS 3008 calculators already take.
 Verified 2026-09-04: Tricab's client-side JavaScript contains **no numeric
@@ -514,10 +521,10 @@ downstream use.
 ### `cfd-cabinet-cooling/`
 
 <p align="center">
-  <img src="cfd-cabinet-cooling/case-au01/flow_3d.png" alt="OpenFOAM solution for the AU01 hall: temperature on sampled planes with in-plane velocity arrows, hot return at the top and cold supply through the pod" width="49%">
-  <img src="cfd-cabinet-cooling/case-au01/hotspot_plan.png" alt="Plan at the hot spot height, 1.5 m, showing 35.2 C at the west end of both rack rows" width="49%">
+  <img src="cfd-cabinet-cooling/case/perspective.png" alt="OpenFOAM solution for a four-cabinet row at 120 kW: streamlines coloured by air temperature, cold supply through the aisle and hot exhaust looping back over the top" width="49%">
+  <img src="cfd-cabinet-cooling/case/slice.png" alt="Temperature on a vertical slice through the cabinet row" width="49%">
 </p>
-<p align="center"><sub>Ground truth. The right-hand plan is the answer to the only question that matters: where is it hottest, and by how much</sub></p>
+<p align="center"><sub>Ground truth. The question that matters: where is it hottest, and by how much</sub></p>
 
 An OpenFOAM case answering one question: does this fan wall deliver enough cold
 air to keep a 30 kW cabinet inside ASHRAE limits, and what happens when it
@@ -527,18 +534,16 @@ an effectively infinite row with symmetry planes.
 Everything runs in Docker. `run.sh` meshes and solves; `plot_metrics.py` gives a
 PASS/FAIL verdict with convergence plots.
 
-Generated reports cover the baseline case, the AU01 hall and a 3D verification
-record. `FINDINGS-AU01.md` grades every input by confidence, and is explicit
-that the server air-side ΔT is assumed rather than published — the weakest link
-in the study.
+Generated reports cover the baseline case, a 1 MW hall and a 3D verification
+record. The customer project case, and its findings register grading every
+input by confidence, are kept in the private config repo; the weakest link it
+records is that the server air-side ΔT is assumed rather than published.
 
 ### `digital-twin/`
 
-A reduced-order physics model of the AU01 hall, calibrated against the OpenFOAM
+A reduced-order physics model of a 1 MW hall, calibrated against the OpenFOAM
 CFD, running faster than real time and streaming state to a browser and an
 Unreal scene. Each visitor gets their own hall.
-
-**Live: <https://au01-twin.dametech.net/>**
 
 Two drive modes: manual load, or a synthetic transformer training run with ramp,
 sustained grind, checkpoint dips, eval pauses, stragglers and restarts. Three
@@ -557,7 +562,7 @@ loop, so it becomes the ground truth that calibrates something fast enough to.
 <p align="center">
   <img src="liquid-twin/docs/viewer-velocity.png" alt="The same RD110 network recoloured by velocity against a 3 m/s ceiling: headers running near the limit in yellow, branch runs well under it in green" width="100%">
 </p>
-<p align="center"><sub>The same network, recoloured by <b>velocity</b> against a 3&nbsp;m/s ceiling. Peak 2.84&nbsp;m/s on the facility circuit — the headers run close to the limit, the branches do not. Nothing here was drawn; it is what the solver found — <a href="https://au01-twin.dametech.net/loop/">au01-twin.dametech.net/loop/</a></sub></p>
+<p align="center"><sub>The same network, recoloured by <b>velocity</b> against a 3&nbsp;m/s ceiling. Peak 2.84&nbsp;m/s on the facility circuit — the headers run close to the limit, the branches do not. Nothing here was drawn; it is what the solver found</sub></p>
 
 The other half of the cooling story: DLC cold plates to CDU to chillers, the
 loop the air twin explicitly does not model. Reducing each heat exchanger to a
@@ -680,8 +685,8 @@ the reason. Cheaper than rediscovering it.
 **3. Capture records are kept.** When a standard or datasheet is read,
 `EXTRACTED-TABLES.md`-style records note what was captured, what was deliberately
 not encoded and why, and what remains outstanding. `spec-exchange/` extends this
-to questions put to the standard's owner: the question is public, the answer's
-values are not.
+to questions put to the standard's owner: the protocol is public, while a
+project's questions and answers are kept in the private config repo.
 
 **4. Verify by execution.** Does the script run, does STEP export, does the pipe
 route close, do the clearances pass, do the tests go green. This is what makes

@@ -19,7 +19,7 @@ from dthall.model import HallModel, Inputs
 
 @pytest.fixture(scope="module")
 def model():
-    return HallModel(topology.from_cfd_export())
+    return HallModel(topology.load_hall("example"))
 
 
 def run(model, inputs, seconds, dt=0.5, state=None):

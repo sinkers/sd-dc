@@ -1,6 +1,6 @@
 {
   "name": "west fan wall trips mid training run",
-  "description": "The showpiece. A training job is grinding at full B300 load when both west 40L1 modules drop out. Installed capacity falls to 475 kW against 742 kW of IT, so the hall has no steady state: watch the west zones starve, the gap flow reverse, and the verdict walk from PASS to FAIL. Then the operator sheds the job to 20 kW/rack and it recovers.",
+  "description": "The showpiece. A training job is grinding at full B300 load when both west fan wall modules drop out. Installed capacity falls to 475 kW against ~750 kW of IT, so the hall has no steady state: watch the west zones starve, the gap flow reverse, and the verdict walk from PASS to FAIL. Then the operator sheds the job to 20 kW/rack and it recovers.",
   "duration_s": 2400,
   "sample_s": 20,
   "mode": "auto",

@@ -383,7 +383,7 @@ def _maybe_render(out, req, tray, a, b, obstacles, pts, sup):
     out["svg"] = render_sheet(
         boxes, [drawn], views, title=r.get("title") or f"Tray {out['id']}",
         notes=[note] + issues + ["Draft: support ratings are unverified "
-                                 "AU01-2 drawing values; not a structural "
+                                 "reference-drawing values; not a structural "
                                  "design."],
         labels=("plan",))
     return out

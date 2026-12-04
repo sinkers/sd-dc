@@ -1,7 +1,8 @@
 # Deliverable set
 
 Every deliverable lives in the project folder, never in this repo. File names
-follow DAME-GEN-PRC-0001 (`<PROJECT>-<DISC>-<TYPE>-<NNNN>_<REV>_<Title>.<ext>`)
+follow the organisation's numbering procedure (for example
+`<PROJECT>-<DISC>-<TYPE>-<NNNN>_<REV>_<Title>.<ext>`)
 once numbers are allocated. Before that, use `<site>_<deliverable>` and record
 the number request as an OPEN item. A draft stays at one revision and is
 updated in place until it goes for review.

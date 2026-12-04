@@ -117,7 +117,7 @@ Input format for describing what to design:
 ```yaml
 # spec.yaml
 project:
-  name: "AU01 Edge Data Centre"
+  name: "Example Edge Data Centre"
   location: "-37.8136, 144.9631"
   
 power:
@@ -299,7 +299,7 @@ sd-dc/
 │   ├── routing.py
 │   └── validation.py
 ├── specs/                           # Example specifications
-│   └── au01_edge_dc.yaml
+│   └── example_edge_dc.yaml
 ├── output/                          # Generated outputs
 ├── cooling-model/                   # Working models
 │   ├── model_cooling_system.py

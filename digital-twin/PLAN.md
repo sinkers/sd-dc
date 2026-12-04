@@ -1,8 +1,8 @@
-# Digital Twin of the AU01 Hall — new work stream `digital-twin/`
+# Digital Twin of a Data Hall — new work stream `digital-twin/`
 
 ## Context
 
-The CFD stream (`cfd-cabinet-cooling/`) answers steady-state design questions offline. This new, fully isolated stream builds a **real-time digital twin** of the AU01 hall: a lightweight physics solver (reduced-order model, "ROM") calibrated from the existing OpenFOAM outputs, streaming live state to an Unreal Engine 5 scene built from the FreeCAD model at higher fidelity than the CFD geometry. Two modes modulate the B300 rack heat load: **manual** (UI sliders) and **auto** (synthetic transformer-training-run power profile: ramp, sustained utilisation, checkpoint dips, eval pauses, stragglers/restarts).
+The CFD stream (`cfd-cabinet-cooling/`) answers steady-state design questions offline. This new, fully isolated stream builds a **real-time digital twin** of a data hall: a lightweight physics solver (reduced-order model, "ROM") calibrated from the existing OpenFOAM outputs, streaming live state to an Unreal Engine 5 scene built from the FreeCAD model at higher fidelity than the CFD geometry. Two modes modulate the B300 rack heat load: **manual** (UI sliders) and **auto** (synthetic transformer-training-run power profile: ramp, sustained utilisation, checkpoint dips, eval pauses, stragglers/restarts).
 
 Everything lives under a new top-level `digital-twin/` directory. `cfd-cabinet-cooling/` is consumed **read-only**: geometry STLs + `cfd_export_params.json` (CFD_Export_RevE), `case-hall/postProcessing/` (72 per-rack channels × 205 iterations + 3 raw T/U slice fields), `verification/*.txt` (4 hall variants with full 24-rack tables), and the RESULTS.md 6-point fan sweep. UE is not installed yet — the plan includes setup.
 
@@ -14,7 +14,7 @@ Decisions already made with the user: hybrid ROM (lumped network calibrated to C
 digital-twin/
 ├── README.md, pyproject.toml          # package "dthall": numpy, scipy, websockets, matplotlib, pytest
 ├── rom/dthall/
-│   ├── topology.py     # node graph from cfd_export_params.json + B300 schedule
+│   ├── topology.py     # node graph from a hall directory: cfd_export_params.json + rack schedule
 │   ├── model.py        # governing ODEs, state vector, step() — pure numpy, no I/O
 │   ├── gap.py          # containment-gap recirculation/spill closure
 │   ├── rackfan.py      # proportional fan model (stiffness = calibration param)
@@ -31,10 +31,10 @@ digital-twin/
 │   ├── bake_slices.py  # raw CFD slices → 16-bit PNG textures + slice_manifest.json
 │   └── baked/
 ├── ue-export/
-│   ├── export_gltf.py  # FreeCAD-MCP script: DAME_AU01_Building → named-node .glb files
+│   ├── export_gltf.py  # FreeCAD-MCP script: building model → named-node .glb files
 │   ├── export_manifest.json
 │   └── assets/
-├── ue/AU01Twin/        # Unreal project (Milestone 5+; Binaries/Intermediate/Saved gitignored)
+├── ue/HallTwin/        # Unreal project (Milestone 5+; Binaries/Intermediate/Saved gitignored)
 └── docs/ROM.md, TELEMETRY.md, UE-SETUP.md
 ```
 
@@ -70,15 +70,15 @@ digital-twin/
 
 ## 4. Auto mode (`profiles.py`)
 
-`TrainingRunProfile(seed, config)` — deterministic via `numpy.random.Generator(PCG64)`. Phase state machine emitting per-B300-rack utilisation mapped to `P = P_idle + u·(36.75 − P_idle)` kW (non-B300 racks near-constant):
+`TrainingRunProfile(seed, config)` — deterministic via `numpy.random.Generator(PCG64)`. Phase state machine emitting per-B300-rack utilisation mapped to `P = P_idle + u·(design_kw − P_idle)` kW (non-B300 racks near-constant):
 ramp-up (staggered S-curve) → sustained (0.92–0.98 with OU-process jitter, shared + per-rack components) → periodic checkpoint dips (~0.3 for 20–60 s) → occasional eval pauses (~0.15 for 2–5 min) → rare Poisson straggler/restart events (one rack idles, rest hold ~0.7, synchronized resume). Timescales compressed (~30 min "training day" by default). Tests assert seed determinism, bounds, phase statistics.
 
 ## 5. Unreal Engine 5 on this Mac
 
 Runbook in `docs/UE-SETUP.md` (manual steps flagged):
 1. **Install**: Epic Games Launcher → UE 5.4+ (native Apple Silicon; ~60 GB). Install Xcode; v1 stays Blueprint-only.
-2. **Project**: Blank Blueprint game template at `digital-twin/ue/AU01Twin/`, Lumen on. Enable built-in plugins: WebSocket Networking, glTF Importer, JSON Blueprint Utilities, Niagara. If the installed 5.x's Blueprint WebSocket node coverage is lacking, fall back to a ~60-line C++ subsystem wrapping `FWebSocketsModule` (decide at Milestone 5).
-3. **Geometry**: STL isn't natively importable and loses names. `ue-export/export_gltf.py` runs through the FreeCAD MCP (`mcp__freecad__execute_code`) against `DAME_AU01_Building.FCStd`, exporting **more parts than the CFD export** (shell with cladding/doors, detailed racks, full FWCV bodies with grilles, HAC panels, gantry trays/busways, dressing) as one .glb per group with **named nodes** (`rack_A01…` — the actor↔telemetry binding key). Verify imported dimensions against `cfd_export_params.json` (room 24.13×8.2 m, pod_origin [8435,2000,0]). An editor Python script (`Content/Python/bind_actors.py`) spawns/binds actors from `export_manifest.json`.
+2. **Project**: Blank Blueprint game template at `digital-twin/ue/HallTwin/`, Lumen on. Enable built-in plugins: WebSocket Networking, glTF Importer, JSON Blueprint Utilities, Niagara. If the installed 5.x's Blueprint WebSocket node coverage is lacking, fall back to a ~60-line C++ subsystem wrapping `FWebSocketsModule` (decide at Milestone 5).
+3. **Geometry**: STL isn't natively importable and loses names. `ue-export/export_gltf.py` runs through the FreeCAD MCP (`mcp__freecad__execute_code`) against the hall's building model (`.FCStd`), exporting **more parts than the CFD export** (shell with cladding/doors, detailed racks, full FWCV bodies with grilles, HAC panels, gantry trays/busways, dressing) as one .glb per group with **named nodes** (`rack_A01…` — the actor↔telemetry binding key). Verify imported dimensions against `cfd_export_params.json` (room 24.13×8.2 m, pod_origin [8435,2000,0]). An editor Python script (`Content/Python/bind_actors.py`) spawns/binds actors from `export_manifest.json`.
 4. **Scene**: `BP_TelemetryClient` (connects ws://127.0.0.1:8765, parses JSON, event dispatcher) → `BP_Rack` per rack (emissive panels coloured by T_in/T_ex, Niagara exhaust plume ∝ flow/temp, warning pulse on recirc/over-limit), `BP_FanWall` per module (spinning fans ∝ Q, on/off), Niagara curl-noise flow over the HAC top edge driven by per-zone gap flow (visualises the verdict law), 3 translucent field planes sampling the baked slice textures remapped by telemetry scale/offset, UMG HUD (mode toggle, load sliders, unit switches, supply-temp, speed, 24-row rack table, profile phase) sending `cmd` JSON back.
 
 ## 6. Milestones (each independently demoable)
@@ -93,16 +93,16 @@ Runbook in `docs/UE-SETUP.md` (manual steps flagged):
 | 6 | UE live binding | HUD slider → cmd → ROM → material change; parity with `wscat` |
 | 7 | Polish + showpiece | auto run, kill a fan wall, watch recirculation flip; debugview numbers == UE HUD |
 
-**Honest v1 exclusions** (stated in README): no liquid-cooling loop (B300s also reject 68.25 kW/rack to liquid — out of scope), transient constants physically estimated not CFD-validated, single-operating-point field basis, last-write-wins multi-client.
+**Honest v1 exclusions** (stated in README): no liquid-cooling loop (B300 racks also reject most of their heat to liquid — out of scope), transient constants physically estimated not CFD-validated, single-operating-point field basis, last-write-wins multi-client.
 
 ## Key read-only inputs
 
-- `cfd-cabinet-cooling/geometry/CFD_Export_RevE/cfd_export_params.json` — geometry + rack schedule source of truth
+- the hall's `cfd_export_params.json` (in its hall directory, outside this repo for a real site) — geometry + rack schedule source of truth
 - `cfd-cabinet-cooling/case-hall/postProcessing/` — calibration channels + raw slices
 - `cfd-cabinet-cooling/make_hall_dicts.py` — physics constants/relations to reuse
 - `cfd-cabinet-cooling/RESULTS.md` + `verification/hall_v*.txt` — calibration + validation targets
 - `cfd-cabinet-cooling/geometry/make_cfd_export.py` — reference pattern for the FreeCAD export script
-- PLAN-CONCEPT-A.md B300 schedule: A02-05/A08-11/B02-05/B08-11 = 36.75 kW B300; A06/B06 40 kW; A07 45 kW; B07 13.8 kW; A12 15 kW; A01/B01/B12 spare (~742 kW air total)
+- the site's rack schedule (B300 air-side kW per position, network, storage, spares), carried in its hall directory's `hall.json`
 
 ## Verification
 

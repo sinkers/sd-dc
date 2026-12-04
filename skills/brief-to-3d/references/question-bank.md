@@ -12,7 +12,7 @@ Format of each entry: **field** — question. *Look in:* where to find a proposa
 
 ## R0 Project and deliverables
 
-- **project.code / project.name** — What is the project code and site name? *Look in:* the site pipeline, folder names, document register. *Done when:* the code matches the register (for example AU013, not AU01).
+- **project.code / project.name** — What is the project code and site name? *Look in:* the site pipeline, folder names, document register. *Done when:* the code matches the register (for example the full site code, not its parent campus code).
 - **project.folder** — Where should the brief, models and outputs live? *Look in:* the project library on SharePoint/OneDrive. *Done when:* it is a path outside this repo.
 - **deliverables** — Which of D1 to D10 are wanted, and by when? Offer the full set, with D1, D2 and D3 always on. *Done when:* each has yes/no and a date or "with the brief".
 - **numbering** — Have document numbers been allocated for the brief, the model and the drawings, or should they be requested? *Look in:* the document register. *Done when:* numbers allocated or an OPEN item raised with the document controller.
@@ -21,7 +21,7 @@ Format of each entry: **field** — question. *Look in:* where to find a proposa
 ## R1 Site
 
 - **site.address / site.title** — Street address, title reference (allotment, plan), and council. *Look in:* master plan brief, planning documents.
-- **site.boundary.source** — What defines the boundary DAME controls: the title, a lease plan, or a concept plan? Which document and revision? *Done when:* a polygon source is named. A concept-plan markup is acceptable only if the user accepts it as such (status `assumption`).
+- **site.boundary.source** — What defines the boundary the client controls: the title, a lease plan, or a concept plan? Which document and revision? *Done when:* a polygon source is named. A concept-plan markup is acceptable only if the user accepts it as such (status `assumption`).
 - **site.crs / site.datum** — Coordinate system (MGA zone) and height datum (AHD). *Look in:* the survey. *Done when:* both stated, or the model is declared local-only.
 - **site.survey** — Is there a feature survey or TIN? File, date, surveyor, extent. *Done when:* named, or OPEN with an owner.
 - **site.aerial** — Aerial imagery source and date, and whether it is georeferenced. If it is not, which three or more control points (title corners, road centreline points) fix it? *Done when:* control points listed, or `assumption: hand-registered`.

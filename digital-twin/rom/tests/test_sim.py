@@ -11,7 +11,7 @@ from dthall.sim import SimEngine
 
 @pytest.fixture(scope="module")
 def spec():
-    return topology.from_cfd_export()
+    return topology.load_hall("example")
 
 
 def test_manual_load_drives_only_the_b300_racks(spec):

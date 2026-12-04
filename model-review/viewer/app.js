@@ -1,4 +1,4 @@
-// AU01 model review viewer.
+// Model review viewer.
 //
 // Loads the meshopt-compressed GLB written by ../export_glb.py and gives a
 // reviewer the four things a static render cannot: orbit around the plant, turn
@@ -14,8 +14,14 @@ import { OrbitControls } from './vendor/OrbitControls.js';
 import { GLTFLoader } from './vendor/GLTFLoader.js';
 import { MeshoptDecoder } from './vendor/meshopt_decoder.module.js';
 
-const MODEL = './model/au01.packed.glb';
-const MANIFEST = './model/au01.parts.json';
+// The viewer is not tied to any project: it loads whatever export has been put
+// in the gitignored model/ folder. By default that is model/model.packed.glb and
+// its part table model/model.parts.json; ?model=<name> picks <name>.packed.glb
+// instead, so several exports can sit side by side.
+const NAME = (new URLSearchParams(location.search).get('model') || 'model')
+  .replace(/[^A-Za-z0-9_.-]/g, '');
+const MODEL = `./model/${NAME}.packed.glb`;
+const MANIFEST = `./model/${NAME}.parts.json`;
 
 const $ = (id) => document.getElementById(id);
 
@@ -131,6 +137,13 @@ function onLoaded(gltf, manifest) {
     `${size.x.toFixed(0)} × ${size.z.toFixed(0)} × ${size.y.toFixed(0)} m`;
 
   if (manifest) {
+    // The title comes from the export, never from this file: --title if the
+    // exporter was given one, otherwise the source document's name.
+    const title = manifest.title || String(manifest.source || '').replace(/\.FCStd$/i, '');
+    if (title) {
+      $('title').textContent = title;
+      document.title = `${title} — model review`;
+    }
     $('source').textContent = manifest.source;
     // "drawn" above counts every instance; this is what the file actually holds.
     $('exportNote').textContent =
@@ -221,8 +234,8 @@ $('fit').addEventListener('click', () => setView('iso'));
 
 function setupClip(box) {
   // The slider spans where the geometry actually is, not the full bounding box.
-  // AU01's box runs from -14.7 m to +19 m because a survey formation sits well
-  // below grade, so a cut at "30% of the model" landed 4.5 m underground and
+  // A site model's box can run from -14.7 m to +19 m when a survey formation sits
+  // well below grade, so a cut at "30% of the model" landed 4.5 m underground and
   // emptied the screen. Percentiles put the whole travel across the buildings.
   const lows = [], highs = [];
   for (const part of parts) {

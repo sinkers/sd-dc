@@ -5,7 +5,7 @@ Two kinds of case live here.
 Cases that need the licensed tables SKIP until data/ is populated. They are the
 acceptance gate for issue, and V4-36 to V4-43 are the strongest of them: they
 are the standard's own published answers from Appendix A.1.2 and Appendix B,
-carrying no DAME arithmetic at all.
+carrying no project arithmetic at all.
 
 Cases that assert structure, direction or admissibility run everywhere, because
 they test the code's conventions rather than the standard's numbers.

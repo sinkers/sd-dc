@@ -34,9 +34,10 @@ def main(argv=None) -> int:
     ap.add_argument("--out", type=Path, default=ROOT / "runs" / "debugview.png")
     ap.add_argument("--until", type=float, default=None, help="stop at this sim time")
     ap.add_argument("--sample-s", type=float, default=5.0)
+    ap.add_argument("--hall", default=None, help="hall name or directory (default: $DTHALL_HALL, else example)")
     args = ap.parse_args(argv)
 
-    spec = topology.from_cfd_export()
+    spec = topology.load_hall(args.hall)
     scenario = json.loads(args.scenario.read_text()) if args.scenario else {}
     engine = SimEngine(
         spec,

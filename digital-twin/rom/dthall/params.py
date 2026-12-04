@@ -161,6 +161,15 @@ class RomParams:
         return cls(**data)
 
     @classmethod
+    def for_spec(cls, spec) -> "RomParams":
+        """The calibration that belongs to a hall: its hall directory's own
+        params file when it names one, else the committed calibration."""
+        own = (getattr(spec, "notes", None) or {}).get("params")
+        if own and Path(own).exists():
+            return cls.from_json(own)
+        return cls.load()
+
+    @classmethod
     def load(cls, path: str | Path | None = None) -> "RomParams":
         """Load calibrated params if present, else the committed defaults."""
         if path is not None:

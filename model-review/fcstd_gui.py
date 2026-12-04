@@ -105,7 +105,7 @@ def ancestor_placement(obj, parents):
     """Product of the enclosing containers' placements, outermost applied last.
 
     This is the transform an object inherits from the containers it sits in, and
-    leaving it out is what put every machine off its plinth. AU01 positions plant
+    leaving it out is what put every machine off its plinth. A site model positions plant
     by wrapping it in an `App::Part` per unit - "GEN 4 UNIT" carries
     (0, -300, +750) - so the geometry's own placement puts it on the ground beside
     the pad and the container lifts it onto the pad and centres it. Skip this and
@@ -157,10 +157,10 @@ def apply_container_visibility(doc, state):
     untouched, so reading per-object visibility alone reports parts as visible
     that nobody can see in FreeCAD.
 
-    On the AU01 model that was not a detail: DAME keeps a component library in
-    the file - `CMP_Delta_IT_Run`, `CMP_MPD_Dry_Cooler`, `CMP_Minera_TX`,
+    On the first model reviewed that was not a detail: it kept a component
+    library in the file - `CMP_Delta_IT_Run`, `CMP_MPD_Dry_Cooler`, `CMP_Minera_TX`,
     `CMP_Schneider_PTU_3D`, `CMP_Grundfos_CR95`, `CMP_Fence_Panel_2400x2100` and
-    the `AU01 layout - 1 phase` working assembly - each parked on the origin with
+    a single-phase working layout assembly - each parked on the origin with
     its container hidden. All seven read as hidden containers full of visible
     children, so the first export dropped 3,440 parts of library geometry into
     the middle of the building: a second IT pod in the west half, a dry cooler
@@ -226,7 +226,7 @@ def instance_key(obj, ancestors=None):
     copies in the wrong place, so three things guard it.
 
     First, the transform is the *world* one: the containers' placements composed
-    with the object's own, via `ancestor_placement`. AU01 places plant by wrapping
+    with the object's own, via `ancestor_placement`. A site model places plant by wrapping
     each unit in an `App::Part` that carries the offset onto its plinth, so an
     object's own placement alone leaves it beside the pad rather than on it.
 

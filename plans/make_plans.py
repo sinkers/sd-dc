@@ -10,7 +10,8 @@ script turns that into one DXF per sheet (R2018, true mm in modelspace, an A3
 border scaled by the sheet's denominator, the classic model-space-with-scaled-
 border workflow) and renders the same modelspace to an A3 PDF and a PNG. One
 source, three outputs. Cut solids are poched, things below the cut are thin
-grey, the title block follows the DAME sheet style.
+grey, the title block is a plain A3 band whose wording (organisation mark,
+title, revision line) comes from the config.
 
 The config holds everything project-specific: the sheets, scale, which cut,
 which parts, the layer rules, room labels, dimensions and title block text.
@@ -112,7 +113,7 @@ class Sheet:
                                                "dimdec": 0, "dimtad": 1, "dimlfac": 1.0, "dimclrd": 7, "dimclre": 7},
                                      dxfattribs={"layer": "DIM"})
         # Always write the text: the measured value is in model mm whatever the
-        # dimstyle's scale factor says, and DAME sheets use thousands separators.
+        # dimstyle's scale factor says, and the sheets use thousands separators.
         dist = math.hypot(p2[0] - p1[0], p2[1] - p1[1])
         d.set_text(label or "{:,.0f}".format(dist))
         d.render()
@@ -135,7 +136,7 @@ class Sheet:
         def txt(s, x, y, hmm, style, align, layer="DRAW-TEXT"):
             t = self.msp.add_text(s, height=hmm * S, dxfattribs={"layer": layer, "style": style})
             t.set_placement((x, y), align=getattr(TextEntityAlignment, align))
-        txt("DAME", x0 + 14 * S, y0 + band / 2, 6.5, "SANS", "MIDDLE_LEFT")
+        txt(self.project.get("org_mark", ""), x0 + 14 * S, y0 + band / 2, 6.5, "SANS", "MIDDLE_LEFT")
         txt(title, x0 + 52 * S, y0 + 13.5 * S, 4.2, "SERIF", "MIDDLE_LEFT")
         txt(subtitle, x0 + 52 * S, y0 + 6.5 * S, 2.3, "SANS", "MIDDLE_LEFT")
         txt(number, x0 + W - 14 * S, y0 + 13.5 * S, 3.8, "MONO", "MIDDLE_RIGHT")

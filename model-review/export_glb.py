@@ -5,7 +5,7 @@ Run it through export.sh, which is the only front door that gets the arguments
 in (freecadcmd treats stray tokens as documents to open, so options travel in
 EXPORT_GLB_ARGS):
 
-    ./export.sh --fcstd "<model>.FCStd" --out viewer/model/au01.glb
+    ./export.sh --fcstd "<model>.FCStd" --out viewer/model/model.glb
 
 Headless, so the GUI stays free and a FreeCAD VM runs it exactly as a laptop
 does. Visibility is the filter that gets the part set right: FreeCAD hides a
@@ -67,7 +67,7 @@ def is_aggregate(obj, exportable):
     This is checked per model rather than driven off a list of type names,
     because guessing that list got it wrong: `App::Link` was on it, and links
     turned out to be the only visible copy of the transformers and pump skids -
-    23 of the 24 links in the AU01 model point at a hidden target. A link is
+    23 of the 24 links in the first model reviewed point at a hidden target. A link is
     never an aggregate; it holds no Group, so it can never match here.
     """
     if "Group" not in obj.PropertiesList:
@@ -80,6 +80,8 @@ def main(argv):
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--fcstd", required=True, help="source .FCStd")
     ap.add_argument("--out", required=True, help="destination .glb")
+    ap.add_argument("--title", default="",
+                    help="title the viewer shows (default: the source file's name)")
     ap.add_argument("--deflection", type=float, default=12.0,
                     help="linear deflection in mm (default 12: plant-scale review)")
     ap.add_argument("--angular", type=float, default=30.0,
@@ -232,6 +234,7 @@ def main(argv):
 
     manifest = {
         "source": os.path.basename(args.fcstd),
+        "title": args.title,
         "exported": time.strftime("%Y-%m-%dT%H:%M:%S"),
         "deflection_mm": args.deflection,
         "angular_deg": args.angular,

@@ -19,14 +19,14 @@ questions match what the compilers consume.
 
 ## Ground rules
 
-1. **Project data never goes in this repository.** The repo is headed for public
-   GitHub (see `PUBLISH-REVIEW.md`). The brief, the IndustroML model, configs
-   and every output go in the project's own folder (OneDrive/SharePoint) or a
-   `private/` path that git ignores. Only templates live here. Put
+1. **Project data never goes in this repository.** It is public. The brief,
+   the IndustroML model, configs and every output go in the project's own
+   folder (OneDrive/SharePoint), the private config repo (`<tool>/<site>/`),
+   or a `private/` path that git ignores. Only templates live here. Put
    `# PRIVATE: project data. Do not commit to a public repository.` at the top
-   of every project file you write, the way `planning/industroml-private/` does.
+   of every project file you write, as the private config repo does.
 2. **Look before you ask.** Before each round, search the project's documents
-   (the DAME drive search tool if connected, the project folder, existing FCStd
+   (the organisation's document search tool if connected, the project folder, existing FCStd
    models, room data sheets, reference designs such as RD110). Put what you
    find to the user as a proposed answer with its source, for them to confirm or
    correct. Only ask cold for what no document holds.
@@ -96,7 +96,7 @@ is:
 - **D4 FreeCAD model**, with the group convention in `references/deliverables.md`
   (per-storey and roof groups, so levels can be isolated).
 - **D5 GLB plus parts table** for review, through `model-review/export.sh`.
-- **D6 2D drawings as DXF** and **D7 STEP**, per DAME document control. Native
+- **D6 2D drawings as DXF** and **D7 STEP**, per the organisation's document control. Native
   FCStd alongside.
 - **D8 IFC** once `layout/compile/ifc.py` exists. Until then, list it as
   pending; do not hand-make one.
@@ -105,8 +105,8 @@ is:
 - **D10 Check report**: clash, inside the lease, setbacks, room areas against the
   room data sheets, placement rules, each pass or fail with the measured value.
 
-Numbering and revisions follow DAME-GEN-PRC-0001 (the dame-engineering-voice
-and dame-document-controller skills, if present). A draft keeps one revision
+Numbering and revisions follow the organisation's document-numbering procedure
+(and its house-style or document-controller skills, if present). A draft keeps one revision
 (Rev 0.1) and is updated in place until it is sent for review.
 
 ## Building from the brief

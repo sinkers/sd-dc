@@ -2,13 +2,17 @@
   "schema_version": 1,
   "_comment": [
     "Every number the liquid twin uses, with its source and a confidence grade.",
-    "Grades follow cfd-cabinet-cooling/FINDINGS-AU01.md: H = from a primary",
+    "Grades: H = from a primary",
     "document; M = derived from one, stated assumptions; C = carried forward",
     "from a superseded source; L = engineering judgement or a placeholder.",
     "",
     "A value of null means NOT YET KNOWN. params.py refuses to return one",
     "rather than substituting a default, so nothing can quietly run on a",
-    "number nobody chose. See the 'pending' field for what would settle it."
+    "number nobody chose. See the 'pending' field for what would settle it.",
+    "",
+    "The 'loads' figures and the site ambient describe a SYNTHETIC example site,",
+    "not a real project. A real site's file lives outside this repo and is loaded",
+    "with DTLOOP_PARAMS=/path/to/loop_params.json (or LoopParams.load(path))."
   ],
   "temperatures": {
     "_comment": [
@@ -69,8 +73,8 @@
     },
     "ambient_design_c": {
       "value": null,
-      "pending": "the AU01 site weather file",
-      "note": "RD110's own range is -9.6 to 39.3 C for Paris and Singapore. AU01 is an Australian site and needs its own design dry bulb AND coincident wet bulb - the wet bulb is what decides whether adiabatic assist closes the gap."
+      "pending": "the site weather file",
+      "note": "RD110's own range is -9.6 to 39.3 C for Paris and Singapore. A real site needs its own design dry bulb AND coincident wet bulb - the wet bulb is what decides whether adiabatic assist closes the gap."
     },
     "ambient_range_rd110_c": {
       "value": [
@@ -80,7 +84,7 @@
       "unit": "C",
       "confidence": "H",
       "source": "Schneider Electric RD110 rev 3 (RD110DSR3-GB300.pdf), Facility Cooling + IT Space attribute tables",
-      "note": "RD110's stated outdoor range, for its reference locations. Recorded for traceability; not AU01's."
+      "note": "RD110's stated outdoor range, for its reference locations. Recorded for traceability; not a site's own."
     },
     "ashrae_liquid_class": {
       "value": "W40",
@@ -96,40 +100,40 @@
   },
   "loads": {
     "hall_liquid_kw": {
-      "value": 1092.0,
+      "value": 960.0,
       "unit": "kW",
-      "confidence": "M",
-      "source": "cfd-cabinet-cooling/FINDINGS-AU01.md section 6"
+      "confidence": "L",
+      "source": "synthetic example site: 16 high-density racks x rack_liquid_kw"
     },
     "rack_liquid_kw": {
-      "value": 68.0,
+      "value": 60.0,
       "unit": "kW",
-      "confidence": "M",
-      "source": "digital-twin/README.md, scope limits"
+      "confidence": "L",
+      "source": "synthetic example site"
     },
     "rack_air_kw": {
-      "value": 36.75,
+      "value": 32.0,
       "unit": "kW",
-      "confidence": "C",
-      "source": "cfd-cabinet-cooling/AU013-143-cooling-check.md, B300 load sheet (otherwise superseded)"
+      "confidence": "L",
+      "source": "synthetic example site"
     },
     "dlc_capture_fraction": {
       "value": null,
-      "pending": "which rack AU01 actually deploys",
+      "pending": "which rack the site actually deploys",
       "note": [
         "Still open, and RD110 sharpens the question rather than answering it.",
-        "RD110 states 87 % liquid / 13 % air - but for a 142 kW GB300 NVL72 rack,",
-        "not the B300 nodes in cfd-cabinet-cooling. AU01's own figures, 68 kW liquid",
-        "and 36.75 kW air, imply 65 %. Both cannot describe the same machine, and",
-        "the 22-point gap is roughly a factor of three on the air load. Recorded",
-        "under plant.rd110 so the two can be compared without being merged."
+        "RD110 states 87 % liquid / 13 % air - but for a 142 kW GB300 NVL72 rack.",
+        "The example site's own figures, 60 kW liquid and 32 kW air, imply 65 %.",
+        "Both cannot describe the same machine, and the 22-point gap is roughly a",
+        "factor of three on the air load. Recorded under plant.rd110 so the two can",
+        "be compared without being merged."
       ]
     },
     "cdu_standing_loss_kw": {
       "value": 17.5,
       "unit": "kW",
       "confidence": "L",
-      "source": "midpoint of the 10-25 kW range in AU013-143-cooling-check.md"
+      "source": "engineering judgement: midpoint of a typical 10-25 kW range"
     },
     "rd110_liquid_load_kw": {
       "value": 5930.0,
@@ -225,8 +229,8 @@
     },
     "rd110": {
       "_comment": [
-        "RD110's own plant, kept separate from AU01's. The temperatures above are",
-        "RD110's and apply to this equipment; AU01's CDU and rack counts are its own.",
+        "RD110's own plant, kept separate from the site's. The temperatures above are",
+        "RD110's and apply to this equipment; the site's CDU and rack counts are its own.",
         "Recorded so a comparison is possible without the two quietly merging."
       ],
       "it_load_kw": {
@@ -335,7 +339,7 @@
     "properties_source": {
       "value": "generic published 25 % PG tables",
       "confidence": "L",
-      "note": "See dtloop/fluid.py. Generic glycol data, NOT a datasheet for the AU01 fill. Replace before quoting pressure drop to a vendor."
+      "note": "See dtloop/fluid.py. Generic glycol data, NOT a datasheet for the site's fill. Replace before quoting pressure drop to a vendor."
     }
   },
   "hydraulic": {

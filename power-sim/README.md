@@ -21,10 +21,11 @@ python3 -m dtpower model bess-dr # the IndustroML model, as JSON
 
 The standard library only: no numpy, no websockets, nothing to install.
 
-**Live: <https://au01-twin.dametech.net/power/>**, public with no login, like
-the air twin and the loop viewer beside it. `./deploy/deploy.sh` runs the tests,
-then rsyncs the model and viewer to `/opt/dtpower` on the twin box. It runs
-them as `dtpower.service` on `127.0.0.1:8780`, capped at half a core and 256
+To publish it, `./deploy/deploy.sh` runs the tests, then rsyncs the model and
+viewer to `/opt/dtpower` on the box that runs the air twin. It takes the host
+from the environment (`REGION`, `NAME`, `DOMAIN`, `KEYNAME` or `KEYFILE`) or from
+a private env file named by `DEPLOY_ENV`; it has no built-in default host. It
+runs them as `dtpower.service` on `127.0.0.1:8780`, capped at half a core and 256
 MB so it cannot crowd out the air twin, and adds the Caddy route
 `sites.d/30-power.caddy`. The route is validated before Caddy reloads.
 

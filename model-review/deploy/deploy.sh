@@ -1,32 +1,62 @@
 #!/usr/bin/env bash
-# Publish the model review viewer to the au01-twin box behind an unguessable path.
+# Publish the model review viewer to a Caddy host behind an unguessable path.
 #
 #   ./deploy/deploy.sh              # first run mints the path, later runs reuse it
 #   BASE_PATH=/m/<uuid> ./deploy/deploy.sh
 #   ./deploy/deploy.sh --rotate     # mint a new path and drop the old one
 #
+# Where it goes is configuration, not code. Set these in the environment, or in
+# a deploy.env file (shell syntax) named by DEPLOY_ENV, default
+# deploy/deploy.env, which is gitignored. A project's deploy.env is kept in the
+# private config repo beside its model export.
+#
+#   DOMAIN       public host name the viewer is served under        (required)
+#   NAME         EC2 Name tag of the box, used to look up its IP     (required unless IP is set)
+#   IP           the box's address, skipping the EC2 lookup
+#   KEYNAME      SSH key pair name; KEYFILE defaults to ~/.ssh/$KEYNAME.pem
+#   REGION       AWS region for the lookup (default ap-southeast-2)
+#   AWS_PROFILE  passed through to the aws CLI as usual
+#   EXTRA_CHECKS space-separated paths on DOMAIN that must still answer 200
+#                after the reload, e.g. other sites on the same Caddyfile
+#
 # Static files only: no service, no port, nothing to restart. The viewer lands
-# next to the air twin (/) and the liquid loop (/loop/) as another drop-in Caddy
-# route, so publishing it cannot disturb either - the route file is validated
+# beside whatever else the box serves as another drop-in Caddy route, so
+# publishing it cannot disturb the other sites - the route file is validated
 # before Caddy reloads, and removed again if it does not validate.
 #
 # THE PATH IS OBSCURITY, NOT AUTHENTICATION. Anyone holding the link, and
 # anything that scrapes it out of a browser history, a chat thread or a referrer
-# header, gets the full AU01 design: site layout, vendor selections, rack counts.
-# That was a deliberate call. To add a password later, put a basic_auth block in
-# the route file below and re-run; nothing else has to change.
+# header, gets the full design in the model: site layout, vendor selections,
+# rack counts. That was a deliberate call. To add a password later, put a
+# basic_auth block in the route file below and re-run; nothing else has to change.
 set -euo pipefail
 
-REGION="${REGION:-ap-southeast-2}"
-NAME="${NAME:-au01-twin}"
-DOMAIN="${DOMAIN:-au01-twin.dametech.net}"
-KEYNAME="${KEYNAME:-asinclair-dev}"
-KEYFILE="${KEYFILE:-$HOME/.ssh/$KEYNAME.pem}"
-REMOTE_DIR="${REMOTE_DIR:-/opt/model-review}"
 HERE="$(cd "$(dirname "$0")/.." && pwd)"
+DEPLOY_ENV="${DEPLOY_ENV:-$HERE/deploy/deploy.env}"
+if [ -f "$DEPLOY_ENV" ]; then
+  # shellcheck disable=SC1090
+  . "$DEPLOY_ENV"
+fi
+
+REGION="${REGION:-ap-southeast-2}"
+NAME="${NAME:-}"
+DOMAIN="${DOMAIN:-}"
+KEYNAME="${KEYNAME:-}"
+KEYFILE="${KEYFILE:-${KEYNAME:+$HOME/.ssh/$KEYNAME.pem}}"
+REMOTE_DIR="${REMOTE_DIR:-/opt/model-review}"
+EXTRA_CHECKS="${EXTRA_CHECKS:-}"
 PATH_FILE="$HERE/deploy/.published-path"
 
 log() { printf '[deploy] %s\n' "$*"; }
+
+missing=()
+[ -n "$DOMAIN" ] || missing+=(DOMAIN)
+[ -n "${IP:-}" ] || [ -n "$NAME" ] || missing+=("NAME (or IP)")
+[ -n "$KEYFILE" ] || missing+=("KEYNAME (or KEYFILE)")
+if [ "${#missing[@]}" -gt 0 ]; then
+  echo "[deploy] not configured: set ${missing[*]} in the environment or in $DEPLOY_ENV" >&2
+  exit 1
+fi
 
 # The published path lives in a gitignored file so re-deploys keep the same URL
 # and the URL does not travel with the repository.
@@ -44,8 +74,11 @@ else
   log "minted a new path: $BASE_PATH"
 fi
 
-if [ ! -f "$HERE/viewer/model/au01.packed.glb" ]; then
-  echo "[deploy] no packed model at viewer/model/au01.packed.glb; run ./export.sh first" >&2
+shopt -s nullglob
+PACKED=("$HERE"/viewer/model/*.packed.glb)
+shopt -u nullglob
+if [ "${#PACKED[@]}" -eq 0 ]; then
+  echo "[deploy] no packed model in viewer/model/; run ./export.sh or copy an export in first" >&2
   exit 1
 fi
 
@@ -58,13 +91,14 @@ log "target $IP ($DOMAIN) at $BASE_PATH/"
 SSH=(ssh -i "$KEYFILE" -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null
      -o LogLevel=ERROR ubuntu@"$IP")
 
-log "syncing the viewer ($(du -sh "$HERE/viewer/model/au01.packed.glb" | cut -f1) model)"
+log "syncing the viewer ($(du -shc "${PACKED[@]}" | tail -1 | cut -f1) of models)"
 "${SSH[@]}" "sudo mkdir -p $REMOTE_DIR && sudo chown -R ubuntu:ubuntu $REMOTE_DIR"
 # The uncompressed GLB is an export intermediate and is not served: excluded so a
-# deploy moves ~8 MB rather than ~90 MB.
+# deploy moves ~8 MB rather than ~90 MB. The include must come first: rsync takes
+# the first rule that matches.
 rsync -az --delete \
   -e "ssh -i $KEYFILE -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o LogLevel=ERROR" \
-  --exclude 'model/au01.glb' --exclude '.DS_Store' \
+  --include 'model/*.packed.glb' --exclude 'model/*.glb' --exclude '.DS_Store' \
   "$HERE/viewer/" ubuntu@"$IP":"$REMOTE_DIR/viewer/"
 
 log "installing the Caddy route"
@@ -94,7 +128,7 @@ PATCH
 fi
 
 sudo tee /etc/caddy/sites.d/20-model-review.caddy >/dev/null <<ROUTE
-# AU01 FreeCAD model review viewer. Static files, no service.
+# FreeCAD model review viewer. Static files, no service.
 #
 # handle_path strips the prefix, so <path>/app.js is served from
 # $REMOTE_DIR/viewer/app.js. Every URL in the page is relative, which is why the
@@ -117,8 +151,8 @@ handle_path $BASE_PATH/* {
 }
 ROUTE
 
-# Validate before reloading. This Caddyfile also serves the air twin and the
-# liquid loop, and a broken snippet would take both down - so a bad route is
+# Validate before reloading. This Caddyfile may also serve other sites, and a
+# broken snippet would take them all down - so a bad route is
 # removed here rather than discovered by whoever opens the link.
 if ! sudo caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile >/tmp/caddy-validate.log 2>&1; then
   echo "[remote] Caddyfile did not validate; removing the route and leaving the other sites alone" >&2
@@ -127,16 +161,21 @@ if ! sudo caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile >/tmp
   exit 1
 fi
 
-# Reload, not restart: no dropped WebSocket sessions on the air twin.
+# Reload, not restart: no dropped WebSocket sessions on anything else served here.
 sudo systemctl reload caddy
 REMOTE
 
 log "checking every site on the box"
 fail=0
-for url in "https://$DOMAIN/healthz" "https://$DOMAIN/loop/" \
-           "https://$DOMAIN$BASE_PATH/" \
-           "https://$DOMAIN$BASE_PATH/model/au01.packed.glb" \
-           "https://$DOMAIN$BASE_PATH/model/au01.parts.json"; do
+urls=()
+for p in $EXTRA_CHECKS; do urls+=("https://$DOMAIN$p"); done
+urls+=("https://$DOMAIN$BASE_PATH/")
+for glb in "${PACKED[@]}"; do
+  stem="$(basename "$glb" .packed.glb)"
+  urls+=("https://$DOMAIN$BASE_PATH/model/$stem.packed.glb")
+  [ -f "$HERE/viewer/model/$stem.parts.json" ] && urls+=("https://$DOMAIN$BASE_PATH/model/$stem.parts.json")
+done
+for url in "${urls[@]}"; do
   code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 30 "$url" || echo 000)
   printf '[deploy]   %s  %s\n' "$code" "$url"
   [ "$code" = "200" ] || fail=1
