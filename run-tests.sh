@@ -57,6 +57,16 @@ else
   ( cd "$HERE/power-sim" && PYTHONPATH=model python3 -m pytest -q model/tests ) || fail=1
 fi
 
+# cooling-sim: standard library only, synthetic reference sites. The private
+# golden figures (V1-V4) run only when DTCOOL_SITES_DIR points at the private
+# config repo's cooling-sim/; without it that file skips.
+if python3 -c "import dtcool" 2>/dev/null; then
+  run "cooling-sim — heat rejection, PUE, water" cooling-sim python3 -m pytest -q model/tests
+else
+  echo -e "\n\033[1m== cooling-sim — heat rejection, PUE, water\033[0m"
+  ( cd "$HERE/cooling-sim" && PYTHONPATH=model python3 -m pytest -q model/tests ) || fail=1
+fi
+
 # site-placement: yard plant layout against a rule list. Synthetic examples only.
 run "site-placement — rules, ontology, search"        site-placement python3 -m pytest -q tests
 

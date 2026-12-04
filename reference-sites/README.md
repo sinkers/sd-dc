@@ -27,5 +27,21 @@ LP2357); every other figure is invented for testing.
 
 Climates are synthetic and deterministic (`model: synthetic-v1`, with a `seed`):
 annual and diurnal sinusoids around the mean, scaled so the 0.4 % hour matches
-`design_db_c`, with wet bulb from `mean_wb_depression_k`. The generator is the
-one in `cooling-sim`.
+`design_db_c`, with wet bulb from `mean_wb_depression_k`. The generator is
+`cooling-sim/model/dtcool/synthclimate.py` (standard library only):
+
+```bash
+cd cooling-sim/model
+python3 -m dtcool.synthclimate ../../reference-sites/rs-50.brief.json -o rs-50-climate.csv
+python3 -c "from dtcool.synthclimate import generate; import json; \
+  c = generate(json.load(open('../../reference-sites/rs-50.brief.json'))['climate'])"
+```
+
+It stretches the warm half of the year so the 0.4 % hour is `design_db_c` and
+the hottest hour `extreme_db_c`, keeps the annual mean, and makes the wet-bulb
+depression linear in dry bulb (the mean depression at the mean, design dry bulb
+minus design wet bulb at the design dry bulb). Its docstring has the formulas.
+
+`python3 -m dtcool brief <id>.brief.json -o <dir>` writes cooling-sim's
+`site.json` from a brief; `python3 -m dtcool run <id>.brief.json` runs it
+directly.
