@@ -3,7 +3,7 @@
  "catalogue": "catalogue.json",
  "rules": "rules.json",
  "connections": "connections.json",
- "ontology": "ontology.json",
+ "ontology": "ontology.industroml.json",
  "layout": "layout-B-inline.json",
  "search": "search.json",
  "out": "out"

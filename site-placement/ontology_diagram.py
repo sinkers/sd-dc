@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Draw a connection ontology as entity-relationship diagrams, one per view.
 
-Input: an ontology JSON with
+Input: an IndustroML ontology document (meta.format "IndustroML-Ontology"; its domains are the views), or a legacy
+ontology JSON with
   classes    {name: {"where": "yard" | "hall" | "external", "note": optional}}
   relations  [{"view", "from", "to", "service", "size", "multiplicity": "1:1" | "1:N" | "N:1" | "N:M", "note", "confirm": optional bool}]
 Multiplicity reads from -> to: "1:N" is one 'from' to many 'to'. No instance counts are drawn.
@@ -13,6 +14,8 @@ import json
 import os
 import subprocess
 import sys
+
+import industroml_ontology
 
 END = {"1": "teetee", "N": "crowtee", "M": "crowtee"}         # crow's foot notation: exactly one | one or many
 FILL = {"yard": "#FFFDF9", "hall": "#E6EEEA", "external": "#EFE7DA"}
@@ -49,6 +52,8 @@ def dot(onto, view, rankdir="LR"):
 
 def main(argv):
     onto, folder = json.load(open(argv[0])), argv[1]
+    if industroml_ontology.is_industroml(onto):
+        onto = industroml_ontology.to_legacy(onto)
     os.makedirs(folder, exist_ok=True)
     rankdir = argv[argv.index("--rankdir") + 1] if "--rankdir" in argv else "LR"
     views, files = [], []

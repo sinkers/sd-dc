@@ -38,10 +38,10 @@ Outputs go to the `out` folder named in the project file:
 | File | Holds |
 |---|---|
 | site | `boundary` polygon, `buildings` (polygon, tags), `openings` (p1, p2, approach, tags), `gates`, `fixed` objects (rect, height, tags), `overhead_lines`, named `points`, `no_tray` rectangles |
-| catalogue | `types`: `body` and `plinth` [length, width], `height`, `tags`, `lift` {radius, points}, `ports` {name: [dx, dy, z]}, `faces` {name: "+x" \| "-x" \| "+y" \| "-y"} |
+| catalogue | `types`: `kind` (IndustroML asset kind, read by IndustroML ontologies), `body` and `plinth` [length, width], `height`, `tags`, `lift` {radius, points}, `ports` {name: [dx, dy, z]}, `faces` {name: "+x" \| "-x" \| "+y" \| "-y"} |
 | rules | `tolerance`, `deck_gap`, `grid_mm`, and `rules`: a list of {`id`, `kind`, `type`, `text`, `source`, parameters} |
 | connections | `tray_z`, `standoff`, `avoid`, and `kinds`: cable {cores, csa_mm2, kg_per_mm2_m, cost_per_kg} or pipe {route: "direct", cost_per_m, count} |
-| ontology | Optional. `classes` and `relations`: what connects to what. Links are generated from it (see below) |
+| ontology | Optional. What connects to what, as an IndustroML ontology document or in the legacy form. Links are generated from it (see below) |
 | layout | `items` {name: {type, x, y, rot, on, group}}, `zones`, `walls`, `move_fixed`, `late`, `links` |
 | search | `variables`, `derived`, `require`, `penalty`, and a `layout` template |
 
@@ -94,6 +94,40 @@ Every candidate tested is logged.
 What connects to what is written once, in an ontology file named by `"ontology"` in the project file, and the engine
 generates every layout's links from it. A layout then holds positions only.
 
+The file is normally an [IndustroML](https://github.com/sinkers/industroml) ontology document: JSON or YAML (YAML
+needs PyYAML) with `meta.format: "IndustroML-Ontology"` and `meta.version` 0.2 or later. The same document describes
+the connections of an IndustroML plant model, so one definition serves layout search here and checking or generating
+a model's connections there. `industroml_ontology.py` reads the documented format and maps it to the engine's own
+structures; nothing is imported from IndustroML.
+
+```
+"meta":      {"format": "IndustroML-Ontology", "version": "0.2"},
+"classes":   [ {"id": "transformer", "name": "Transformer", "where": "yard", "kinds": ["transformer"]},
+               {"id": "power-train", "name": "Power train", "where": "yard", "kinds": ["ups"]},
+               {"id": "hall-inlet",  "name": "Hall inlet",  "where": "hall", "points": ["INLET-1", "INLET-2"]} ],
+"relations": [ {"id": "tx-lv", "domain": "electrical", "from": "transformer", "to": "power-train", "multiplicity": "1:1",
+                "type": "cable", "medium": "ac_lv_3ph", "service": "LV feeder", "kind": "LV-5000A",
+                "from_port": "lv", "to_port": "tx"} ]
+```
+
+| IndustroML field | Here |
+|---|---|
+| class `kinds`, `labels` | Items whose catalogue type has that `kind` and that carry every label as a tag |
+| class `points` | Site `points`, or `fixed` objects where the site has a fixed object of that name |
+| class `name` | The class name used in reports and links (the `id` if there is no name) |
+| class `min`, `where`, `note` | As below |
+| relation `domain` | The view |
+| relation `kind` | Link kind in the connections file |
+| relation `routed: false` | No links: recorded and checked only |
+| relation `assign` | `nearest`, `balanced`, or `ordinal` (by name) |
+| relation `from_port`, `to_port`, `optional`, `service`, `size`, `note` | As below |
+| relation `type`, `medium`, `connector`, `from_role`, `to_role` | Kept with the relation, not used by the engine |
+
+Class `containers` and `assets` and `assign: explicit` are IndustroML features with no meaning for a layout; the
+adapter rejects them rather than ignore them.
+
+The legacy form, a dictionary of classes keyed by name, is still read:
+
 ```
 "classes":   { "Transformer": {"where": "yard", "types": ["TX"]},
                "Power train": {"where": "yard", "types": ["PT"]},
@@ -123,14 +157,16 @@ generated ones; `"ontology_links": false` in a layout turns generation off.
 python3 placement.py links example/project.json     # every relation and the pairs made for this layout
 ```
 
-`ontology_diagram.py` draws the same file as entity-relationship diagrams, one per view (for example electrical,
+`ontology_diagram.py` draws the same file, in either form, as entity-relationship diagrams, one per view (for example electrical,
 mechanical, data). Each relation carries its multiplicity, not a count. It needs Graphviz.
 
 ```
 python3 ontology_diagram.py <ontology.json> <out folder> --rankdir TB --combined ontology.png
 ```
 
-`example-gb300-50mw/` is a larger synthetic project built this way: 124 items, 13 relations, 172 generated links.
+`example-gb300-50mw/` is a larger synthetic project built this way: 124 items, 13 relations, 172 generated links. Its
+`ontology.industroml.json` is the one the project uses; `ontology.json` is the same ontology in the legacy form, and the
+tests check both give the same links, costs and rule results. `example/` still uses the legacy form.
 
 ## Method and limits
 

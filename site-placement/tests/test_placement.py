@@ -242,3 +242,81 @@ def test_50mw_example_passes_and_every_link_comes_from_the_ontology():
     del lay["items"]["GEN-N7"]
     r = row(m.evaluate(lay), "G-03")
     assert r["result"] == "FAIL" and "PT-N7 has no Generator" in r["measured"]
+
+
+# ---------------------------------------------------------------- IndustroML ontology documents
+import industroml_ontology as IO  # noqa: E402
+import ontology_diagram  # noqa: E402
+
+
+def big_models(tmp_path):
+    """The 50 MW example twice: as shipped (IndustroML ontology) and with the legacy ontology.json."""
+    proj = P.load(os.path.join(BIG, "project.json"))
+    assert proj["ontology"] == "ontology.industroml.json"
+    legacy = {k: (os.path.join(BIG, v) if isinstance(v, str) else v) for k, v in proj.items()}
+    legacy["ontology"] = os.path.join(BIG, "ontology.json")
+    path = tmp_path / "legacy-project.json"
+    path.write_text(json.dumps(legacy))
+    return P.Model(os.path.join(BIG, "project.json")), P.Model(str(path))
+
+
+def test_industroml_and_legacy_ontologies_give_the_same_result(tmp_path):
+    new, old = big_models(tmp_path)
+    assert IO.is_industroml(P.load(os.path.join(BIG, "ontology.industroml.json")))
+    assert not IO.is_industroml(P.load(os.path.join(BIG, "ontology.json")))
+    lay = P.load(os.path.join(BIG, "layout-B-inline.json"))
+    a, b = new.evaluate(lay), old.evaluate(lay)
+    assert len(a["links"]) == len(b["links"]) == 172
+    assert a["links"] == b["links"]
+    assert a["ontology"] == b["ontology"]
+    assert a["cost"]["total"] == b["cost"]["total"]
+    assert row(a, "G-03")["measured"] == row(b, "G-03")["measured"] == "13 relations hold, 364 connections"
+    assert [r["result"] for r in a["rows"]] == [r["result"] for r in b["rows"]]
+    for v in ("electrical", "mechanical", "data"):
+        assert ontology_diagram.dot(IO.to_legacy(P.load(os.path.join(BIG, "ontology.industroml.json"))), v) == \
+            ontology_diagram.dot(P.load(os.path.join(BIG, "ontology.json")), v)
+
+
+DOC = {"meta": {"format": "IndustroML-Ontology", "version": "0.2"},
+       "classes": [{"id": "tx", "name": "Transformer", "kinds": ["transformer"], "where": "yard"},
+                   {"id": "skid", "name": "Pump skid", "points": ["pump skid", "inlet"], "min": 1},
+                   {"id": "pumps", "kinds": ["pump"], "labels": ["fw"]}],
+       "relations": [{"id": "r1", "domain": "electrical", "from": "tx", "to": "skid", "multiplicity": "N:1", "assign": "ordinal",
+                      "type": "cable", "medium": "ac_lv_3ph", "kind": "feeder", "service": "feeder", "from_port": "lv"},
+                     {"id": "r2", "domain": "mechanical", "from": "pumps", "to": "skid", "multiplicity": "N:M",
+                      "kind": "pipe", "routed": False}]}
+
+
+def test_adapter_maps_an_industroml_document():
+    site = {"points": {"inlet": [0, 0]}, "fixed": [{"name": "pump skid", "rect": [0, 0, 1, 1]}]}
+    o = IO.to_legacy(copy.deepcopy(DOC), site)
+    assert o["classes"]["Transformer"] == {"where": "yard", "match": [{"kinds": ["transformer"], "labels": []}]}
+    assert o["classes"]["Pump skid"] == {"min": 1, "points": ["inlet"], "fixed": ["pump skid"]}
+    assert o["classes"]["pumps"]["match"] == [{"kinds": ["pump"], "labels": ["fw"]}]
+    r1, r2 = o["relations"]
+    assert (r1["view"], r1["from"], r1["to"], r1["assign"], r1["kind"]) == ("electrical", "Transformer", "Pump skid", "order", "feeder")
+    assert "id" not in r1 and r1["industroml"]["id"] == "r1"
+    assert "kind" not in r2   # routed: false is recorded and checked only
+
+
+@pytest.mark.parametrize("mutate,expect", [
+    (lambda d: d["meta"].update(version="0.1"), "0.2 or later"),
+    (lambda d: d["meta"].update(format="IndustroML"), "not an IndustroML ontology"),
+    (lambda d: d["relations"][0].update(to="nowhere"), "not defined"),
+    (lambda d: d["relations"][0].update(assign="explicit"), "not supported"),
+    (lambda d: d["classes"][0].update(containers=["HALL"]), "not supported"),
+])
+def test_adapter_rejects_what_it_cannot_honour(mutate, expect):
+    d = copy.deepcopy(DOC)
+    mutate(d)
+    with pytest.raises(ValueError, match=expect):
+        IO.to_legacy(d)
+
+
+def test_kind_and_label_select_by_catalogue_kind_and_tags(tmp_path):
+    new, _ = big_models(tmp_path)
+    L = new.build(P.load(os.path.join(BIG, "layout-B-inline.json")))
+    fw = [m[0] for m in new.members(L, "Facility water pump plant")]
+    chw = [m[0] for m in new.members(L, "Chilled water pump plant")]
+    assert len(fw) == 6 and all(x.startswith("HTP") for x in fw)
+    assert chw == ["LTP-1", "LTP-2"]
