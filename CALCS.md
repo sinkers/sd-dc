@@ -38,9 +38,10 @@ catalogue skip there and must be run locally after
 | [C7](#c7-hall-thermal-digital-twin) | Hall thermal reduced-order model | Python, numpy; scipy to calibrate (`digital-twin/`) | 58-state lumped model, RK2 | Calibrated to C6 at one point |
 | [C8](#c8-liquid-cooling-hydraulics-and-plant) | Liquid cooling hydraulics and plant | Python, numpy (`liquid-twin/`) | Darcy–Weisbach, Newton network solve, ε-NTU | Checked; some inputs placeholder |
 | [C9](#c9-power-and-demand-response-simulation) | Grid, BESS, UPS, GPU load, demand response | Python, stdlib (`power-sim/`) | Energy balance per step; DP dispatch | Not on main yet (PR #3) |
+| [C10](#c10-heat-rejection-pue-and-water) | Heat rejection, PUE, water, peak demand, unit sizing | Python, stdlib (`cooling-sim/`) | Hourly 8,760 h; free-cooling band, Carnot-fraction COP, adiabatic evaporation; ASHRAE psychrometrics | Checked |
 
 No commercial solver or power-systems package is used. Only C6 runs on an
-established third-party solver; C1–C5 and C7–C9 are this repository's own code.
+established third-party solver; C1–C5 and C7–C10 are this repository's own code.
 
 ---
 
@@ -285,6 +286,45 @@ GPU load over a day; battery dispatch by perfect-foresight dynamic programming;
 AEMO prices. Standard library only, no load flow, fault level or dynamics.
 To be added here when it merges.
 
+## C10. Heat rejection, PUE and water
+
+**Decides** heat-rejection units per loop at the design point (with
+redundancy), site peak demand at the design point and in the worst hour of the
+climate year, annual energy and PUE, and water use of adiabatic pre-cooling
+(annual, monthly, peak day, peak hour).
+
+**Engine.** `cooling-sim/model/dtcool/`, standard library only. Entry points
+`engine.run`, `engine.size`; CLI `python3 -m dtcool run|size`.
+
+| Element | Where |
+|---|---|
+| Free-cooling chiller, `approach_band`: free fraction between supply − 5 K and return − 2 K; COP = η_Carnot Te/(Tc − Te) clamped; fan cube law with floor | `units/fc_chiller.FreeCoolingChiller` |
+| Dry cooler: fixed approach, floating supply, hours over target and limit | `units/dry_cooler.DryCooler` |
+| Adiabatic pads: t_on = t_db − ε(t_db − t_wb) limited by max drop; water = ṁ_air cp Δt / h_fg × overspray; strategies E1/E2 | `units/adiabatic.Adiabatic` |
+| Capacity derate above rating ambient; sizing: peak duty = heat × (1 + ride-through/recharge), duty = ⌈peak/capacity⌉, + n | `units/base.derated`, `loop.Loop.size` |
+| Site hour: UPS, mechanical UPS and transformer losses, house load | `site.Site.hour` |
+| Psychrometrics (ASHRAE Fundamentals 2017 ch. 1: Hyland–Wexler, wet bulb eq. 33/35) | `psychro` |
+| Climate QA, design points from data, multi-year spread | `climate.qa`, `climate.design_points`, `engine.run` |
+
+**Inputs.** A site file per site, every value with source and grade; nulls
+refuse when used (`params.py`). Public tests use the synthetic reference sites
+(`reference-sites/`) through `brief.convert` and `synthclimate.generate`; the
+converter's L-grade defaults are one table, `brief.DEFAULTS`. Project site
+files and climates are in the private config repo.
+
+**Verification.** `cd cooling-sim && PYTHONPATH=model python3 -m pytest model/tests`.
+Unit models and sizing worked by hand; V5 energy balance (heat rejected = loop
+heat + compressor input, site kW = sum of its parts, within 1 W) every hour on
+every reference site. The port reproduces the reference options model and a
+project's water, compressor and sizing figures within 0.7 % (V1–V4, run with
+`DTCOOL_SITES_DIR` set; they skip in CI). Checked, not verified against vendor
+part-load data.
+
+**Placeholders.** Unit formulation constants (approach band, Carnot fraction,
+fan specific power), linear derate, pad effectiveness 0.75 and overspray 1.25,
+design air temperature rise 10 K: all grade L until vendor tables (Phase 4).
+Flat IT load. Pump flow increase on dry-cooler over-target hours not modelled.
+
 ---
 
 ## Not calculations
@@ -304,6 +344,7 @@ and dry cooler figures C8 cites), `site/`, `vm-setup/`.
 | Ezystrut tray catalogue | C4 | `tools/data_pull_vendor.sh` |
 | Solved CFD cases | C6 (C7 uses the committed extract) | `cfd-cabinet-cooling/README.md` |
 | Rev B piping benchmark | C5 | project data, `piping/private/` |
+| Project site files, climates and golden figures | C10 | private config repo, `cooling-sim/`; set `DTCOOL_SITES_DIR` |
 
 The standards are Standards Australia copyright and the catalogues are vendor
 data; the code that reads them is open, the tables are not.

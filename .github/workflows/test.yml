@@ -23,7 +23,8 @@ jobs:
 
       # digital-twin and liquid-twin are packages whose tests import them;
       # piping and trays need only pytest, and jsonschema for one API test;
-      # site-placement needs shapely, scipy and matplotlib.
+      # site-placement needs shapely, scipy and matplotlib. power-sim and
+      # cooling-sim are standard library only and run from the checkout.
       - name: Install
         run: pip install -e './digital-twin[dev]' -e './liquid-twin[dev]' jsonschema -r site-placement/requirements.txt
 
