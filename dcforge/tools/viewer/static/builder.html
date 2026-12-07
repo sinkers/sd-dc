@@ -1,0 +1,60 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Cluster Builder</title><meta name="description" content="Pick an architecture, GPU platform, server and count; the dcforge generator runs in the browser (Pyodide).">
+<!--HEAD_LIBS-->
+<link rel="stylesheet" href="app.css">
+<style>
+.bwrap{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:16px;align-items:start}
+.step{background:var(--sheet);border:1px solid var(--rule);border-radius:4px;margin-bottom:14px}
+.step>header{display:flex;gap:12px;align-items:center;padding:10px 14px;border-bottom:1px solid var(--rule)}
+.step>header .n{font:600 13px var(--f-num);width:24px;height:24px;border-radius:2px;background:var(--ink);color:var(--sheet);display:grid;place-items:center}
+.step>header h2{font:600 15px var(--f-ui);margin:0}
+.step>header .pick{margin-left:auto;font:500 12px var(--f-num);color:var(--ink-3);text-align:right}
+.step .body{padding:12px 14px}
+.opts{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:8px}
+.opt{border:1px solid var(--rule);border-radius:3px;padding:9px 11px;cursor:pointer;background:var(--sheet);text-align:left;display:flex;flex-direction:column;gap:3px;min-height:64px}
+.opt:hover{border-color:var(--ink-3)}
+.opt.on{border-color:var(--ink);box-shadow:inset 3px 0 0 var(--accent)}
+.opt .t{font:600 13.5px/1.2 var(--f-ui)}
+.opt .s{font-size:12px;color:var(--ink-3);line-height:1.3}
+.opt .m{font:500 11px var(--f-num);color:var(--ink-2);display:flex;gap:8px;flex-wrap:wrap}
+.opt.dim{opacity:.55}
+.stat{display:inline-flex;align-items:center;gap:4px;font:600 10.5px var(--f-num);text-transform:uppercase}
+.stat.ok{color:var(--good)}.stat.warn{color:var(--warn)}.stat.unk{color:var(--ink-3)}
+.form{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:12px}
+.form label{display:flex;flex-direction:column;gap:4px;font:500 11px var(--f-ui);text-transform:uppercase;letter-spacing:.06em;color:var(--ink-3)}
+.form input,.form select{height:34px;border:1px solid var(--rule);background:var(--sheet);border-radius:3px;padding:0 9px;font:500 14px var(--f-num);color:var(--ink);text-transform:none;letter-spacing:0}
+.form .hint{font:400 11.5px var(--f-ui);text-transform:none;letter-spacing:0;color:var(--ink-3)}
+.seg{display:inline-flex;border:1px solid var(--rule);border-radius:3px;overflow:hidden;height:34px}
+.seg button{padding:0 12px}
+.go{width:100%;height:46px;border:0;border-radius:3px;background:var(--accent);color:#fff;font:600 15px var(--f-ui);cursor:pointer;letter-spacing:.02em}
+.go:disabled{opacity:.5;cursor:default}
+.summary{position:sticky;top:12px}
+.summary .kv{font-size:12.5px}
+.log{font:500 11.5px/1.5 var(--f-num);color:var(--ink-3);margin-top:10px;white-space:pre-wrap;max-height:200px;overflow:auto}
+.err{color:var(--bad)}
+.sus{display:flex;flex-wrap:wrap;gap:4px}
+.sus button{min-width:40px;height:34px;border:1px solid var(--rule);background:var(--sheet);border-radius:3px;cursor:pointer;font:500 13px var(--f-num);color:var(--ink-2)}
+.sus button.pt{color:var(--ink);font-weight:600}
+.sus button.on{background:var(--ink);color:var(--sheet);border-color:var(--ink)}
+.readout{display:grid;grid-template-columns:repeat(4,auto);gap:0;border:1px solid var(--rule);border-radius:3px;overflow:hidden}
+.readout>div{padding:6px 12px;box-shadow:0 0 0 .5px var(--rule)}
+.readout .k{font:500 10.5px var(--f-ui);text-transform:uppercase;letter-spacing:.06em;color:var(--ink-3)}
+.readout .v{font:500 17px var(--f-num)}
+@media (max-width:900px){.bwrap{grid-template-columns:1fr}.summary{position:static}}
+</style></head><body>
+<div id="builder">
+<header class="bar"><div class="top"><div><div class="eyebrow"><span>dcforge</span><span id="cat-meta"></span></div><h1>Cluster builder</h1>
+<div class="sub">Architecture → GPU platform → server (any vendor that fits) → count. The generator runs in your browser (Pyodide) against the research database.</div></div>
+<div class="tools"><button class="ibtn" data-act="theme" title="Light / dark">◐</button></div></div><div style="height:14px"></div></header>
+<main><div class="bwrap"><div id="steps"></div><aside class="summary"><div class="card"><h3>Request</h3><div class="kv" id="req"></div>
+<button class="go" id="go" style="margin-top:14px" disabled>Generate layout</button><div class="log" id="log"></div></div></aside></div></main>
+</div>
+<div id="app" style="display:none"></div>
+<script src="app.js"></script>
+<script src="views2.js"></script>
+<script src="views3.js"></script>
+<script src="views4.js"></script>
+<script src="views5.js"></script>
+<script src="views6.js"></script>
+<script src="builder.js"></script>
+</body></html>
