@@ -1,6 +1,17 @@
-"""Thin data layer: SQLAlchemy Core, Postgres in production, SQLite in dev and tests (TOOLKIT.md section 13.3).
+"""Thin data layer (TOOLKIT.md section 13.3).
 
-Timestamps are ISO-8601 UTC text so both engines sort and compare them the same way. JSON columns use the generic
+Two stores sit behind one interface, chosen by the URL given to `open_db`:
+
+- `SqlDB`: SQLAlchemy Core, Postgres in production, SQLite in dev and tests.
+- `DynamoDB` (`db_dynamo.py`, URL `dynamodb://<table>?region=..&endpoint=..`): one DynamoDB table for serverless
+  deployments.
+
+The interface is the generic table calls (`insert`, `one`, `all`, `update`, `delete`, `count`), the layout blob
+store, events and purge, plus four named queries (`active_overrides`, `overrides_at`, `list_corrections`,
+`usage_counts`). The service never builds SQL itself, so a store only has to implement this class's methods.
+`order=` is a column name, `-name` for descending.
+
+Timestamps are ISO-8601 UTC text so every store sorts and compares them the same way. JSON columns use the generic
 JSON type (json on Postgres, text on SQLite). `create_all` makes the schema; Alembic comes with the first change
 after go-live.
 """
@@ -12,7 +23,7 @@ import hashlib
 import json
 
 from sqlalchemy import (JSON, Boolean, Column, ForeignKey, Integer, LargeBinary, MetaData, String, Table, Text,
-                        create_engine, delete, func, insert, select, update)
+                        create_engine, delete, func, insert, or_, select, update)
 from sqlalchemy.pool import StaticPool
 
 md = MetaData()
@@ -152,7 +163,22 @@ def canonical(obj):
     return json.dumps(obj, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
 
 
-class DB:
+def _order(table, order):
+    """order: a column name ("id"), "-name" for descending, or (older callers) a SQLAlchemy column clause."""
+    if order is None or not isinstance(order, str):
+        return order
+    return table.c[order[1:]].desc() if order.startswith("-") else table.c[order]
+
+
+def open_db(url):
+    """The store for a database URL: dynamodb://... -> DynamoDB, anything else -> SQLAlchemy."""
+    if url.startswith("dynamodb://"):
+        from .db_dynamo import DynamoDB
+        return DynamoDB(url)
+    return SqlDB(url)
+
+
+class SqlDB:
     def __init__(self, url):
         kw = {}
         if url.startswith("sqlite"):
@@ -177,7 +203,7 @@ class DB:
     def all(self, table, order=None, limit=None, **where):
         q = select(table).where(*[table.c[k] == v for k, v in where.items() if v is not None])
         if order is not None:
-            q = q.order_by(order)
+            q = q.order_by(_order(table, order))
         if limit:
             q = q.limit(limit)
         with self.engine.connect() as c:
@@ -199,6 +225,35 @@ class DB:
         with self.engine.connect() as c:
             return c.execute(select(func.count()).select_from(table).where(
                 *[table.c[k] == v for k, v in where.items()])).scalar_one()
+
+    # named queries (the only ones that are not plain equality on one table) -----------------------------------
+    def active_overrides(self, owner_id, layout_id=None):
+        """Active overrides of owner_id that apply to all layouts, plus those of layout_id when given."""
+        o = overrides.c
+        return self.query(select(overrides).where(o.owner_id == owner_id, o.active.is_(True),
+                                                  or_(o.layout_id.is_(None), o.layout_id == (layout_id or -1))))
+
+    def overrides_at(self, owner_id, scope, target, layout_id=None):
+        """Active overrides with this scope and target and exactly this layout_id (None = all-layout overrides)."""
+        o = overrides.c
+        return self.query(select(overrides).where(o.owner_id == owner_id, o.scope == scope, o.target == target,
+                                                  o.active.is_(True),
+                                                  o.layout_id.is_(None) if layout_id is None
+                                                  else o.layout_id == layout_id))
+
+    def list_corrections(self, submitter_id=None, status=None):
+        q = select(corrections).order_by(corrections.c.id)
+        if submitter_id is not None:
+            q = q.where(corrections.c.submitter_id == submitter_id)
+        if status:
+            q = q.where(corrections.c.status == status)
+        return self.query(q)
+
+    def usage_counts(self, since):
+        """[{user_id, action, n, last}] for events at or after `since` (both kinds)."""
+        e = events.c
+        return self.query(select(e.user_id, e.action, func.count().label("n"), func.max(e.at).label("last"))
+                          .where(e.at >= since).group_by(e.user_id, e.action))
 
     # layout blobs (content-addressed) ---------------------------------------------------------------------
     def put_layout(self, layout):
@@ -230,3 +285,6 @@ class DB:
                 n += c.execute(delete(events).where(events.c.kind == "audit", events.c.at < ago(audit_days))).rowcount
             c.execute(delete(sessions).where(sessions.c.expires_at < now()))
         return n
+
+
+DB = SqlDB          # older name, kept for callers outside this package
