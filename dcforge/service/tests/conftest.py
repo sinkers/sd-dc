@@ -44,9 +44,16 @@ def catalogue():
 
 
 PG = os.environ.get("REFARCH_TEST_DATABASE_URL")   # e.g. postgresql+psycopg://u:p@127.0.0.1:55432/refarch
+# DynamoDB Local, e.g. docker run -d -p 8000:8000 amazon/dynamodb-local -jar DynamoDBLocal.jar -inMemory
+DDB = os.environ.get("DCFORGE_TEST_DYNAMODB") or os.environ.get("REFARCH_TEST_DYNAMODB")   # http://127.0.0.1:8000
 
 
 def _db_url(tmp_path, name):
+    if DDB:
+        import uuid
+        os.environ.setdefault("AWS_ACCESS_KEY_ID", "local")
+        os.environ.setdefault("AWS_SECRET_ACCESS_KEY", "local")
+        return f"dynamodb://t{uuid.uuid4().hex[:12]}-{name}?endpoint={DDB}&region=local&create=1"
     if not PG:
         return f"sqlite:///{tmp_path}/{name}.sqlite"
     from sqlalchemy import create_engine
