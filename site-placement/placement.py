@@ -7,7 +7,8 @@ No site, vendor or rule value lives in this file. A project file names the JSON 
   catalogue    equipment types: body, plinth, height, tags, lift radius, ports, faces
   rules        the rule list. Every rule has an id, a kind (must | feasibility) and a type from RULE_TYPES
   connections  link kinds (cable make-up or pipe), unit costs, tray height
-  ontology     optional. Classes of plant and the relations between them; links are generated from it
+  ontology     optional. Classes of plant and the relations between them; links are generated from it.
+               An IndustroML ontology document (meta.format "IndustroML-Ontology") or the legacy form
   layout       item positions, walls, zones, moved fixed objects, links          (evaluate)
   search       variables, derived expressions and a layout template             (search)
 
@@ -35,6 +36,8 @@ import time
 
 import numpy as np
 import shapely
+
+import industroml_ontology
 from scipy import ndimage
 from scipy.optimize import linear_sum_assignment
 from shapely.geometry import LineString, Point, Polygon, box
@@ -68,6 +71,9 @@ def _natural(s):
 
 def load(path):
     with open(path) as f:
+        if str(path).lower().endswith((".yaml", ".yml")):
+            import yaml   # only YAML files need PyYAML
+            return yaml.safe_load(f)
         return json.load(f)
 
 
@@ -171,6 +177,8 @@ class Model:
         get = lambda k: load(os.path.join(self.dir, self.project[k]))
         self.site, self.cat, self.rules, self.conn = get("site"), get("catalogue")["types"], get("rules"), get("connections")
         self.onto = get("ontology") if self.project.get("ontology") else None
+        if industroml_ontology.is_industroml(self.onto):
+            self.onto = industroml_ontology.to_legacy(self.onto, self.site)
         if self.onto:
             for r in self.onto["relations"]:
                 for end in ("from", "to"):
@@ -221,10 +229,12 @@ class Model:
     # ------------------------------------------------------------------ ontology: what connects to what
     def members(self, L, cls):
         """Members of an ontology class in this layout -> [(name, link reference prefix, (x, y), group, Item or None)].
-        A class collects items by catalogue 'types' or 'tag', site 'points' and 'fixed' objects."""
+        A class collects items by catalogue 'types' or 'tag', site 'points' and 'fixed' objects. 'match' (from an
+        IndustroML ontology) takes items whose catalogue type has one of the 'kinds' and that carry every one of the 'labels'."""
         c, out = self.onto["classes"][cls], []
+        match = lambda it, m: (not m["kinds"] or it.t.get("kind") in m["kinds"]) and set(m["labels"]) <= it.tags  # noqa: E731
         for k, it in L.items.items():
-            if it.type in c.get("types", ()) or c.get("tag") in it.tags:
+            if it.type in c.get("types", ()) or c.get("tag") in it.tags or any(match(it, m) for m in c.get("match", ())):
                 out.append((k, k, (it.x, it.y), it.group, it))
         for k in c.get("points", ()):
             p = self.site["points"][k]

@@ -26,7 +26,8 @@ layouts against each other. They are not an estimate.
 
 | File | Holds |
 |---|---|
-| `ontology.json` | 15 classes and 13 relations in three views. Diagrams: `ontology_electrical.png`, `ontology_mechanical.png`, `ontology_data.png` |
+| `ontology.industroml.json` | 15 classes and 13 relations in three domains, as an IndustroML ontology document. The project uses this one. Diagrams: `ontology_electrical.png`, `ontology_mechanical.png`, `ontology_data.png` |
+| `ontology.json` | The same ontology in the legacy form, kept to show both give the same 172 links and the same ontology rule result |
 | `layout-A-rows.json` | Transformers in a row 35 m from the hall, generators in a second row 55 m out |
 | `layout-B-inline.json` | Each lineup close-coupled in a line: power train, transformer, generator |
 | `search.json` | Seven variables: five shared by the 24 lineups, two by the six cooling groups. Starts from B |

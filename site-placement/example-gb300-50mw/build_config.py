@@ -44,19 +44,21 @@ dump("site.json", {
 })
 
 # ---------------------------------------------------------------- catalogue
-def typ(body, plinth, height, tags, ports, radius=30 * M):
-    return {"body": body, "plinth": plinth, "height": height, "tags": tags, "lift": {"radius": radius}, "ports": ports, "verified": False, "note": NOTE}
+def typ(kind, body, plinth, height, tags, ports, radius=30 * M):
+    """kind is the IndustroML asset kind: what an IndustroML ontology class selects by."""
+    return {"kind": kind, "body": body, "plinth": plinth, "height": height, "tags": tags, "lift": {"radius": radius}, "ports": ports,
+            "verified": False, "note": NOTE}
 
 dump("catalogue.json", {"types": {
-    "TX": typ([3200, 2600], [4000, 3400], 3000, ["hv", "oil"], {"mv": [0, 0, 0], "lv": [0, 0, 2500]}),
-    "PT": typ([14000, 4000], [14600, 4600], 4000, ["power"], {"out": [7000, 0, 4000], "tx": [-7000, -1000, 4000], "gen": [-7000, 1000, 4000]}),
-    "GEN": typ([13000, 3400], [13600, 4000], 4500, ["gen"], {"lv": [6500, 0, 4000], "fuel": [-6500, 0, 500]}),
-    "MVSW": typ([16000, 5000], [16600, 5600], 3500, ["hv"], {"in": [8000, 0, 0], "out": [0, 0, 0]}),
-    "DC": typ([12000, 2400], [12000, 2400], 2800, ["cooler"], {"pipe": [6000, 0, 1000]}),
-    "HTP": typ([12000, 3500], [12600, 4100], 3500, ["pump"], {"coolers": [0, 1750, 1500], "out": [0, -1750, 1500]}),
-    "CH": typ([12000, 2300], [12000, 2300], 2600, ["chiller"], {"pipe": [6000, 0, 1000]}),
-    "LTP": typ([9000, 3000], [9600, 3600], 3200, ["pump"], {"chillers": [-4500, 0, 1500], "out": [4500, 0, 1500]}),
-    "FUEL": typ([10000, 3000], [11000, 4000], 3200, ["fuel"], {"out": [0, 0, 500]}),
+    "TX": typ("transformer", [3200, 2600], [4000, 3400], 3000, ["hv", "oil"], {"mv": [0, 0, 0], "lv": [0, 0, 2500]}),
+    "PT": typ("ups", [14000, 4000], [14600, 4600], 4000, ["power"], {"out": [7000, 0, 4000], "tx": [-7000, -1000, 4000], "gen": [-7000, 1000, 4000]}),
+    "GEN": typ("generator", [13000, 3400], [13600, 4000], 4500, ["gen"], {"lv": [6500, 0, 4000], "fuel": [-6500, 0, 500]}),
+    "MVSW": typ("switchboard", [16000, 5000], [16600, 5600], 3500, ["hv"], {"in": [8000, 0, 0], "out": [0, 0, 0]}),
+    "DC": typ("dry_cooler", [12000, 2400], [12000, 2400], 2800, ["cooler"], {"pipe": [6000, 0, 1000]}),
+    "HTP": typ("pump", [12000, 3500], [12600, 4100], 3500, ["pump", "facility-water"], {"coolers": [0, 1750, 1500], "out": [0, -1750, 1500]}),
+    "CH": typ("chiller", [12000, 2300], [12000, 2300], 2600, ["chiller"], {"pipe": [6000, 0, 1000]}),
+    "LTP": typ("pump", [9000, 3000], [9600, 3600], 3200, ["pump", "chilled-water"], {"chillers": [-4500, 0, 1500], "out": [4500, 0, 1500]}),
+    "FUEL": typ("tank", [10000, 3000], [11000, 4000], 3200, ["fuel"], {"out": [0, 0, 500]}),
 }})
 
 # ---------------------------------------------------------------- connections (link kinds and unit costs)
@@ -80,6 +82,74 @@ dump("connections.json", {
     }})
 
 # ---------------------------------------------------------------- ontology
+# ontology.industroml.json is the one the project uses. ontology.json is the same ontology in the legacy form, kept so
+# the tests can show both give the same result.
+inlets = sorted((k for k in points if k.startswith("INLET")), key=lambda s: (s[6], int(s[7:])))
+dump("ontology.industroml.json", {
+    "meta": {"format": "IndustroML-Ontology", "version": "0.2", "name": "50 MW AI hall, yard plant",
+             "note": "Synthetic. Classes of plant and what each connects to. Multiplicity reads from : to. A relation with "
+                     "routed: false is recorded and checked but not drawn as a link or costed. 'kind' is a link kind in "
+                     "connections.json; 'kinds' of a class are IndustroML asset kinds, matched to the catalogue's 'kind'."},
+    "classes": [
+        {"id": "utility", "name": "Utility connection", "where": "external", "points": ["UTILITY-A", "UTILITY-B"], "min": 2},
+        {"id": "mv-switchboard", "name": "MV switchboard", "where": "yard", "kinds": ["switchboard"], "labels": ["hv"]},
+        {"id": "transformer", "name": "Transformer", "where": "yard", "kinds": ["transformer"]},
+        {"id": "generator", "name": "Generator", "where": "yard", "kinds": ["generator"]},
+        {"id": "power-train", "name": "Power train", "where": "yard", "kinds": ["ups"], "note": "UPS and LV switchboard module"},
+        {"id": "hall-inlet", "name": "Hall busway inlet", "where": "hall", "points": inlets},
+        {"id": "dry-cooler", "name": "Dry cooler", "where": "yard", "kinds": ["dry_cooler"]},
+        {"id": "fw-pumps", "name": "Facility water pump plant", "where": "yard", "kinds": ["pump"], "labels": ["facility-water"]},
+        {"id": "fw-entry", "name": "Facility water entry", "where": "hall", "points": sorted(k for k in points if k.startswith("FW-")),
+         "note": "CDU row header"},
+        {"id": "chiller", "name": "Chiller", "where": "yard", "kinds": ["chiller"]},
+        {"id": "chw-pumps", "name": "Chilled water pump plant", "where": "yard", "kinds": ["pump"], "labels": ["chilled-water"]},
+        {"id": "chw-entry", "name": "Chilled water entry", "where": "hall", "points": ["CHW-W", "CHW-E"],
+         "note": "air handling for the 10 % of heat left in air"},
+        {"id": "fuel-tank", "name": "Bulk fuel tank", "where": "yard", "kinds": ["tank"]},
+        {"id": "carrier", "name": "Carrier network", "where": "external", "points": ["CARRIER-1", "CARRIER-2"], "min": 2},
+        {"id": "mmr", "name": "Meet-me room", "where": "hall", "points": ["MMR-1", "MMR-2"], "min": 2},
+    ],
+    "relations": [
+        dict(id="mv-incomer", domain="electrical", **{"from": "utility", "to": "mv-switchboard"}, multiplicity="1:1",
+             type="cable", medium="ac_hv_3ph", connector="high_voltage", kind="MV", service="MV incomer", to_port="in", to_role="in"),
+        dict(id="mv-feeder", domain="electrical", **{"from": "mv-switchboard", "to": "transformer"}, multiplicity="1:N",
+             type="cable", medium="ac_hv_3ph", connector="high_voltage", kind="MV", service="MV feeder",
+             from_port="out", to_port="mv", from_role="out", to_role="in"),
+        dict(id="tx-lv", domain="electrical", **{"from": "transformer", "to": "power-train"}, multiplicity="1:1",
+             type="cable", medium="ac_lv_3ph", connector="low_voltage", kind="LV-5000A", service="LV 5,000 A",
+             from_port="lv", to_port="tx", from_role="out", to_role="in"),
+        dict(id="gen-lv", domain="electrical", **{"from": "generator", "to": "power-train"}, multiplicity="1:1",
+             type="cable", medium="ac_lv_3ph", connector="low_voltage", kind="LV-5000A", service="LV 5,000 A standby",
+             from_port="lv", to_port="gen", from_role="out", to_role="in"),
+        dict(id="pt-inlet", domain="electrical", **{"from": "power-train", "to": "hall-inlet"}, multiplicity="1:1",
+             type="cable", medium="ac_lv_3ph", connector="low_voltage", kind="LV-4000A", service="LV 4,000 A",
+             from_port="out", from_role="out"),
+        dict(id="pt-fw-pumps", domain="electrical", **{"from": "power-train", "to": "fw-pumps"}, multiplicity="N:M",
+             type="cable", medium="ac_lv_3ph", connector="low_voltage", service="LV mechanical supply", routed=False,
+             note="not routed in this example"),
+        dict(id="pt-chw-pumps", domain="electrical", **{"from": "power-train", "to": "chw-pumps"}, multiplicity="N:M",
+             type="cable", medium="ac_lv_3ph", connector="low_voltage", service="LV mechanical supply", routed=False,
+             note="not routed in this example"),
+        dict(id="fw-cooler", domain="mechanical", **{"from": "dry-cooler", "to": "fw-pumps"}, multiplicity="N:1", assign="balanced",
+             type="pipe", medium="pipe_welded", connector="fluid", kind="FW-DN150", service="Facility water", size="DN150",
+             from_port="pipe", to_port="coolers"),
+        dict(id="fw-hall", domain="mechanical", **{"from": "fw-pumps", "to": "fw-entry"}, multiplicity="1:1",
+             type="pipe", medium="pipe_welded", connector="fluid", kind="FW-DN350", service="Facility water", size="DN350",
+             from_port="out"),
+        dict(id="chw-chiller", domain="mechanical", **{"from": "chiller", "to": "chw-pumps"}, multiplicity="N:1", assign="balanced",
+             type="pipe", medium="pipe_welded", connector="fluid", kind="CHW-DN250", service="Chilled water", size="DN250",
+             from_port="pipe", to_port="chillers"),
+        dict(id="chw-hall", domain="mechanical", **{"from": "chw-pumps", "to": "chw-entry"}, multiplicity="1:1",
+             type="pipe", medium="pipe_welded", connector="fluid", kind="CHW-DN400", service="Chilled water", size="DN400",
+             from_port="out"),
+        dict(id="diesel", domain="mechanical", **{"from": "fuel-tank", "to": "generator"}, multiplicity="1:N",
+             type="pipe", medium="pipe_welded", connector="fluid", kind="FUEL-DN50", service="Diesel", size="DN50",
+             from_port="out", to_port="fuel"),
+        dict(id="carrier-fibre", domain="data", **{"from": "carrier", "to": "mmr"}, multiplicity="1:1",
+             type="data_link", medium="ethernet_fiber", connector="data", kind="FIBRE", service="Carrier fibre",
+             note="two diverse entries"),
+    ]})
+
 dump("ontology.json", {
     "_note": "Classes of plant and what each connects to. 'types', 'points' and 'fixed' say which objects of a layout belong to a class. "
              "A relation with a 'kind' is drawn as a link and costed; one without is recorded and checked only. Multiplicity reads from : to.",
@@ -204,6 +274,6 @@ dump("search.json", {
     "penalty": {"per_rule": 1000000, "per_mm": 100}, "temperature": 0.03, "layout": B})
 
 dump("project.json", {"site": "site.json", "catalogue": "catalogue.json", "rules": "rules.json", "connections": "connections.json",
-                      "ontology": "ontology.json", "layout": "layout-B-inline.json", "search": "search.json", "out": "out"})
+                      "ontology": "ontology.industroml.json", "layout": "layout-B-inline.json", "search": "search.json", "out": "out"})
 it_mw = RACKS * RACK_KW / 1000
 print(f"{RACKS} racks x {RACK_KW} kW = {it_mw:.2f} MW IT; liquid {it_mw * LIQUID:.2f} MW, air {it_mw * (1 - LIQUID):.2f} MW")

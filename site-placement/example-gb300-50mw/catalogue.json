@@ -1,6 +1,7 @@
 {
  "types": {
   "TX": {
+   "kind": "transformer",
    "body": [
     3200,
     2600
@@ -33,6 +34,7 @@
    "note": "invented for the example"
   },
   "PT": {
+   "kind": "ups",
    "body": [
     14000,
     4000
@@ -69,6 +71,7 @@
    "note": "invented for the example"
   },
   "GEN": {
+   "kind": "generator",
    "body": [
     13000,
     3400
@@ -100,6 +103,7 @@
    "note": "invented for the example"
   },
   "MVSW": {
+   "kind": "switchboard",
    "body": [
     16000,
     5000
@@ -131,6 +135,7 @@
    "note": "invented for the example"
   },
   "DC": {
+   "kind": "dry_cooler",
    "body": [
     12000,
     2400
@@ -157,6 +162,7 @@
    "note": "invented for the example"
   },
   "HTP": {
+   "kind": "pump",
    "body": [
     12000,
     3500
@@ -167,7 +173,8 @@
    ],
    "height": 3500,
    "tags": [
-    "pump"
+    "pump",
+    "facility-water"
    ],
    "lift": {
     "radius": 30000
@@ -188,6 +195,7 @@
    "note": "invented for the example"
   },
   "CH": {
+   "kind": "chiller",
    "body": [
     12000,
     2300
@@ -214,6 +222,7 @@
    "note": "invented for the example"
   },
   "LTP": {
+   "kind": "pump",
    "body": [
     9000,
     3000
@@ -224,7 +233,8 @@
    ],
    "height": 3200,
    "tags": [
-    "pump"
+    "pump",
+    "chilled-water"
    ],
    "lift": {
     "radius": 30000
@@ -245,6 +255,7 @@
    "note": "invented for the example"
   },
   "FUEL": {
+   "kind": "tank",
    "body": [
     10000,
     3000
