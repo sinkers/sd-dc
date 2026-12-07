@@ -120,6 +120,7 @@ class Service:
                                          settings.project_dir or None,
                                          allow_private=settings.dev or settings.allow_private_catalogue)
         self.exporters = {"json": self._export_json, "request": self._export_request}
+        self.github_http = None             # an httpx.Client for the GitHub REST apply path (tests inject a mock)
 
     # ------------------------------------------------------------------------------------------------ meta
     def health(self):
@@ -740,7 +741,7 @@ class Service:
                            "change it in the overlay by hand, then record it with mark-applied")
         c = self._corr_view(r)
         try:
-            res = gitapply.apply_correction(self.settings, c, rel)
+            res = gitapply.apply_correction(self.settings, c, rel, http=self.github_http)
         except gitapply.ApplyError as e:
             self.db.update(D.corrections, {"id": cid}, status="apply_failed", apply_error=str(e)[:2000])
             self._event(actor, "correction.apply_failed", "audit", "correction", cid, {"error": str(e)[:300]})

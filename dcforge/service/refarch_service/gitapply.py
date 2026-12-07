@@ -4,6 +4,14 @@ default sinkers/dcforge-data; TOOLKIT.md section 13.4, DEPLOY-CONTRACT.md sectio
 The YAML is patched with ruamel.yaml round-trip, so comments, key order and quoting elsewhere in the file are kept.
 Push authenticates with GH_TOKEN through a credential helper that reads the environment at run time; the token is
 never written to disk, a remote URL or a log line.
+
+Two ways to write the change:
+
+- `DCFORGE_GIT_REPO=<path>`: a local clone of the data repo; push with GH_TOKEN through a credential helper that
+  reads the environment at run time, then `gh pr create`.
+- `DCFORGE_GIT_REPO` unset: the GitHub REST API only, on DCFORGE_DATA_REPO, for hosts with no git clone or `gh`
+  (AWS Lambda): read the file at the base branch, patch it here, create the branch, put the file, open the PR.
+  GH_TOKEN is a fine-grained token limited to that repo (Contents and Pull requests: read and write).
 """
 from __future__ import annotations
 
@@ -14,6 +22,8 @@ import pathlib
 import subprocess
 import sys
 import tempfile
+import base64
+import urllib.parse
 
 from ruamel.yaml import YAML
 from ruamel.yaml.comments import CommentedMap, CommentedSeq
@@ -330,13 +340,33 @@ def _git(settings, *args):
     return base + list(args)
 
 
-def apply_correction(settings, c, rel_file):
+def _texts(c):
+    """-> (PR title, PR body, commit message with trailers)."""
+    ev = c.get("evidence") or {}
+    title = f"dcforge correction #{c['id']}: {c['target']} {'.'.join(c['path'])} = {c['new_value']!r}"[:200]
+    body = "\n".join([
+        f"Correction #{c['id']} from the dcforge service.",
+        "",
+        f"- Target: `{c['target']}` field `{'.'.join(c['path'])}`",
+        f"- Old: `{c.get('old_value')!r}`  New: `{c['new_value']!r}`  Basis: `{c['basis']}`",
+        f"- Evidence: {ev.get('document') or ''} {ev.get('url') or ''} {('page ' + str(ev['page'])) if ev.get('page') else ''}".rstrip(),
+        f"- Note: {ev.get('note') or ''}",
+        f"- Review comment: {c.get('review_comment') or ''}",
+    ])
+    msg = (f"{title}\n\n{body}\n\nCorrection-Id: {c['id']}\nSubmitted-by: {c.get('submitter_email')}\n"
+           f"Approved-by: {c.get('reviewer_email')}\nEvidence: {ev.get('url') or ev.get('document') or ''}\n")
+    return title, body, msg
+
+
+def apply_correction(settings, c, rel_file, http=None):
     """c: correction dict with id, path, new_value, basis, evidence, submitter_email, reviewer_email, created_at,
     reviewed_at, old_value, title. rel_file: the item's file relative to the data root. -> {mode, ref, branch, file}."""
     if settings.apply_mode == "off":
         raise ApplyError("DCFORGE_APPLY_MODE=off: apply by hand and record it with mark-applied")
     if not settings.git_repo:
-        raise ApplyError(f"DCFORGE_GIT_REPO is not set (a clone of {settings.data_repo} the service may branch in)")
+        if not settings.data_repo:
+            raise ApplyError("set DCFORGE_GIT_REPO (a local clone) or DCFORGE_DATA_REPO (owner/repo, GitHub REST API)")
+        return apply_via_api(settings, c, rel_file, http)
     repo = pathlib.Path(settings.git_repo)
     if not (repo / ".git").exists():
         raise ApplyError(f"REFARCH_GIT_REPO {repo} is not a git clone")
@@ -358,19 +388,7 @@ def apply_correction(settings, c, rel_file):
         patch_file(target, list(c["path"]), c["new_value"], c)
         rel = str(target.relative_to(wt))
         _run(_git(settings, "add", rel), wt, env)
-        ev = c.get("evidence") or {}
-        title = f"dcforge correction #{c['id']}: {c['target']} {'.'.join(c['path'])} = {c['new_value']!r}"[:200]
-        body = "\n".join([
-            f"Correction #{c['id']} from the dcforge service.",
-            "",
-            f"- Target: `{c['target']}` field `{'.'.join(c['path'])}`",
-            f"- Old: `{c.get('old_value')!r}`  New: `{c['new_value']!r}`  Basis: `{c['basis']}`",
-            f"- Evidence: {ev.get('document') or ''} {ev.get('url') or ''} {('page ' + str(ev['page'])) if ev.get('page') else ''}".rstrip(),
-            f"- Note: {ev.get('note') or ''}",
-            f"- Review comment: {c.get('review_comment') or ''}",
-        ])
-        msg = (f"{title}\n\n{body}\n\nCorrection-Id: {c['id']}\nSubmitted-by: {c.get('submitter_email')}\n"
-               f"Approved-by: {c.get('reviewer_email')}\nEvidence: {ev.get('url') or ev.get('document') or ''}\n")
+        title, body, msg = _texts(c)
         _run(_git(settings, "commit", "-q", "-m", msg), wt, env)
         sha = _run(["git", "rev-parse", "HEAD"], wt, env)
         if settings.apply_mode == "commit":
@@ -389,3 +407,91 @@ def apply_correction(settings, c, rel_file):
             tmp.rmdir()
         except OSError:
             pass
+
+
+# ------------------------------------------------------------------------------------------- GitHub REST API
+
+PR_FOOTER = "\n\nOpened by the dcforge service for a maintainer to review and merge."
+
+
+def _gh(http, settings, method, path, **kw):
+    import httpx
+    headers = {"Accept": "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28",
+               "User-Agent": "dcforge-service"}
+    if settings.gh_token:
+        headers["Authorization"] = f"Bearer {settings.gh_token}"
+    try:
+        r = http.request(method, settings.github_api.rstrip("/") + path, headers=headers, timeout=30, **kw)
+    except httpx.HTTPError as e:
+        raise ApplyError(f"GitHub {method} {path.split('?')[0]}: {type(e).__name__}") from None
+    return r
+
+
+def _ok(r, what):
+    if r.status_code >= 300:
+        try:
+            msg = r.json().get("message", "")
+        except ValueError:
+            msg = r.text[:200]
+        raise ApplyError(f"GitHub {what} failed: HTTP {r.status_code} {msg}"[:500])
+    return r.json() if r.content else {}
+
+
+def apply_via_api(settings, c, rel_file, http=None):
+    """The same change as apply_correction, made with the GitHub REST API only. -> {mode, ref, branch, sha, file}."""
+    import httpx
+    own = http is None
+    http = http or httpx.Client()
+    repo, base = settings.data_repo.strip("/"), settings.git_base
+    q = urllib.parse.quote
+    rel = f"{settings.git_subdir.strip('/')}/{rel_file}" if settings.git_subdir else rel_file
+    branch = f"refarch/correction-{c['id']}"
+    try:
+        base_sha = _ok(_gh(http, settings, "GET", f"/repos/{repo}/git/ref/heads/{q(base, safe='')}"),
+                       f"read branch {base}")["object"]["sha"]
+        f = _gh(http, settings, "GET", f"/repos/{repo}/contents/{q(rel)}?ref={q(base, safe='')}")
+        if f.status_code == 404:
+            raise ApplyError(f"{rel_file} not found on {repo}@{base}")
+        f = _ok(f, f"read {rel}")
+        before = base64.b64decode(f["content"]).decode()
+        tmp = pathlib.Path(tempfile.mkdtemp(prefix=f"refarch-corr-{c['id']}-"))
+        try:
+            target = tmp / rel                     # keep the path: patch_file tells model files by it
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_text(before)
+            patch_file(target, list(c["path"]), c["new_value"], c)
+            after = target.read_text()
+        finally:
+            import shutil
+            shutil.rmtree(tmp, ignore_errors=True)
+        title, body, msg = _texts(c)
+        if settings.apply_mode == "pr":
+            r = _gh(http, settings, "POST", f"/repos/{repo}/git/refs",
+                    json={"ref": f"refs/heads/{branch}", "sha": base_sha})
+            if r.status_code == 422:              # left over from a failed attempt: restart it from the base
+                _ok(_gh(http, settings, "PATCH", f"/repos/{repo}/git/refs/heads/{q(branch, safe='')}",
+                        json={"sha": base_sha, "force": True}), f"reset branch {branch}")
+            else:
+                _ok(r, f"create branch {branch}")
+        on = branch if settings.apply_mode == "pr" else base
+        put = _ok(_gh(http, settings, "PUT", f"/repos/{repo}/contents/{q(rel)}",
+                      json={"message": msg, "branch": on, "sha": f["sha"],
+                            "content": base64.b64encode(after.encode()).decode()}), f"write {rel}")
+        sha = put["commit"]["sha"]
+        if settings.apply_mode == "commit":
+            return {"mode": "commit", "ref": sha, "branch": base, "file": rel}
+        r = _gh(http, settings, "POST", f"/repos/{repo}/pulls",
+                json={"title": title, "head": branch, "base": base, "body": body + PR_FOOTER})
+        if r.status_code == 422:                  # a PR for this branch is already open
+            owner = repo.split("/")[0]
+            prs = _ok(_gh(http, settings, "GET", f"/repos/{repo}/pulls?state=open&head={q(owner + ':' + branch)}"),
+                      "find the open PR")
+            if not prs:
+                _ok(r, "open the PR")
+            url = prs[0]["html_url"]
+        else:
+            url = _ok(r, "open the PR")["html_url"]
+        return {"mode": "pr", "ref": url, "branch": branch, "sha": sha, "file": rel}
+    finally:
+        if own:
+            http.close()
