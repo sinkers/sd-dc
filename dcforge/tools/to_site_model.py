@@ -3,7 +3,7 @@
 
     python3 tools/to_site_model.py out/<name>/layout.json --site site1 [--oob-base 10.100.0.0/16] > site-model.json
 
-Fills the `design` stage only: site, pods, racks (Rev I ids kept), devices with INTERFACE.md section-2 names and
+Fills the `design` stage only: site, pods, racks (layout ids kept), devices with INTERFACE.md section-2 names and
 section-3.2 role enum, rail/su on IB leaves and node ports, interfaces with OS-style names, cables with printed
 ids, DPUs per the BlueField-3 mode, and an OOB/BMC address plan. `install` and `bringup` fields are present and
 empty (null), as the contract requires. No secrets are ever written; `_ref` fields stay null.
