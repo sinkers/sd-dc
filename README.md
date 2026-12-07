@@ -1,9 +1,9 @@
 # SD-DC — an agentic stack for data centre design
 
 <p align="center">
-  <img src="site/img/twin.png" alt="The digital twin of a 1 MW hall at 709.8 kW sustained load: cyan cold air entering the rack intake faces, an amber exhaust plume rising into the return, containment and fan walls visible, and every rack's inlet, peak, outlet and recirculation listed" width="100%">
+  <img src="site/img/twin.png" alt="The digital twin running its synthetic example hall at 702 kW of IT load: cyan cold air entering the rack intake faces, an amber exhaust plume rising into the return, and every rack's inlet, peak, outlet and recirculation listed" width="100%">
 </p>
-<p align="center"><sub>A 1&nbsp;MW hall at 709.8&nbsp;kW sustained, solved faster than real time and streamed to a browser. Cyan is supply into the rack faces, amber is the exhaust plume. Worst rack 28.85&nbsp;°C against a 35&nbsp;°C envelope</sub></p>
+<p align="center"><sub>The synthetic example hall at 702&nbsp;kW of IT load, solved faster than real time and streamed to a browser. Cyan is supply into the rack faces, amber is the exhaust plume. Worst rack mean intake 29.1&nbsp;°C against a 35&nbsp;°C allowable limit</sub></p>
 
 A data centre is sized, routed, costed and simulated by a dozen different tools
 that do not speak to each other, and a human carries numbers between them. This

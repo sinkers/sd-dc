@@ -4,33 +4,33 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>SD-DC</title>
-<meta name="description" content="An agentic stack for data centre design: cable sizing, pipe and tray routing, CAD and simulation as tools an agent can call.">
-<meta property="og:title" content="SD-DC: an agentic stack for data centre design">
-<meta property="og:description" content="Sizing, routing, drawing and simulating a data centre as tool calls over one machine-readable model.">
-<meta property="og:image" content="https://sinkers.github.io/sd-dc/img/tray_demo.png">
+<meta name="description" content="Open tools for rapid data centre design and validation, driven from an AI agent or chat interface: site layout, cable sizing, pipe and tray routing, cooling and power simulation, CFD and review outputs, each with deterministic checks.">
+<meta property="og:title" content="SD-DC: data centre design tools an agent can call">
+<meta property="og:description" content="Site layout, cable sizing, pipe and tray routing, cooling and power simulation, CFD and review outputs, each a service with a CLI, an HTTP API or MCP, and checks that decide pass or fail.">
+<meta property="og:image" content="https://sinkers.github.io/sd-dc/img/twin.png">
 <style>
 :root {
   --bg: #f6f7f9; --surface: #ffffff; --ink: #14181f; --muted: #5b6573;
   --line: #dde1e7; --accent: #1f6fd1; --accent-2: #d1402b; --good: #1b8a52;
-  --warn: #a8810f; --plan: #6b6b8a; --code: #eef1f5;
+  --warn: #a8810f; --plan: #6b6b8a; --code: #eef1f5; --band: #eef2f7;
   --shadow: 0 1px 2px rgba(20,24,31,.06), 0 4px 16px rgba(20,24,31,.05);
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
     --bg: #0e1116; --surface: #161b22; --ink: #e6e9ee; --muted: #9aa4b2;
     --line: #2a313c; --accent: #5b9df0; --accent-2: #ef7563; --good: #3fbf7f;
-    --warn: #d9b343; --plan: #9b9bbd; --code: #1d232c;
+    --warn: #d9b343; --plan: #9b9bbd; --code: #1d232c; --band: #1b212a;
     --shadow: 0 1px 2px rgba(0,0,0,.4);
   }
 }
 :root[data-theme="dark"] {
   --bg: #0e1116; --surface: #161b22; --ink: #e6e9ee; --muted: #9aa4b2;
   --line: #2a313c; --accent: #5b9df0; --accent-2: #ef7563; --good: #3fbf7f;
-  --warn: #d9b343; --plan: #9b9bbd; --code: #1d232c;
+  --warn: #d9b343; --plan: #9b9bbd; --code: #1d232c; --band: #1b212a;
   --shadow: 0 1px 2px rgba(0,0,0,.4);
 }
 * { box-sizing: border-box; }
-html { -webkit-text-size-adjust: 100%; }
+html { -webkit-text-size-adjust: 100%; scroll-padding-top: 64px; }
 body {
   margin: 0; background: var(--bg); color: var(--ink);
   font: 16px/1.6 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
@@ -38,22 +38,23 @@ body {
 }
 a { color: var(--accent); text-decoration-thickness: 1px; text-underline-offset: 2px; }
 code, pre { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: .88em; }
-code { background: var(--code); padding: .1em .35em; border-radius: 4px; }
+code { background: var(--code); padding: .1em .35em; border-radius: 4px; overflow-wrap: anywhere; }
 pre { background: var(--code); padding: 14px 16px; border-radius: 8px; overflow-x: auto; line-height: 1.5; }
-pre code { background: none; padding: 0; }
-.wrap { max-width: 1080px; margin: 0 auto; padding: 0 16px; }
+pre code { background: none; padding: 0; overflow-wrap: normal; }
+.wrap { max-width: 1120px; margin: 0 auto; padding: 0 16px; }
 header.top {
   border-bottom: 1px solid var(--line); background: var(--surface);
   position: sticky; top: 0; z-index: 5;
 }
 header.top .wrap { display: flex; align-items: center; gap: 20px; height: 56px; }
-.brand { font-weight: 700; letter-spacing: .02em; color: var(--ink); text-decoration: none; }
-nav { display: flex; gap: 18px; margin-left: auto; overflow-x: auto; white-space: nowrap; }
+.brand { white-space: nowrap; font-weight: 700; letter-spacing: .02em; color: var(--ink); text-decoration: none; }
+nav { display: flex; gap: 18px; margin-left: auto; overflow-x: auto; white-space: nowrap; scrollbar-width: none; }
 nav a { color: var(--muted); text-decoration: none; font-size: .92rem; }
 nav a:hover { color: var(--ink); }
-.hero { padding: 56px 0 32px; }
-.hero h1 { font-size: clamp(1.9rem, 4.5vw, 3rem); line-height: 1.15; margin: 0 0 16px; letter-spacing: -.01em; }
-.hero p.lede { font-size: 1.15rem; color: var(--muted); max-width: 46em; margin: 0 0 24px; }
+.hero { padding: 52px 0 28px; }
+.hero h1 { font-size: clamp(1.8rem, 4.2vw, 2.8rem); line-height: 1.15; margin: 0 0 16px; letter-spacing: -.01em; max-width: 22em; }
+.hero p.lede { font-size: 1.12rem; color: var(--ink); max-width: 48em; margin: 0 0 14px; }
+.hero p.sub { color: var(--muted); max-width: 48em; margin: 0 0 24px; }
 .cta { display: flex; gap: 12px; flex-wrap: wrap; }
 .btn {
   display: inline-block; padding: 9px 16px; border-radius: 8px; text-decoration: none;
@@ -72,32 +73,26 @@ figcaption { font-size: .88rem; color: var(--muted); padding: 10px 14px; border-
 section { padding: 40px 0; border-top: 1px solid var(--line); }
 section h2 { font-size: 1.6rem; margin: 0 0 8px; letter-spacing: -.005em; }
 section h3 { font-size: 1.15rem; margin: 28px 0 8px; }
-section > .wrap > p.intro { color: var(--muted); max-width: 48em; margin-top: 0; }
+section > .wrap > p.intro { color: var(--muted); max-width: 50em; margin-top: 0; }
 .grid { display: grid; gap: 16px; }
 .g2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .g3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 @media (max-width: 760px) { .g2, .g3 { grid-template-columns: 1fr; } }
 .card {
   background: var(--surface); border: 1px solid var(--line); border-radius: 12px;
-  padding: 18px 20px; box-shadow: var(--shadow);
+  padding: 18px 20px; box-shadow: var(--shadow); min-width: 0;
 }
 .card h3 { margin-top: 0; }
 .card p { margin: 0; color: var(--muted); }
-.loop {
-  display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 20px 0 8px;
-}
-.loop .step {
-  background: var(--surface); border: 1px solid var(--line); border-radius: 10px;
-  padding: 10px 14px; font-size: .92rem;
-}
-.loop .step b { display: block; }
-.loop .arrow { color: var(--muted); }
+.card p + p { margin-top: 8px; }
 .table-scroll { overflow-x: auto; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); }
 table { border-collapse: collapse; width: 100%; font-size: .9rem; }
 th, td { text-align: left; padding: 8px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
 th { font-weight: 600; color: var(--muted); font-size: .8rem; text-transform: uppercase; letter-spacing: .04em; }
 tr:last-child td { border-bottom: 0; }
-td.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.table-scroll > table:not(.cat) { min-width: 680px; }
+td code { overflow-wrap: normal; white-space: nowrap; }
+td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .pill {
   display: inline-block; font-size: .75rem; font-weight: 600; padding: 2px 8px;
   border-radius: 999px; border: 1px solid currentColor; white-space: nowrap;
@@ -111,7 +106,116 @@ td.num { text-align: right; font-variant-numeric: tabular-nums; white-space: now
 }
 ul.tight { padding-left: 1.2em; margin: 8px 0; }
 ul.tight li { margin: 4px 0; }
+
+/* Tool catalogue */
+table.cat { font-size: .88rem; }
+table.cat td:first-child { white-space: nowrap; }
+table.cat td:first-child a { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-weight: 600; }
+table.cat tr.stage td {
+  background: var(--band); color: var(--ink); font-weight: 700; font-size: .82rem;
+  text-transform: uppercase; letter-spacing: .05em; padding-top: 10px;
+}
+table.cat td.st { white-space: nowrap; }
+table.cat .sub { display: block; color: var(--muted); font-size: .82rem; margin-top: 2px; }
+@media (max-width: 760px) {
+  .table-scroll.stack { overflow: visible; border: 0; background: none; }
+  table.cat, table.cat tbody, table.cat tr, table.cat td { display: block; width: 100%; }
+  table.cat thead { display: none; }
+  table.cat tr {
+    background: var(--surface); border: 1px solid var(--line); border-radius: 10px;
+    margin: 0 0 10px; padding: 6px 0;
+  }
+  table.cat tr.stage { background: none; border: 0; padding: 0; margin: 18px 0 6px; }
+  table.cat tr.stage td { background: none; padding: 0; border: 0; }
+  table.cat td { border: 0; padding: 4px 14px; white-space: normal; }
+  table.cat td:first-child { white-space: normal; }
+  table.cat td[data-label]::before {
+    content: attr(data-label); display: block; font-size: .72rem; font-weight: 600;
+    color: var(--muted); text-transform: uppercase; letter-spacing: .05em;
+  }
+}
+
+/* Diagram */
+.diagram { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 12px; box-shadow: var(--shadow); }
+.diagram svg { display: block; width: 100%; height: auto; }
+.diagram .tall { display: none; }
+@media (max-width: 760px) {
+  .diagram .wide { display: none; }
+  .diagram .tall { display: block; max-width: 420px; margin: 0 auto; }
+}
+svg .bx { fill: var(--surface); stroke: var(--line); stroke-width: 1.5; }
+svg .bx-agent { fill: var(--band); stroke: var(--accent); stroke-width: 1.5; }
+svg .bx-model { fill: var(--band); stroke: var(--line); stroke-width: 1.5; }
+svg .t { fill: var(--ink); font: 600 14px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif; }
+svg .s { fill: var(--muted); font: 12px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif; }
+svg .m { fill: var(--ink); font: 11.5px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+svg .ok { fill: var(--good); font: 600 12px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif; }
+svg .bad { fill: var(--accent-2); font: 600 12px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif; }
+svg .ln { stroke: var(--muted); stroke-width: 1.6; fill: none; }
+svg .ln-fail { stroke: var(--accent-2); stroke-width: 1.6; fill: none; }
+svg .ln-plan { stroke: var(--plan); stroke-width: 1.6; fill: none; stroke-dasharray: 5 4; }
+svg .ah { fill: var(--muted); }
+svg .ah-fail { fill: var(--accent-2); }
+svg .ah-plan { fill: var(--plan); }
+.legend { display: flex; gap: 20px; flex-wrap: wrap; font-size: .85rem; color: var(--muted); margin-top: 10px; }
+.legend span::before { content: ""; display: inline-block; width: 26px; height: 0; margin-right: 6px; vertical-align: middle; border-top: 2px solid var(--muted); }
+.legend span.plan::before { border-top: 2px dashed var(--plan); }
+.legend span.fail::before { border-top-color: var(--accent-2); }
 footer { border-top: 1px solid var(--line); padding: 28px 0 40px; color: var(--muted); font-size: .88rem; }
+
+/* Pipeline explainer */
+.pipe-sec { border-top: 0; padding-top: 8px; }
+.pipe { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 14px; box-shadow: var(--shadow); }
+.pipe-stage svg { display: block; width: 100%; height: auto; }
+.pipe-stage:empty, .pipe-caption:empty { display: none; }
+.pipe-caption { min-height: 4.8em; margin: 10px 4px 0; font-size: .95rem; }
+.pipe-caption b { font-size: 1.02rem; }
+.pipe-caption .tools { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: .85rem; color: var(--muted); }
+.pipe-caption.fail b { color: var(--accent-2); }
+.pipe-bar { display: flex; flex-wrap: wrap; gap: 10px 20px; align-items: center; justify-content: space-between; margin: 10px 4px 0; }
+.pipe-ctl { display: flex; gap: 8px; }
+.pipe-ctl[hidden] { display: none; }
+.pipe-ctl button {
+  font: inherit; font-size: .88rem; padding: 6px 12px; border-radius: 8px; cursor: pointer;
+  border: 1px solid var(--line); background: var(--bg); color: var(--ink);
+}
+.pipe-ctl button:hover { border-color: var(--accent); }
+.pipe-key { display: flex; flex-wrap: wrap; gap: 14px; font-size: .82rem; color: var(--muted); }
+.pipe-key .k::before { content: ""; display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; border: 2px solid; }
+.pipe-key .built::before { border-color: var(--good); }
+.pipe-key .partial::before { border-color: var(--warn); }
+.pipe-key .planned::before { border-color: var(--plan); border-style: dashed; }
+.pipe-list { margin: 14px 0 0; padding-left: 1.6em; font-size: .92rem; }
+.pipe-list li { margin: 6px 0; padding-left: 4px; }
+.pipe-list li::marker { font-weight: 700; }
+.pipe-list li[data-s="built"]::marker { color: var(--good); }
+.pipe-list li[data-s="partial"]::marker { color: var(--warn); }
+.pipe-list li[data-s="planned"]::marker { color: var(--plan); }
+.pipe.animated .pipe-list { display: none; }
+svg .pn rect { fill: var(--surface); stroke-width: 2; transition: fill .35s, stroke-width .35s; }
+svg .pn.built rect { stroke: var(--good); }
+svg .pn.partial rect { stroke: var(--warn); }
+svg .pn.planned rect { stroke: var(--plan); stroke-dasharray: 6 4; }
+svg .pn.done rect { fill: var(--band); }
+svg .pn.cur rect { fill: var(--band); stroke-width: 4; }
+svg .pn .nt { fill: var(--ink); font: 600 12.5px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif; }
+svg .pn .nn { fill: var(--muted); font: 700 12px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+svg .pn .nk { fill: var(--muted); font: 10.5px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+svg .pl { stroke: var(--line); stroke-width: 3; fill: none; }
+svg .pl.lit { stroke: var(--muted); transition: stroke .3s; }
+svg .gate { fill: var(--surface); stroke: var(--muted); stroke-width: 1.5; transition: fill .3s, stroke .3s; }
+svg .gate.pass { fill: var(--good); stroke: var(--good); }
+svg .gate.fail { fill: var(--accent-2); stroke: var(--accent-2); }
+svg .loop { stroke: var(--accent-2); stroke-width: 2.5; fill: none; stroke-dasharray: 7 5; opacity: 0; transition: opacity .3s; }
+svg .loop.on { opacity: 1; animation: dash 1s linear infinite; }
+svg .looptxt { fill: var(--accent-2); font: 600 12px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif; opacity: 0; transition: opacity .3s; }
+svg .looptxt.on { opacity: 1; }
+svg .tok { fill: var(--accent); stroke: var(--surface); stroke-width: 3; transition: transform .6s ease-in-out; }
+@keyframes dash { to { stroke-dashoffset: -24; } }
+@media (prefers-reduced-motion: reduce) {
+  svg .pn rect, svg .gate, svg .tok, svg .pl.lit, svg .loop, svg .looptxt { transition: none; }
+  svg .loop.on { animation: none; }
+}
 </style>
 <!-- generated by sitekit -->
 <link rel="canonical" href="https://sinkers.github.io/sd-dc/">
@@ -119,7 +223,7 @@ footer { border-top: 1px solid var(--line); padding: 28px 0 40px; color: var(--m
 <meta property="og:site_name" content="SD-DC">
 <meta property="og:url" content="https://sinkers.github.io/sd-dc/">
 <meta name="twitter:card" content="summary_large_image">
-<script type="application/ld+json">{"@context": "https://schema.org", "@type": "SoftwareApplication", "name": "SD-DC", "description": "SD-DC is an agentic stack for data centre design: AS/NZS 3008 cable sizing, pipe and tray routing, parametric CAD and simulation as tools an agent can call.", "url": "https://sinkers.github.io/sd-dc/", "author": {"@type": "Person", "name": "Andrew Sinclair"}, "applicationCategory": "DesignApplication", "image": "https://sinkers.github.io/sd-dc/img/tray_demo.png", "codeRepository": "https://github.com/sinkers/sd-dc", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}}</script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "SoftwareApplication", "name": "SD-DC", "description": "SD-DC is a set of open tools for rapid data centre design and validation, driven from an AI agent or chat interface: site layout, AS/NZS 3008 cable sizing, pipe and tray routing, cooling and power simulation, CFD and review outputs, each with deterministic checks.", "url": "https://sinkers.github.io/sd-dc/", "author": {"@type": "Person", "name": "Andrew Sinclair"}, "applicationCategory": "DesignApplication", "image": "https://sinkers.github.io/sd-dc/img/twin.png", "codeRepository": "https://github.com/sinkers/sd-dc", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}}</script>
 </head>
 <body>
 
@@ -127,12 +231,14 @@ footer { border-top: 1px solid var(--line); padding: 28px 0 40px; color: var(--m
   <div class="wrap">
     <a class="brand" href="#">SD-DC</a>
     <nav aria-label="Sections">
+      <a href="#agent">How an agent uses it</a>
       <a href="#loop">The loop</a>
-      <a href="#routing">Routing</a>
-      <a href="#trays">Cable trays</a>
-      <a href="#review">Review</a>
-      <a href="#built">What's built</a>
+      <a href="#tools">Tools</a>
+      <a href="#examples">Examples</a>
+      <a href="#reference-sites">Reference sites</a>
+      <a href="#next">Where it's going</a>
       <a href="#data">Data</a>
+      <a href="#limits">Limits</a>
       <a href="https://github.com/sinkers/sd-dc">GitHub</a>
     </nav>
   </div>
@@ -141,96 +247,449 @@ footer { border-top: 1px solid var(--line); padding: 28px 0 40px; color: var(--m
 <main>
 <div class="hero">
   <div class="wrap">
-    <h1>An agentic stack for data centre design</h1>
-    <p class="lede">A data centre is sized, routed, costed and simulated by a dozen tools that don't talk to each other, and people carry the numbers between them. SD-DC bets that an agent can close that loop instead: sizing, routing, drawing and simulating become tool calls over one machine-readable model of the building, and every answer gets checked by running it.</p>
+    <h1>Tools for rapid data centre design and validation, driven from an agent</h1>
+    <p class="lede">SD-DC is a set of tools that an AI agent or a chat interface pulls together to design a data centre and check the design. Each tool answers one engineering question: where the yard plant goes, which cable a feeder needs, how a pipe or tray gets from A to B, whether the racks stay cool, what a grid event does to the UPS. The agent chooses what to call and explains the result. The tools decide pass or fail, by calculation and simulation that give the same answer every time, so a design is checked rather than taken on the model's word.</p>
+    <p class="sub">About twenty components today, at different stages: some are services with an MCP interface, some are command-line tools, some are planned. The table below says which is which.</p>
     <div class="cta">
-      <a class="btn primary" href="https://github.com/sinkers/sd-dc">View on GitHub</a>
+      <a class="btn primary" href="#tools">The tool catalogue</a>
+      <a class="btn" href="https://github.com/sinkers/sd-dc">View on GitHub</a>
       <a class="btn" href="https://sinkers.github.io/industroml/">IndustroML model</a>
-      <a class="btn" href="#routing">See the routing demos</a>
     </div>
   </div>
 </div>
 
-<div class="wrap">
-  <figure class="shot">
-    <img src="img/twin.png" alt="The digital twin of a 1 MW hall at 709.8 kW sustained load, with cold supply air entering the rack faces and an amber exhaust plume rising into the return" width="2000" height="1100">
-    <figcaption>The digital twin of a 1&nbsp;MW hall at 709.8&nbsp;kW sustained, solved faster than real time and streamed to a browser. Worst rack 28.85&nbsp;°C against a 35&nbsp;°C envelope.</figcaption>
-  </figure>
-</div>
-
-<section id="loop" style="margin-top:40px">
+<section id="pipeline" class="pipe-sec">
   <div class="wrap">
-    <h2>The design loop</h2>
-    <p class="intro">The unit of work isn't a drawing. It's a catalogue entry, a sizing calculation, a route or a simulation. Each is machine-readable, carries its own provenance, and can be checked by running it.</p>
-    <div class="loop" role="list">
-      <div class="step" role="listitem"><b>Brief</b>1 MW hall, N+1 cooling, AS/NZS</div>
-      <span class="arrow" aria-hidden="true">→</span>
-      <div class="step" role="listitem"><b>Agent</b>decides what to call</div>
-      <span class="arrow" aria-hidden="true">→</span>
-      <div class="step" role="listitem"><b>Tools over MCP</b>size, route, draw, simulate</div>
-      <span class="arrow" aria-hidden="true">→</span>
-      <div class="step" role="listitem"><b>Verify</b>does it route, export, clear, pass?</div>
-      <span class="arrow" aria-hidden="true">→</span>
-      <div class="step" role="listitem"><b>Outputs</b>schedules, BOM, STEP, a hall the twin can run</div>
+    <h2>From brief to design package</h2>
+    <p class="intro">The steps a job goes through, and which tool does each. A check gates every step; a failing check sends the job back with its reason. Colour shows what exists today.</p>
+    <div class="pipe" id="pipe">
+      <div class="pipe-stage" id="pipe-stage" aria-hidden="true"></div>
+      <div class="pipe-caption" id="pipe-caption" aria-live="polite"></div>
+      <div class="pipe-bar">
+        <div class="pipe-ctl" id="pipe-ctl" hidden>
+          <button type="button" id="pipe-prev" aria-label="Previous step">◀ Prev</button>
+          <button type="button" id="pipe-play" aria-label="Pause">Pause</button>
+          <button type="button" id="pipe-next" aria-label="Next step">Next ▶</button>
+        </div>
+        <div class="pipe-key"><span class="k built">Built</span><span class="k partial">Partial or in progress</span><span class="k planned">Planned</span></div>
+      </div>
+      <ol class="pipe-list" id="pipe-list" start="0">
+        <li data-s="built"><b>Brief</b> · <code>reference-sites</code>, <code>brief-to-3d</code>. A site and broad requirements: boundary, climate, grid, IT load by hall, phasing. The skill asks for what's missing and marks gaps OPEN.</li>
+        <li data-s="partial"><b>Concept sizing</b> · <code>cooling-sim</code>, <code>power-sim</code>. Plant counts per loop, peak demand, water and the grid check. cooling-sim is being built; there's no electrical lineup sizer yet.</li>
+        <li data-s="partial"><b>IndustroML model</b> · <code>IndustroML</code>. Assets and connections from the brief, ontology and catalogue. Schema and validator exist; the generator from a brief doesn't.</li>
+        <li data-s="built"><b>Site layout</b> · <code>site-placement</code>. Yard plant placed and tested against every boundary, clearance and crane rule; the cheapest passing layout is kept.</li>
+        <li data-s="planned"><b>Hall layout</b> · layout engine. Rows, containment, CDUs and fan walls. Not built.</li>
+        <li data-s="built"><b>Routing and sizing</b> · <code>cable-sizing</code>, <code>trays</code>, <code>piping</code>. Feeders sized to AS/NZS 3008, trays supported, pipes routed. Services with MCP.</li>
+        <li data-s="built"><b>Simulation and checks</b> · <code>digital-twin</code>, <code>liquid-twin</code>, <code>cfd-cabinet-cooling</code>, <code>power-sim</code>. Thermal, hydraulic and power behaviour against limits. A failure goes back to the stage that can fix it, with the reason.</li>
+        <li data-s="partial"><b>3D model</b> · FreeCAD, <code>model-review</code>. Solids, STEP and a browser review. Export exists; the compiler from IndustroML doesn't.</li>
+        <li data-s="partial"><b>Drawings</b> · <code>plans</code>. DXF and PDF sheets cut from the model. One numbered drawing set is planned.</li>
+        <li data-s="partial"><b>Staging</b> · <code>flythrough</code>. Build sequence and fly-over. Per-phase plans from the brief are planned.</li>
+        <li data-s="planned"><b>Design package</b> · orchestrator. Specification, calculation register, drawings and model files, each traceable to the brief and its checks. Not built.</li>
+      </ol>
     </div>
-    <div class="grid g3" style="margin-top:20px">
-      <div class="card"><h3>Every answer is checkable</h3><p>A cable size is right or wrong against a standard. A pipe route closes or it doesn't. That makes the test suite a reward signal as well as a test.</p></div>
-      <div class="card"><h3>The inputs are finite</h3><p>Vendors publish datasheets and standards publish methods. A data hall contains a few hundred product families, not a long tail.</p></div>
-      <div class="card"><h3>Nothing is real time</h3><p>A design takes weeks. An agent that takes four minutes and a hundred tool calls to size a feeder run is still far faster than the meeting it replaces.</p></div>
-    </div>
-    <p style="margin-top:20px">The tools share one model, <a href="https://sinkers.github.io/industroml/">IndustroML</a>. It describes a site as containers, assets, interfaces and connections. A connection routed through named trays is an electrical fact, a geometric fact and a line on the bill of materials all at once.</p>
   </div>
 </section>
 
-<section id="routing">
+<div class="wrap" style="margin-top:8px">
+  <figure class="shot">
+    <img src="img/twin.png" alt="The digital twin running the synthetic example hall at 702 kW of IT load: cold supply air entering the rack faces, an amber exhaust plume in the return, a PASS verdict and every rack's intake, peak, outlet and recirculation listed" width="2000" height="1100">
+    <figcaption>The digital twin on its synthetic example hall at 702&nbsp;kW of IT load, running at 20 times real time in a browser. Worst rack mean intake 29.1&nbsp;°C against the 35&nbsp;°C allowable limit, so the verdict is PASS.</figcaption>
+  </figure>
+</div>
+
+<section id="agent" style="margin-top:40px">
   <div class="wrap">
-    <h2>Pipe routing as a service</h2>
-    <p class="intro">An A* router over corners rather than grid cells, so the pipe rules are part of every move: leave along the outlet, arrive against the inlet, keep runs long enough for real elbows, keep clear of everything. It needs no FreeCAD, and other agents call it over MCP or REST.</p>
-    <figure class="shot light">
-      <img src="img/pipe_demo.png" alt="A review sheet with plan, two elevations and an isometric of four chilled-water pipes routed from two chillers to two CDUs around a column" width="1600" height="1406" loading="lazy">
-      <figcaption>A review sheet from <code>piping_render_routes</code> for an invented plant room: four DN150 pipes, two chillers to two CDUs. Supply is blue and return red. Elbows are drawn to scale, and anything that breaks a rule shows in red.</figcaption>
-    </figure>
-    <div class="grid g2" style="margin-top:20px">
+    <h2>How an agent uses it</h2>
+    <p class="intro">The agent is the orchestrator and the explainer. It doesn't do the engineering arithmetic; it calls a tool that does, reads the verdict, and changes the design or asks the user when a check fails.</p>
+    <div class="grid g3">
       <div class="card">
-        <h3>What an agent gets back</h3>
-        <ul class="tight">
-          <li>Corner points, straights and elbows, lengths and a bill of materials</li>
-          <li>The validator's verdict, and a hash of the request</li>
-          <li>An IndustroML connection, ready to write into the model</li>
-          <li>A PNG review sheet with a JSON summary, for a person to look at</li>
-        </ul>
+        <h3>Each tool is a service</h3>
+        <p>One implementation behind every front end: a command line, an HTTP API and, where built, MCP tools. A browser and an agent can't get different answers to the same question, because there is only one place the answer is worked out.</p>
+        <p>MCP today: <code>cable-sizing</code> (5 tools) and <code>piping</code> (6 tools, including the tray tool), over stdio and HTTP. Power-sim and the digital twin have HTTP servers. The rest are command-line tools.</p>
       </div>
       <div class="card">
-        <h3>A refusal it can act on</h3>
-        <p style="margin-bottom:10px">A pipe that can't be built says why, in terms the agent can fix:</p>
+        <h3>Checks decide, not the model</h3>
+        <p>A cable size passes or fails against AS/NZS 3008. A layout meets every clearance rule or it doesn't. A pipe route closes or comes back refused with a reason the agent can act on: what blocked it, by how many millimetres, and what would fix it.</p>
+        <p>Every suite runs with <code>./run-tests.sh</code>; about 950 tests and checks across the repository, about 620 of which run without the licensed standards tables. They are listed in <a href="https://github.com/sinkers/sd-dc/blob/main/CALCS.md">CALCS.md</a> with how each is verified.</p>
+      </div>
+      <div class="card">
+        <h3>One model in the middle</h3>
+        <p><a href="https://github.com/sinkers/industroml">IndustroML</a> describes a site as containers, assets, interfaces and connections. The brief skill writes it, power-sim runs an IndustroML model, and the pipe router returns IndustroML connections.</p>
+        <p>Most tools still take their own JSON input. Making every tool read and write the one model is the main piece of work outstanding.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="loop">
+  <div class="wrap">
+    <h2>The agent loop</h2>
+    <p class="intro">Brief, model, tools, checks, review outputs. Solid lines are data flows that exist today; dashed lines are planned.</p>
+    <div class="diagram">
+      <svg class="wide" viewBox="0 0 1060 470" role="img" aria-labelledby="dg-t dg-d">
+        <title id="dg-t">The agent loop</title>
+        <desc id="dg-d">An agent or chat interface runs the brief skill, which writes a brief and an IndustroML model. The agent calls the tools: site layout, electrical, mechanical and cooling, and simulation. Each tool returns a result with its checks. A failed check goes back to the agent with a reason. Passing results and the FreeCAD model feed the review outputs: a browser model viewer, DXF plans, a fly-over, schedules and review sheets. Reading the IndustroML model directly into every tool is planned.</desc>
+        <defs>
+          <marker id="a1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ah" d="M0,0 L10,5 L0,10 z"/></marker>
+          <marker id="a2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ah-fail" d="M0,0 L10,5 L0,10 z"/></marker>
+          <marker id="a3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ah-plan" d="M0,0 L10,5 L0,10 z"/></marker>
+        </defs>
+
+        <!-- agent -->
+        <rect class="bx-agent" x="250" y="14" width="560" height="62" rx="10"/>
+        <text class="t" x="530" y="40" text-anchor="middle">Agent or chat interface</text>
+        <text class="s" x="530" y="60" text-anchor="middle">chooses the calls, explains results, asks the user when a requirement has to give</text>
+
+        <!-- brief -->
+        <rect class="bx" x="14" y="140" width="170" height="150" rx="10"/>
+        <text class="t" x="99" y="166" text-anchor="middle">Brief</text>
+        <text class="s" x="30" y="190">brief-to-3d skill:</text>
+        <text class="s" x="30" y="207">questions in rounds,</text>
+        <text class="s" x="30" y="224">a source on every</text>
+        <text class="s" x="30" y="241">answer, gaps OPEN</text>
+        <text class="m" x="30" y="268">rs-10 / 50 / 500</text>
+
+        <!-- model -->
+        <rect class="bx-model" x="222" y="140" width="170" height="150" rx="10"/>
+        <text class="t" x="307" y="166" text-anchor="middle">Model</text>
+        <text class="s" x="238" y="190">IndustroML: assets,</text>
+        <text class="s" x="238" y="207">interfaces,</text>
+        <text class="s" x="238" y="224">connections</text>
+        <text class="s" x="238" y="251">FreeCAD model</text>
+        <text class="m" x="238" y="270">.FCStd, STEP</text>
+
+        <!-- tools -->
+        <rect class="bx" x="430" y="110" width="250" height="250" rx="10"/>
+        <text class="t" x="555" y="136" text-anchor="middle">Tools</text>
+        <text class="s" x="446" y="160">site and layout</text>
+        <text class="m" x="446" y="177">site-placement</text>
+        <text class="s" x="446" y="201">electrical</text>
+        <text class="m" x="446" y="218">cable-sizing  trays  power-sim</text>
+        <text class="s" x="446" y="242">mechanical and cooling</text>
+        <text class="m" x="446" y="259">piping  liquid-twin  cooling-sim</text>
+        <text class="s" x="446" y="283">simulation</text>
+        <text class="m" x="446" y="300">cfd-cabinet-cooling</text>
+        <text class="m" x="446" y="317">digital-twin</text>
+        <text class="s" x="446" y="343">CLI · HTTP · MCP where built</text>
+
+        <!-- checks -->
+        <rect class="bx" x="718" y="140" width="150" height="150" rx="10"/>
+        <text class="t" x="793" y="166" text-anchor="middle">Checks</text>
+        <text class="s" x="734" y="190">rule verdicts</text>
+        <text class="s" x="734" y="207">standard checks</text>
+        <text class="s" x="734" y="224">calibration gates</text>
+        <text class="s" x="734" y="241">refusals with reasons</text>
+        <text class="ok" x="734" y="268">pass</text>
+        <text class="bad" x="790" y="268">fail</text>
+
+        <!-- outputs -->
+        <rect class="bx" x="906" y="110" width="140" height="250" rx="10"/>
+        <text class="t" x="976" y="136" text-anchor="middle">Review outputs</text>
+        <text class="s" x="920" y="162">model-review</text>
+        <text class="s" x="920" y="178">(GLB in a browser)</text>
+        <text class="s" x="920" y="202">plans (DXF, PDF)</text>
+        <text class="s" x="920" y="226">flythrough (MP4)</text>
+        <text class="s" x="920" y="250">cable schedules</text>
+        <text class="s" x="920" y="274">route sheets</text>
+        <text class="s" x="920" y="298">layout plans</text>
+        <text class="s" x="920" y="322">viewers, reports</text>
+
+        <!-- flows -->
+        <path class="ln" d="M280,76 L120,138" marker-end="url(#a1)"/>
+        <text class="s" x="132" y="100">runs the quiz</text>
+        <path class="ln" d="M184,215 L220,215" marker-end="url(#a1)"/>
+        <path class="ln" d="M530,76 L530,108" marker-end="url(#a1)"/>
+        <text class="s" x="538" y="98">calls</text>
+        <path class="ln-plan" d="M392,195 L428,195" marker-end="url(#a3)"/>
+        <path class="ln" d="M428,240 L394,240" marker-end="url(#a1)"/>
+        <path class="ln" d="M680,215 L716,215" marker-end="url(#a1)"/>
+        <path class="ln-fail" d="M793,138 L760,78" marker-end="url(#a2)"/>
+        <text class="bad" x="800" y="104">fail: reason and fix</text>
+        <path class="ln" d="M868,215 L904,215" marker-end="url(#a1)"/>
+        <path class="ln" d="M307,290 L307,410 L976,410 L976,362" marker-end="url(#a1)"/>
+        <text class="s" x="320" y="430">FreeCAD model to GLB, DXF sheets and fly-over (model-review, plans, flythrough)</text>
+        <text class="s" x="316" y="320">tools write back:</text>
+        <text class="s" x="316" y="336">pipe routes as</text>
+        <text class="s" x="316" y="352">IndustroML connections</text>
+        <text class="s" x="14" y="320">dashed: every tool</text>
+        <text class="s" x="14" y="336">reads the model</text>
+        <text class="s" x="14" y="352">(planned; power-sim</text>
+        <text class="s" x="14" y="368">does already)</text>
+      </svg>
+
+      <svg class="tall" viewBox="0 0 360 860" role="img" aria-labelledby="dgt-t">
+        <title id="dgt-t">The agent loop, top to bottom: agent, brief, model, tools, checks, review outputs</title>
+        <rect class="bx-agent" x="10" y="10" width="340" height="62" rx="10"/>
+        <text class="t" x="180" y="36" text-anchor="middle">Agent or chat interface</text>
+        <text class="s" x="180" y="56" text-anchor="middle">chooses calls, explains, asks the user</text>
+
+        <rect class="bx" x="10" y="110" width="340" height="80" rx="10"/>
+        <text class="t" x="26" y="136">Brief</text>
+        <text class="s" x="26" y="158">brief-to-3d skill; a source on every answer</text>
+        <text class="m" x="26" y="178">reference sites rs-10 / 50 / 500</text>
+
+        <rect class="bx-model" x="10" y="228" width="340" height="80" rx="10"/>
+        <text class="t" x="26" y="254">Model</text>
+        <text class="s" x="26" y="276">IndustroML assets and connections</text>
+        <text class="s" x="26" y="296">FreeCAD model (.FCStd, STEP)</text>
+
+        <rect class="bx" x="10" y="346" width="340" height="190" rx="10"/>
+        <text class="t" x="26" y="372">Tools (CLI · HTTP · MCP where built)</text>
+        <text class="m" x="26" y="398">site-placement</text>
+        <text class="m" x="26" y="420">cable-sizing  trays  power-sim</text>
+        <text class="m" x="26" y="442">piping  liquid-twin  cooling-sim</text>
+        <text class="m" x="26" y="464">cfd-cabinet-cooling</text>
+        <text class="m" x="26" y="486">digital-twin</text>
+        <text class="s" x="26" y="514">pipe routes written back to the model</text>
+
+        <rect class="bx" x="10" y="574" width="340" height="90" rx="10"/>
+        <text class="t" x="26" y="600">Checks</text>
+        <text class="s" x="26" y="622">rules, standards, calibration gates</text>
+        <text class="ok" x="26" y="646">pass: on to review</text>
+        <text class="bad" x="170" y="646">fail: back to agent</text>
+
+        <rect class="bx" x="10" y="702" width="340" height="140" rx="10"/>
+        <text class="t" x="26" y="728">Review outputs</text>
+        <text class="s" x="26" y="752">model-review GLB viewer</text>
+        <text class="s" x="26" y="774">plans: DXF and PDF sheets</text>
+        <text class="s" x="26" y="796">flythrough: MP4</text>
+        <text class="s" x="26" y="818">schedules, route sheets, layout plans</text>
+
+        <defs>
+          <marker id="b1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0,0 L10,5 L0,10 z"/></marker>
+          <marker id="b2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah-fail" d="M0,0 L10,5 L0,10 z"/></marker>
+          <marker id="b3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah-plan" d="M0,0 L10,5 L0,10 z"/></marker>
+        </defs>
+        <path class="ln" d="M180,72 L180,108" marker-end="url(#b1)"/>
+        <path class="ln" d="M180,190 L180,226" marker-end="url(#b1)"/>
+        <path class="ln-plan" d="M180,308 L180,344" marker-end="url(#b3)"/>
+        <text class="s" x="190" y="332">model into tools: planned</text>
+        <path class="ln" d="M180,536 L180,572" marker-end="url(#b1)"/>
+        <path class="ln" d="M180,664 L180,700" marker-end="url(#b1)"/>
+        <path class="ln-fail" d="M350,619 L356,619 L356,41 L352,41" marker-end="url(#b2)"/>
+      </svg>
+      <div class="legend"><span>exists today</span><span class="plan">planned</span><span class="fail">failed check, with its reason</span></div>
+    </div>
+  </div>
+</section>
+
+<section id="tools">
+  <div class="wrap">
+    <h2>The tool catalogue</h2>
+    <p class="intro">Every top-level folder, grouped by design stage. Test counts are from <code>./run-tests.sh</code> on 4 December 2026; verification status uses the terms in <a href="https://github.com/sinkers/sd-dc/blob/main/CALCS.md">CALCS.md</a>: <b>verified</b> reproduces a published answer, <b>calibrated</b> is fitted to a higher-fidelity model, <b>checked</b> closes a balance or hand calculation with no external reference.</p>
+    <div class="table-scroll stack">
+      <table class="cat">
+        <thead><tr><th>Tool</th><th>What it decides</th><th>Interfaces</th><th>Verification</th><th>Status</th></tr></thead>
+        <tbody>
+          <tr class="stage"><td colspan="5">1 · Brief and model</td></tr>
+          <tr>
+            <td data-label="Tool"><a href="https://github.com/sinkers/sd-dc/tree/main/skills/brief-to-3d">skills/brief-to-3d</a></td>
+            <td data-label="Decides">What a site model needs. Asks in rounds, records the source of every answer, leaves gaps OPEN rather than guessing; writes the brief, an open-items register and an IndustroML model</td>
+            <td data-label="Interfaces">Agent skill, YAML templates</td>
+            <td data-label="Verification">Output passes the IndustroML validator; no test suite</td>
+            <td data-label="Status" class="st"><span class="pill built">Built</span></td>
+          </tr>
+          <tr>
+            <td data-label="Tool"><a href="https://github.com/sinkers/industroml">IndustroML</a><span class="sub">separate repository</span></td>
+            <td data-label="Decides">The shared site model: containers, assets, interfaces, connections across five domains</td>
+            <td data-label="Interfaces">JSON Schema, validator, diagram generator, web editor</td>
+            <td data-label="Verification">Referential validator; carries no geometry yet</td>
+            <td data-label="Status" class="st"><span class="pill built">v0.1</span></td>
+          </tr>
+          <tr>
+            <td data-label="Tool"><a href="https://github.com/sinkers/sd-dc/tree/main/catalogue">catalogue</a></td>
+            <td data-label="Decides">The shape of machine-readable equipment data and its source registry, with a <code>redistribute</code> flag and provenance on every entry</td>
+            <td data-label="Interfaces">Schema notes and an example source file; collected data in private storage</td>
+            <td data-label="Verification">None; no populated catalogue in the repository</td>
+            <td data-label="Status" class="st"><span class="pill partial">Schema only</span></td>
+          </tr>
+          <tr>
+            <td data-label="Tool"><a href="https://github.com/sinkers/sd-dc/tree/main/cables">cables</a></td>
+            <td data-label="Decides">Cable properties for sizing and routing: diameter, mass, bend radius, pulling tension, impedance; 3 families, 40 sizes</td>
+            <td data-label="Interfaces">JSON catalogue (vendor data, fetched by <code>tools/</code>); FreeCAD cable model script</td>
+            <td data-label="Verification">No suite of its own; read by the cable-sizing suites</td>
+            <td data-label="Status" class="st"><span class="pill built">Data</span></td>
+          </tr>
+          <tr>
+            <td data-label="Tool"><a href="https://github.com/sinkers/sd-dc/tree/main/cable-tray-ezystrut">cable-tray-ezystrut</a></td>
+            <td data-label="Decides">Which tray joints are valid where; tray fittings generated as FreeCAD solids</td>
+            <td data-label="Interfaces">FreeCAD scripts, joint reference sheet</td>
+            <td data-label="Verification">Visual verification record; no tests</td>
+            <td data-label="Status" class="st"><span class="pill partial">No tests</span></td>
+          </tr>
+
+          <tr class="stage"><td colspan="5">2 · Site and layout</td></tr>
+          <tr>
+            <td data-label="Tool"><a href="https://github.com/sinkers/sd-dc/tree/main/site-placement">site-placement</a></td>
+            <td data-label="Decides">Where yard plant goes. Tests a layout against a rule list (boundary, overlap, clearances, crane lifts, tray routes), costs the cable and pipe, and searches for the cheapest layout that passes every rule</td>
+            <td data-label="Interfaces">CLI (<code>rules</code>, <code>evaluate</code>, <code>search</code>, <code>links</code>), JSON in and out, PNG plans</td>
+            <td data-label="Verification">23 tests. Checked: FreeCAD re-measures the worst pair of every clearance rule</td>
+            <td data-label="Status" class="st"><span class="pill built">Built</span></td>
+          </tr>
+          <tr>
+            <td data-label="Tool"><a href="https://github.com/sinkers/sd-dc/blob/main/PLAN.md">layout engine</a><span class="sub">no folder; PLAN.md §2</span></td>
+            <td data-label="Decides">A hall from a brief: rows, containment, CDUs, fan walls</td>
+            <td data-label="Interfaces">None</td>
+            <td data-label="Verification">None</td>
+            <td data-label="Status" class="st"><span class="pill planned">Planned</span></td>
+          </tr>
+
+          <tr class="stage"><td colspan="5">3 · Electrical</td></tr>
+          <tr>
+            <td data-label="Tool"><a href="https://github.com/sinkers/sd-dc/tree/main/cable-sizing">cable-sizing</a></td>
+            <td data-label="Decides">The smallest conductor, with parallel runs, neutral and earth, that passes current capacity, voltage drop, short circuit and earth fault loop to AS/NZS 3008.1.1 and AS/NZS 3000, with every factor shown. Check-only under IEC 60364-5-52, BS 7671 and NEC</td>
+            <td data-label="Interfaces">Python import, REST and browser UI, MCP over stdio and HTTP (5 tools)</td>
+            <td data-label="Verification">Verified against the standard's worked examples and AS/NZS 3000 Appendix C. Reference engine 117 tests (91 run in CI on synthetic tables, 26 need the licensed tables); service engine 158 and API 150 checks on the licensed tables. Open: minimum PE size and maximum Zs tables not transcribed</td>
+            <td data-label="Status" class="st"><span class="pill built">Service</span></td>
+          </tr>
+          <tr>
+            <td data-label="Tool"><a href="https://github.com/sinkers/sd-dc/tree/main/trays">trays</a></td>
+            <td data-label="Decides">Tray route, span and support positions from the actual cable mass; sizes every circuit on the tray with cable-sizing; cable schedule and FreeCAD/STEP model</td>
+            <td data-label="Interfaces">MCP <code>tray_route_and_support</code> (piping server), REST <code>POST /api/tray</code>, demo CLI</td>
+            <td data-label="Verification">31 tests. Checked; tray load data is synthetic, no comparison with a vendor span table under test</td>
+            <td data-label="Status" class="st"><span class="pill partial">Draft</span></td>
+          </tr>
+          <tr>
+            <td data-label="Tool"><a href="https://github.com/sinkers/sd-dc/tree/main/power-sim">power-sim</a></td>
+            <td data-label="Decides">What a grid connection, BESS, UPS, standby generator and GPU load do over a day: demand response on recorded NEM prices, ride-through of grid disturbances. Components are IndustroML asset kinds</td>
+            <td data-label="Interfaces">CLI (<code>python3 -m dtpower</code>), HTTP API, browser viewer</td>
+            <td data-label="Verification">167 tests. Energy balance each 5-minute step; no load flow, fault level or dynamics. Component parameters marked unverified</td>
+            <td data-label="Status" class="st"><span class="pill built">Sim 1 of 2</span></td>
+          </tr>
+
+          <tr class="stage"><td colspan="5">4 · Mechanical and cooling</td></tr>
+          <tr>
+            <td data-label="Tool"><a href="https://github.com/sinkers/sd-dc/tree/main/piping">piping</a></td>
+            <td data-label="Decides">Orthogonal pipe routes from nozzle to nozzle around obstacles, with straights long enough for real elbows. A route that can't be built is refused with the reason and a fix</td>
+            <td data-label="Interfaces">Python import, REST, MCP over stdio and HTTP (6 tools), SVG/PNG review sheets</td>
+            <td data-label="Verification">48 tests; scenarios A–C route, D and E are correctly refused. Checked (geometry rules). Open: the Sch 10S table mixes ISO and ASME diameters</td>
+            <td data-label="Status" class="st"><span class="pill built">Service</span></td>
+          </tr>
+          <tr>
+            <td data-label="Tool"><a href="https://github.com/sinkers/sd-dc/tree/main/cooling-model">cooling-model</a></td>
+            <td data-label="Decides">Closed-loop plant geometry: dry cooler, pumps, CDUs and manifolds, as parametric solids</td>
+            <td data-label="Interfaces">FreeCAD script; STEP and OBJ</td>
+            <td data-label="Verification">No tests; routing has moved to piping</td>
+            <td data-label="Status" class="st"><span class="pill partial">Reference</span></td>
+          </tr>
+          <tr>
+            <td data-label="Tool"><a href="https://github.com/sinkers/sd-dc/tree/main/liquid-twin">liquid-twin</a></td>
+            <td data-label="Decides">Flows, pressures and temperatures in a two-loop direct liquid cooling system, and what a shut valve or tripped CDU does. Flow is solved, not prescribed</td>
+            <td data-label="Interfaces">Python package, browser viewer</td>
+            <td data-label="Verification">138 tests (network closure, valve authority, ε-NTU limits). Checked, not verified against a vendor selection; 13 inputs pending and refused rather than defaulted</td>
+            <td data-label="Status" class="st"><span class="pill partial">Phase 1 of 6</span></td>
+          </tr>
+          <tr>
+            <td data-label="Tool"><a href="https://github.com/sinkers/sd-dc/tree/main/cooling-sim">cooling-sim</a></td>
+            <td data-label="Decides">Hourly heat rejection over a climate year for any number of loops: units per loop at the design ambient, annual energy and PUE, water use, site peak demand</td>
+            <td data-label="Interfaces">Planned: CLI, HTTP API, browser viewer</td>
+            <td data-label="Verification">Being built; not on main yet</td>
+            <td data-label="Status" class="st"><span class="pill planned">In progress</span></td>
+          </tr>
+
+          <tr class="stage"><td colspan="5">5 · Simulation and validation</td></tr>
+          <tr>
+            <td data-label="Tool"><a href="https://github.com/sinkers/sd-dc/tree/main/cfd-cabinet-cooling">cfd-cabinet-cooling</a></td>
+            <td data-label="Decides">Whether the supply air keeps rack intakes inside ASHRAE TC9.9 limits, for a cabinet slice and a 1&nbsp;MW hall. OpenFOAM, buoyant RANS</td>
+            <td data-label="Interfaces">CLI (<code>run.sh</code> in Docker, or on EC2), PASS/FAIL plots, HTML reports</td>
+            <td data-label="Verification">Checked: energy balance closes to about 1&nbsp;%. No mesh independence study; no tests run the solver</td>
+            <td data-label="Status" class="st"><span class="pill built">Working</span></td>
+          </tr>
+          <tr>
+            <td data-label="Tool"><a href="https://github.com/sinkers/sd-dc/tree/main/digital-twin">digital-twin</a></td>
+            <td data-label="Decides">Rack intake temperatures and margins in real time, under load changes and fan wall trips</td>
+            <td data-label="Interfaces">CLI (<code>dthall</code>), WebSocket service, 3D browser viewer; ships a synthetic example hall</td>
+            <td data-label="Verification">124 tests. Calibrated to the hall CFD at one operating point: every rack's mean intake within 0.21&nbsp;K. N-1 answers rest on two parameters that point can't pin down</td>
+            <td data-label="Status" class="st"><span class="pill built">Deployed</span></td>
+          </tr>
+
+          <tr class="stage"><td colspan="5">6 · Review and presentation</td></tr>
+          <tr>
+            <td data-label="Tool"><a href="https://github.com/sinkers/sd-dc/tree/main/model-review">model-review</a></td>
+            <td data-label="Decides">Nothing; turns a FreeCAD model into a GLB and part table for review in a browser: orbit, hide groups, section, select a part by its model name</td>
+            <td data-label="Interfaces">CLI (<code>export.sh</code>), static viewer, deploy script</td>
+            <td data-label="Verification">No tests; the part table diffs revisions</td>
+            <td data-label="Status" class="st"><span class="pill built">Built</span></td>
+          </tr>
+          <tr>
+            <td data-label="Tool"><a href="https://github.com/sinkers/sd-dc/tree/main/plans">plans</a></td>
+            <td data-label="Decides">A3 review floor plans cut from the FreeCAD model, dimensioned from measured model distances</td>
+            <td data-label="Interfaces">CLI; DXF, PDF and PNG</td>
+            <td data-label="Verification">No tests</td>
+            <td data-label="Status" class="st"><span class="pill built">Built</span></td>
+          </tr>
+          <tr>
+            <td data-label="Tool"><a href="https://github.com/sinkers/sd-dc/tree/main/flythrough">flythrough</a></td>
+            <td data-label="Decides">A scripted fly-over and build sequence of the site from the FreeCAD model</td>
+            <td data-label="Interfaces">CLI (FreeCAD, Blender, ffmpeg); MP4 and .blend</td>
+            <td data-label="Verification">No tests</td>
+            <td data-label="Status" class="st"><span class="pill built">Built</span></td>
+          </tr>
+
+          <tr class="stage"><td colspan="5">Supporting</td></tr>
+          <tr>
+            <td data-label="Tool"><a href="https://github.com/sinkers/sd-dc/tree/main/spec-exchange">spec-exchange</a></td>
+            <td data-label="Decides">How questions go to whoever holds a licensed standard and answers come back, so code never invents a convention</td>
+            <td data-label="Interfaces">Markdown protocol; a project's exchanges are kept private</td>
+            <td data-label="Verification">Process, not code</td>
+            <td data-label="Status" class="st"><span class="pill built">Working</span></td>
+          </tr>
+          <tr>
+            <td data-label="Tool"><a href="https://github.com/sinkers/sd-dc/tree/main/tools">tools</a></td>
+            <td data-label="Decides">Fetches the licensed standards tables and vendor catalogues from private storage for local runs</td>
+            <td data-label="Interfaces">Shell scripts</td>
+            <td data-label="Verification">Needs your own licensed copy of the standards</td>
+            <td data-label="Status" class="st"><span class="pill built">Working</span></td>
+          </tr>
+          <tr>
+            <td data-label="Tool"><a href="https://github.com/sinkers/sd-dc/tree/main/vm-setup">vm-setup</a></td>
+            <td data-label="Decides">A headless FreeCAD VM with an XML-RPC server, for geometry without a desktop</td>
+            <td data-label="Interfaces">XML-RPC</td>
+            <td data-label="Verification">No tests</td>
+            <td data-label="Status" class="st"><span class="pill built">Working</span></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<section id="examples">
+  <div class="wrap">
+    <h2>What the tools return</h2>
+    <p class="intro">Every image here comes from synthetic example data in the repository. None shows a real site.</p>
+
+    <h3>Site layout: the cheapest layout that passes every rule</h3>
+    <figure class="shot light" style="max-width:860px">
+      <img src="img/placement_search.png" alt="Plan of a synthetic 50 MW site: one hall with 24 power lineups of transformer, generator and power train along the long walls, dry cooler groups on the short walls, chillers, fuel tanks and gates, with the worst pair of each clearance rule dimensioned" width="1770" height="1310" loading="lazy">
+      <figcaption><code>site-placement search</code> on the synthetic 50&nbsp;MW example: 124 pieces of plant, 172 links generated from an ontology, 14 rules. Best of 796 layouts tested (525 passing): 85.1&nbsp;t of conductor against 274.7&nbsp;t for a layout of plain rows. Costs are at invented rates and only rank layouts.</figcaption>
+    </figure>
+
+    <h3>Pipe routing, and a refusal an agent can act on</h3>
+    <div class="grid g2">
+      <figure class="shot light">
+        <img src="img/pipe_demo.png" alt="A review sheet with plan, two elevations and an isometric of four chilled-water pipes routed from two chillers to two CDUs around a column" width="1600" height="1406" loading="lazy">
+        <figcaption><code>piping_render_routes</code> for an invented plant room: four DN150 pipes from two chillers to two CDUs. Supply blue, return red, elbows to scale; anything that breaks a rule is drawn red.</figcaption>
+      </figure>
+      <div class="card">
+        <h3>What comes back</h3>
+        <ul class="tight">
+          <li>Corner points, straights and elbows, lengths and a bill of materials</li>
+          <li>The validator's verdict and a hash of the request</li>
+          <li>An IndustroML connection, ready to write into the model</li>
+          <li>A review sheet for a person to look at</li>
+        </ul>
+        <p style="margin:12px 0 8px">A pipe that can't be built says why:</p>
 <pre><code>{"status": "failed", "reason": "blocked_nozzle",
  "nozzle": "CH2.in", "obstacle": "R-1/run2",
  "suggest": ["move R-1/run2 at least 218 mm
              further from CH2.in",
              "use DN40, which needs 147 mm"]}</code></pre>
+        <p>On a project benchmark of 34 chilled-water pipes (private data) the router routed all 34: 194.2&nbsp;m with 42 elbows, against 196.4&nbsp;m and 46 elbows drawn by hand.</p>
       </div>
     </div>
-    <h3>Tools</h3>
-    <div class="table-scroll">
-      <table>
-        <thead><tr><th>MCP tool</th><th>REST</th><th>Does</th></tr></thead>
-        <tbody>
-          <tr><td><code>piping_route_pipe</code></td><td><code>POST /api/route</code></td><td>One pipe, outlet nozzle to inlet nozzle</td></tr>
-          <tr><td><code>piping_route_network</code></td><td><code>POST /api/route/batch</code></td><td>Pipes in order; each routed pipe becomes an obstacle for the next</td></tr>
-          <tr><td><code>piping_validate_route</code></td><td><code>POST /api/validate</code></td><td>Checks corner points someone drew by hand</td></tr>
-          <tr><td><code>piping_render_routes</code></td><td><code>POST /api/render</code></td><td>Routes or checks, then draws plan, elevations and isometric</td></tr>
-          <tr><td><code>tray_route_and_support</code></td><td><code>POST /api/tray</code></td><td>Routes a cable tray, supports it, sizes its cables and builds the 3D model</td></tr>
-        </tbody>
-      </table>
-    </div>
-    <p style="margin-top:16px">On a real project benchmark of 34 chilled-water pipes, the router routed all 34 for a total of 194.2&nbsp;m with 42 elbows. The engineer's hand-drawn routes were 196.4&nbsp;m with 46 elbows.</p>
-  </div>
-</section>
 
-<section id="trays">
-  <div class="wrap">
-    <h2>Cable trays, supports and the cables in them</h2>
-    <p class="intro">The same router lays out a ladder tray: it keeps the tray's real depth clear above and below and its full width clear beside it, and bends at the fitting radius. It then sizes every circuit on the tray to AS/NZS 3008, sets the support spacing from the actual cable weight, and builds the whole run as a FreeCAD and STEP model.</p>
+    <h3>Cable tray, supports and the cables on it</h3>
     <figure class="shot light">
       <img src="img/tray_demo.png" alt="Plan, elevations and isometric of a ladder tray from a transformer to a switchroom, past a generator and a pit, on 20 ground-mounted supports" width="1600" height="1458" loading="lazy">
       <figcaption>An invented yard: a 900&nbsp;mm ladder from a transformer's LV box to a switchroom wall, past a generator and a drainage pit, on 20 two-post supports at 1.5&nbsp;m spacing.</figcaption>
@@ -247,11 +706,9 @@ footer { border-top: 1px solid var(--line); padding: 28px 0 40px; color: var(--m
     </div>
     <figure class="shot light" style="margin-top:16px">
       <img src="img/model_section.png" alt="Cross-section of the tray: three parallel trefoil groups for the largest feeder, then smaller trefoils with neutral and earth alongside" width="1056" height="172" loading="lazy">
-      <figcaption>Cross-section. Every core is drawn at its catalogue diameter: trefoils of three actives, with the neutral and earth beside them.</figcaption>
+      <figcaption>Cross-section. Every core at its catalogue diameter: trefoils of three actives, neutral and earth beside them.</figcaption>
     </figure>
-
-    <h3>The cable schedule it produces</h3>
-    <div class="table-scroll">
+    <div class="table-scroll" style="margin-top:16px">
       <table>
         <thead><tr><th>Circuit</th><th>Load</th><th>Cable</th><th class="num">Length</th><th class="num">Design / capacity</th><th class="num">Voltage drop</th></tr></thead>
         <tbody>
@@ -263,69 +720,73 @@ footer { border-top: 1px solid var(--line); padding: 28px 0 40px; color: var(--m
         </tbody>
       </table>
     </div>
-    <p style="margin-top:12px">Copper XLPE single-core cables, sized at 40&nbsp;°C ambient and a 25&nbsp;kA fault level. All seven parallel runs on the tray count towards grouping derating. The full schedule also gives fault current, operating temperature, weight and tray width per circuit, and the metres of each size to order. It comes out as CSV and Markdown.</p>
-    <p class="note">The loads are made up and the tray's load table is synthetic. Support ratings are unverified and every result is a draft for an engineer to check.</p>
-  </div>
-</section>
+    <p style="margin-top:12px">The cable schedule the tray tool writes: copper XLPE single core at 40&nbsp;°C ambient and a 25&nbsp;kA fault level, all seven parallel runs counted for grouping. Loads are made up, the tray load table is synthetic and support ratings are unverified: a draft for an engineer to check.</p>
 
-<section id="review">
-  <div class="wrap">
-    <h2>Images for review, then a live view</h2>
-    <p class="intro">An agent's design is only useful once a person can check it, so every tool that makes geometry also makes something to look at.</p>
-    <div class="grid g3">
-      <div class="card"><h3><span class="pill built">Built</span> Schematic sheets</h3><p>Plan, elevations and isometric as SVG or PNG, straight from the router. No CAD needed, so an agent can attach one to every answer.</p></div>
-      <div class="card"><h3><span class="pill partial">Next</span> Shaded renders</h3><p>A render job on the headless FreeCAD worker that images the real solids: the model's own views, close-ups and sections.</p></div>
-      <div class="card"><h3><span class="pill planned">Planned</span> Live view</h3><p>The FreeCAD desktop streamed over WebRTC so an engineer can watch an agent work, or take the controls.</p></div>
+    <h3>Power and cooling simulation</h3>
+    <div class="grid g2">
+      <figure class="shot">
+        <img src="img/power_sim.png" alt="The power-sim viewer: a single-line diagram of grid connection, generator, main switchboard, BESS, UPS, demand response controller and GPU servers with power flows, and dials for each asset" width="1500" height="870" loading="lazy">
+        <figcaption>power-sim on a recorded NEM price day with a $13,017/MWh afternoon spike: the BESS discharges beside the UPS while the GPUs run. Each slider re-runs the day in about 30&nbsp;ms.</figcaption>
+      </figure>
+      <figure class="shot light">
+        <img src="img/cfd_row.png" alt="OpenFOAM streamlines through a four-cabinet row at 120 kW: cold supply through the aisle, hot exhaust looping back over the top to the fan wall intake" width="1180" height="710" loading="lazy">
+        <figcaption>The OpenFOAM baseline: a four-cabinet row at 120&nbsp;kW with a fan wall and a 4&nbsp;m cold aisle. CFD is the slow ground truth that calibrates the fast twin.</figcaption>
+      </figure>
     </div>
-    <h3>Containerised CAD</h3>
-    <p>FreeCAD is heavy, stateful and slow to script, so it sits behind a job queue rather than inside a tool call. A CAD worker builds the solids, checks every joint, and either returns the STEP and glTF or says which clearance failed. A worker that refuses with a reason is a tool an agent can use. One that quietly produces geometry nobody can build just moves the error to the site.</p>
-    <figure class="shot light" style="max-width:720px">
+    <figure class="shot light" style="margin-top:16px;max-width:720px">
       <img src="img/fittings.png" alt="Generated tray fittings: a 90 degree bend, an internal riser, a tee, a reducer and a closed rectangular circuit" width="1920" height="1080" loading="lazy">
-      <figcaption>Generated tray fittings: a bend, a riser, a tee, a reducer, and a closed circuit that proves the joints line up.</figcaption>
+      <figcaption>Tray fittings generated in FreeCAD: a bend, a riser, a tee, a reducer, and a closed circuit that shows the joints line up.</figcaption>
     </figure>
   </div>
 </section>
 
-<section id="built">
+<section id="reference-sites">
   <div class="wrap">
-    <h2>What's built today</h2>
-    <p class="intro">The loop above is where this is going. This is how far it has got.</p>
+    <h2>Reference sites</h2>
+    <p class="intro">Three synthetic briefs are the standard test inputs for every tool. A brief states requirements, not solutions: equipment counts and ratings are for the tools to decide. Rack figures are published (Lenovo Press LP2357); everything else is invented.</p>
     <div class="table-scroll">
       <table>
-        <thead><tr><th>Component</th><th>What it does</th><th>State</th></tr></thead>
+        <thead><tr><th>Id</th><th class="num">IT load</th><th>Racks</th><th>Site</th><th>Climate</th><th>Phases</th><th>What it exercises</th></tr></thead>
         <tbody>
-          <tr><td><code>cable-sizing</code></td><td>AS/NZS 3008 cable sizing with a full audit trail. REST, MCP over stdio and HTTP, browser UI</td><td><span class="pill built">Mature</span></td></tr>
-          <tr><td><code>digital-twin</code></td><td>Real-time hall thermals, calibrated against CFD, streamed to a browser</td><td><span class="pill built">Deployed</span></td></tr>
-          <tr><td><code>piping</code></td><td>Pipe router, validator and review sheets as an MCP and REST service</td><td><span class="pill built">Service</span></td></tr>
-          <tr><td><code>trays</code></td><td>Tray routing, supports off the ground, cable sizing on the tray, FreeCAD and STEP model</td><td><span class="pill partial">Draft</span></td></tr>
-          <tr><td><code>cfd-cabinet-cooling</code></td><td>OpenFOAM: does a fan wall keep a 30 kW cabinet inside ASHRAE limits?</td><td><span class="pill built">Working</span></td></tr>
-          <tr><td><code>liquid-twin</code></td><td>Direct liquid cooling, CDU to chillers, as a hydraulic network</td><td><span class="pill partial">Phase 1 of 6</span></td></tr>
-          <tr><td><code>cables</code>, <code>cable-tray-ezystrut</code></td><td>Catalogues: cable OD, weight, bend radius and impedance; tray families and joining rules</td><td><span class="pill built">Working</span></td></tr>
-          <tr><td><code>vm-setup</code></td><td>Headless FreeCAD, XML-RPC server and MCP bridge</td><td><span class="pill built">Working</span></td></tr>
-          <tr><td>Design agent</td><td>An agent that takes a design task and calls all of the above</td><td><span class="pill planned">Designed</span></td></tr>
-          <tr><td><code>layout</code>, <code>costing</code></td><td>Composing a hall from a brief; BOM to rates to a number</td><td><span class="pill planned">Not built</span></td></tr>
+          <tr><td><code>rs-10</code></td><td class="num">10.0 MW</td><td>64 × GB300 NVL72 (135 kW) + 68 × 20 kW air</td><td>160 × 120 m, 1.92 ha</td><td>temperate, design 38&nbsp;°C db</td><td>1</td><td>air path (twin, CFD), small-site run times</td></tr>
+          <tr><td><code>rs-50</code></td><td class="num">49.95 MW</td><td>370 × GB300 NVL72</td><td>330 × 230 m, 7.59 ha</td><td>hot dry, design 45&nbsp;°C db</td><td>2 × 25 MW</td><td>dry cooler yards, 24 power lineups; same site as the site-placement example</td></tr>
+          <tr><td><code>rs-500</code></td><td class="num">499.5 MW</td><td>3,700 × GB300 NVL72 in 10 buildings</td><td>1,200 × 900 m, 108 ha</td><td>hot humid, design 36&nbsp;°C db / 28.5&nbsp;°C wb</td><td>5 × 100 MW</td><td>campus scale, 330 kV substation, staging, water use</td></tr>
         </tbody>
       </table>
     </div>
-    <div class="grid g2" style="margin-top:20px">
-      <figure class="shot">
-        <img src="img/cfd_flow.png" alt="OpenFOAM streamlines through a 1 MW data hall" width="1900" height="1000" loading="lazy">
-        <figcaption>OpenFOAM ground truth for the twin: airflow through the modelled hall.</figcaption>
-      </figure>
+    <p style="margin-top:12px">Briefs and their synthetic climates are in <a href="https://github.com/sinkers/sd-dc/tree/main/reference-sites">reference-sites/</a>. Per-tool inputs are generated from the brief, not hand-edited, so the three sites stay consistent across tools. Generating them for every tool and pinning golden results is the next step.</p>
+  </div>
+</section>
+
+<section id="next">
+  <div class="wrap">
+    <h2>Where it's going</h2>
+    <p class="intro"><span class="pill planned">Proposal</span> &nbsp;<a href="https://github.com/sinkers/sd-dc/blob/main/SERVICE.md">SERVICE.md</a> sets out the layer above the tools: one job that takes a brief and returns a checked design package. None of the orchestration exists yet.</p>
+    <div class="grid g2">
       <div class="card">
-        <h3>Try it</h3>
-<pre><code>git clone https://github.com/sinkers/sd-dc
-cd sd-dc
-./run-tests.sh
-
-# pipe routing over MCP
-claude mcp add piping -- \
-  python3 piping/mcp_server.py
-
-# the tray demo on this page
-python3 trays/tools/demo.py</code></pre>
-        <p>The value suites skip without the licensed data, which isn't in the repo. A synthetic suite still checks that it all fits together.</p>
+        <h3>Brief in, design package out</h3>
+        <p>A brief in the <code>sd-dc/brief@1</code> shape goes in. Out comes a design basis, a calculation register with every check and its result, site and yard plans, single-line diagram and cable schedules, P&amp;ID and plant schedule, hourly energy, PUE, water and peak demand, hall thermal checks, a 3D model, a drawing set and construction staging.</p>
       </div>
+      <div class="card">
+        <h3>An orchestrator over the tool services</h3>
+        <p>An agent talks MCP to an orchestrator, which runs the stages as a graph over the tool services and queues FreeCAD and CFD work. Every stage reads and writes one IndustroML model, so a job can stop and resume at any stage. A stage is done when its checks pass; a failing check sends the job back with a reason or asks the user which requirement gives.</p>
+      </div>
+    </div>
+    <div class="table-scroll" style="margin-top:16px">
+      <table>
+        <thead><tr><th>#</th><th>Stage</th><th>Today</th></tr></thead>
+        <tbody>
+          <tr><td>0</td><td>Intake: brief, climate, boundary</td><td>three reference briefs</td></tr>
+          <tr><td>1</td><td>Concept sizing: lineups, plant counts, grid and water</td><td>cooling-sim being built; no electrical lineup sizer</td></tr>
+          <tr><td>2</td><td>Model: assets and connections from brief, ontology and catalogue</td><td>IndustroML schema and validator; the site-placement ontology is being merged into it</td></tr>
+          <tr><td>3</td><td>Site layout</td><td>site-placement</td></tr>
+          <tr><td>4</td><td>Hall layout</td><td>none</td></tr>
+          <tr><td>5</td><td>Routing and sizing</td><td>cable-sizing, trays, piping</td></tr>
+          <tr><td>6</td><td>Simulation and validation</td><td>per tool, on hand inputs</td></tr>
+          <tr><td>7–8</td><td>3D model and drawings</td><td>export and plan sheets from existing models; no model-to-FreeCAD compiler</td></tr>
+          <tr><td>9–10</td><td>Staging, package and report</td><td>flythrough only</td></tr>
+        </tbody>
+      </table>
     </div>
   </div>
 </section>
@@ -333,20 +794,246 @@ python3 trays/tools/demo.py</code></pre>
 <section id="data">
   <div class="wrap">
     <h2>Code open, data private</h2>
-    <p class="intro">Engines, schemas, tests and docs are public. Vendor documents, standards tables and project data are not.</p>
+    <p class="intro">The tools are public. Anything that names a real site or client is not.</p>
     <div class="grid g2">
-      <div class="card"><h3>Public</h3><p>The engines, the IndustroML schema, tests and documentation, in <code>sd-dc</code> and <code>industroml</code>. Every demo on this page uses invented scenes.</p></div>
-      <div class="card"><h3>Private</h3><p>Vendor datasheets, standards tables, the training corpus, project models and installed rates. A calculator holds the data and the user gets an answer, the same way the established AS/NZS 3008 calculators work.</p></div>
+      <div class="card"><h3>Public, in this repository</h3><p>Engines, schemas, tests, documentation, and synthetic examples for every tool: the example hall the twin ships with, the 50&nbsp;MW site-placement example, the reference sites, invented plant rooms and yards. Every tool runs on these without any private data.</p></div>
+      <div class="card"><h3>Private, elsewhere</h3><p>Project data (site layouts, FreeCAD models, calibrated CFD cases, findings, deploy targets) lives in a separate private config repository, under <code>&lt;tool&gt;/&lt;site&gt;/</code>. Tools read it from a path or an environment variable. Standards tables and vendor catalogues sit in private storage and are fetched with <code>tools/</code>.</p></div>
     </div>
-    <p class="note">This is a private study and research project, not for commercial use. A statement of purpose isn't a licence: the vendor data it reads isn't licensed to you, so check each source's terms before using it.</p>
+    <p class="note">This is a private study and research project, not for commercial use. A statement of purpose isn't a licence: the vendor data the tools read isn't licensed to you, so check each source's terms before using it.</p>
+  </div>
+</section>
+
+<section id="limits">
+  <div class="wrap">
+    <h2>Status and limits</h2>
+    <div class="grid g2">
+      <div class="card">
+        <h3>What works</h3>
+        <ul class="tight">
+          <li>Cable sizing is verified against the standard's published answers and runs as a service with MCP.</li>
+          <li>Pipe and tray routing run as a service with MCP, and refuse with a reason rather than draw something unbuildable.</li>
+          <li>Site placement tests every rule and searches for a cheaper passing layout.</li>
+          <li>The air twin is calibrated to CFD and deployed; the power and liquid models solve in milliseconds.</li>
+          <li>A FreeCAD model becomes a browser review, DXF sheets and a fly-over without hand work.</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h3>What doesn't, yet</h3>
+        <ul class="tight">
+          <li>Two tools speak MCP. There is no single MCP registration for the whole toolkit and no orchestrator.</li>
+          <li>Most tools take their own JSON, not the IndustroML model, and IndustroML carries no geometry.</li>
+          <li>No hall layout engine, no electrical lineup sizer, no costing beyond site-placement's ranking at invented rates.</li>
+          <li>The twin is calibrated at one operating point; the CFD has no mesh independence study; liquid-twin has placeholder inputs.</li>
+          <li>Seven components have no tests: cables, cable-tray-ezystrut, cooling-model, model-review, plans, flythrough, vm-setup.</li>
+          <li>The value suites for cable sizing need licensed AS/NZS tables, which aren't in the repository.</li>
+        </ul>
+      </div>
+    </div>
+    <p class="note">Nothing here replaces a standard or a chartered engineer. Every result is a draft for an engineer to check, and the audit trail exists so a person can disagree with it.</p>
+
+    <h3>Try it</h3>
+<pre><code>git clone https://github.com/sinkers/sd-dc
+cd sd-dc
+./run-tests.sh                                   # every suite
+
+claude mcp add cable-sizing -- python3 cable-sizing/mcp_server.py
+claude mcp add piping -- python3 piping/mcp_server.py
+
+python3 site-placement/placement.py evaluate site-placement/example/project.json --plot
+cd digital-twin &amp;&amp; pip install -e '.[dev]' &amp;&amp; dthall run   # example hall, http://127.0.0.1:8765/</code></pre>
   </div>
 </section>
 </main>
 
 <footer>
   <div class="wrap">
-    SD-DC · code under the <a href="https://github.com/sinkers/sd-dc/blob/main/LICENSE">MIT licence</a> · <a href="https://github.com/sinkers/sd-dc">github.com/sinkers/sd-dc</a> · images regenerate with <code>python3 site/make_images.py</code>
+    SD-DC · code under the <a href="https://github.com/sinkers/sd-dc/blob/main/LICENSE">MIT licence</a> · <a href="https://github.com/sinkers/sd-dc">github.com/sinkers/sd-dc</a> · pipe and tray images regenerate with <code>python3 site/make_images.py</code>
   </div>
 </footer>
+<script>
+(function () {
+  var root = document.getElementById("pipe");
+  if (!root || !document.createElementNS) return;
+  var NS = "http://www.w3.org/2000/svg";
+  var stageBox = document.getElementById("pipe-stage");
+  var cap = document.getElementById("pipe-caption");
+  var ctl = document.getElementById("pipe-ctl");
+  var playBtn = document.getElementById("pipe-play");
+
+  // One entry per stage: title, tools, status, caption. Mirrors the list in the page.
+  var S = [
+    ["Brief", "reference-sites, brief-to-3d", "built", "A site and broad requirements: boundary, climate, grid, IT load by hall, phasing. The skill asks for what's missing and marks gaps OPEN."],
+    ["Concept sizing", "cooling-sim, power-sim", "partial", "Plant counts per loop, peak demand, water and the grid check. cooling-sim is being built; there's no electrical lineup sizer yet."],
+    ["IndustroML model", "IndustroML", "partial", "Assets and connections from the brief, ontology and catalogue. Schema and validator exist; the generator from a brief doesn't."],
+    ["Site layout", "site-placement", "built", "Yard plant placed and tested against every boundary, clearance and crane rule; the cheapest passing layout is kept."],
+    ["Hall layout", "layout engine", "planned", "Rows, containment, CDUs and fan walls. Not built."],
+    ["Routing and sizing", "cable-sizing, trays, piping", "built", "Feeders sized to AS/NZS 3008, trays supported, pipes routed. Services with MCP."],
+    ["Simulation and checks", "digital-twin, liquid-twin, cfd, power-sim", "built", "Thermal, hydraulic and power behaviour checked against limits."],
+    ["3D model", "FreeCAD, model-review", "partial", "Solids, STEP and a browser review. Export exists; the compiler from IndustroML doesn't."],
+    ["Drawings", "plans", "partial", "DXF and PDF sheets cut from the model. One numbered drawing set is planned."],
+    ["Staging", "flythrough", "partial", "Build sequence and fly-over. Per-phase plans from the brief are planned."],
+    ["Design package", "orchestrator", "planned", "Specification, calculation register, drawings and model files, each traceable to the brief and its checks. Not built."]
+  ];
+  var LABEL = { built: "built", partial: "partial or in progress", planned: "planned" };
+  var FAIL_AT = 6, BACK_TO = 1;
+  var FAIL_TEXT = "Check failed (illustrative): at the hottest hour of the climate year the heat-rejection plant is short of capacity. The job goes back to concept sizing with that reason, not forward with a guess.";
+
+  // The script: [stage, gate result, ms, caption override, fast re-run]
+  var STEPS = [];
+  for (var i = 0; i < FAIL_AT; i++) STEPS.push([i, "pass", 2000]);
+  STEPS.push([FAIL_AT, "fail", 3200, FAIL_TEXT]);
+  for (i = BACK_TO; i < FAIL_AT; i++) STEPS.push([i, "pass", 700, "Re-run with one more unit per loop: " + S[i][0].toLowerCase() + ".", true]);
+  STEPS.push([FAIL_AT, "pass", 2000, "Checks pass this time: thermal, hydraulic and power results inside their limits."]);
+  for (i = FAIL_AT + 1; i < S.length; i++) STEPS.push([i, "pass", 2000]);
+
+  var reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  var narrowQ = window.matchMedia ? window.matchMedia("(max-width: 700px)") : { matches: false };
+  var nodes = [], gates = [], links = [], tok, loopPath, loopTxt, pos = [];
+  var k = 0, timer = null, playing = !reduce;
+
+  function el(name, attrs, parent, text) {
+    var e = document.createElementNS(NS, name);
+    for (var a in attrs) e.setAttribute(a, attrs[a]);
+    if (text != null) e.textContent = text;
+    if (parent) parent.appendChild(e);
+    return e;
+  }
+
+  function build() {
+    var narrow = narrowQ.matches, W, H, w, h, svg;
+    nodes = []; gates = []; links = []; pos = [];
+    if (narrow) {
+      W = 360; w = 268; h = 54; var gap = 80; H = 20 + S.length * gap;
+      for (var i = 0; i < S.length; i++) pos.push([22, 14 + i * gap]);
+    } else {
+      W = 1000; w = 148; h = 64; H = 300;
+      for (i = 0; i < 6; i++) pos.push([14 + i * 166, 24]);
+      for (i = 0; i < 5; i++) pos.push([840 - i * 166, 204]);
+    }
+    svg = el("svg", { viewBox: "0 0 " + W + " " + H, role: "img", "aria-label": "Animated pipeline from brief to design package" });
+    // links and gates between consecutive stages
+    for (i = 0; i < S.length - 1; i++) {
+      var a = pos[i], b = pos[i + 1], d, gx, gy;
+      if (narrow) {
+        d = "M" + (a[0] + w / 2) + "," + (a[1] + h) + " V" + b[1];
+        gx = a[0] + w / 2; gy = (a[1] + h + b[1]) / 2;
+      } else if (a[1] === b[1]) {
+        var x1 = a[0] < b[0] ? a[0] + w : a[0], x2 = a[0] < b[0] ? b[0] : b[0] + w;
+        d = "M" + x1 + "," + (a[1] + h / 2) + " H" + x2;
+        gx = (x1 + x2) / 2; gy = a[1] + h / 2;
+      } else {
+        d = "M" + (a[0] + w / 2) + "," + (a[1] + h) + " V" + b[1];
+        gx = a[0] + w / 2; gy = (a[1] + h + b[1]) / 2;
+      }
+      links.push(el("path", { d: d, "class": "pl" }, svg));
+      gates.push([gx, gy]);
+    }
+    // loop-back from the failing stage to the stage that can fix it
+    var f = pos[FAIL_AT], t = pos[BACK_TO], ld, lx, ly;
+    if (narrow) {
+      ld = "M" + (f[0] + w) + "," + (f[1] + h / 2) + " C" + (W - 4) + "," + (f[1] + h / 2) + " " + (W - 4) + "," + (t[1] + h / 2) + " " + (f[0] + w + 2) + "," + (t[1] + h / 2);
+      lx = W - 12; ly = (f[1] + t[1]) / 2 + h / 2;
+    } else {
+      ld = "M" + (f[0] + 30) + "," + f[1] + " C" + (f[0] + 30) + ",150 " + (t[0] + w / 2) + ",150 " + (t[0] + w / 2) + "," + (t[1] + h + 2);
+      lx = (f[0] + t[0] + w / 2) / 2 + 20; ly = 130;
+    }
+    el("defs", {}, svg).innerHTML = '<marker id="pipe-ah" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0 L10,5 L0,10 z" style="fill:var(--accent-2)"/></marker>';
+    loopPath = el("path", { d: ld, "class": "loop", "marker-end": "url(#pipe-ah)" }, svg);
+    loopTxt = el("text", { x: lx, y: ly, "class": "looptxt", "text-anchor": narrow ? "end" : "middle" }, svg, "failed check: back with the reason");
+    if (narrow) { loopTxt.setAttribute("transform", "rotate(-90 " + lx + " " + ly + ")"); loopTxt.setAttribute("text-anchor", "middle"); }
+    // stage nodes
+    for (i = 0; i < S.length; i++) {
+      var g = el("g", { "class": "pn " + S[i][2] }, svg);
+      el("rect", { x: pos[i][0], y: pos[i][1], width: w, height: h, rx: 9 }, g);
+      el("text", { x: pos[i][0] + 10, y: pos[i][1] + (narrow ? 22 : 24), "class": "nn" }, g, String(i).padStart ? String(i).padStart(2, "0") : i);
+      el("text", { x: pos[i][0] + 30, y: pos[i][1] + (narrow ? 22 : 24), "class": "nt" }, g, !narrow ? S[i][0].replace(" and ", ", ").replace("IndustroML model", "IndustroML") : S[i][0]);
+      var tools = S[i][1];
+      var lim = narrow ? 36 : 21; if (tools.length > lim) tools = tools.slice(0, lim - 1) + "…";
+      el("text", { x: pos[i][0] + 10, y: pos[i][1] + (narrow ? 42 : 48), "class": "nk" }, g, tools);
+      nodes.push(g);
+    }
+    // gates drawn over links
+    for (i = 0; i < gates.length; i++) {
+      var gx2 = gates[i][0], gy2 = gates[i][1];
+      gates[i] = el("path", { d: "M" + gx2 + "," + (gy2 - 7) + " l7,7 l-7,7 l-7,-7 z", "class": "gate" }, svg);
+    }
+    tok = el("circle", { cx: 0, cy: 0, r: 8, "class": "tok" }, svg);
+    stageBox.innerHTML = "";
+    stageBox.appendChild(svg);
+    build.w = w; build.h = h;
+  }
+
+  function tokTo(i) {
+    var p = pos[i];
+    tok.style.transform = "translate(" + (p[0] + build.w - 6) + "px," + (p[1] + 2) + "px)";
+  }
+
+  function render() {
+    var st = STEPS[k], s = st[0], i;
+    // which gates have passed so far, and whether the loop-back is showing
+    var passed = {}, failNow = st[1] === "fail" && false;
+    for (i = 0; i < k; i++) passed[STEPS[i][0]] = STEPS[i][1];
+    for (i = 0; i < nodes.length; i++) {
+      var c = "pn " + S[i][2];
+      if (i === s) c += " cur"; else if (passed[i] && i < s) c += " done"; else if (i < s) c += " done";
+      nodes[i].setAttribute("class", c);
+    }
+    for (i = 0; i < gates.length; i++) {
+      var g = "gate";
+      if (i < s) g += " pass";
+      if (i === s && st[1] === "fail") g += " fail";
+      if (i === s && st[1] === "pass" && !st[4]) g += "";
+      gates[i].setAttribute("class", g);
+      links[i].setAttribute("class", i < s ? "pl lit" : "pl");
+    }
+    var showLoop = st[1] === "fail" || (st[4] === true);
+    loopPath.setAttribute("class", showLoop ? "loop on" : "loop");
+    loopTxt.setAttribute("class", st[1] === "fail" ? "looptxt on" : "looptxt");
+    tokTo(s);
+    var text = st[3] || S[s][3];
+    cap.className = "pipe-caption" + (st[1] === "fail" ? " fail" : "");
+    cap.innerHTML = "";
+    var b = document.createElement("b"); b.textContent = (s < 10 ? "0" : "") + s + " · " + S[s][0];
+    var tl = document.createElement("span"); tl.className = "tools"; tl.textContent = "  " + S[s][1] + " · " + LABEL[S[s][2]];
+    var p = document.createElement("div"); p.textContent = text;
+    cap.appendChild(b); cap.appendChild(tl); cap.appendChild(p);
+  }
+
+  function schedule() {
+    clearTimeout(timer);
+    if (!playing) return;
+    var ms = STEPS[k][2] + (k === STEPS.length - 1 ? 2000 : 0);
+    timer = setTimeout(function () { k = (k + 1) % STEPS.length; render(); schedule(); }, ms);
+  }
+
+  function setPlaying(p) {
+    playing = p;
+    playBtn.textContent = p ? "Pause" : "Play";
+    playBtn.setAttribute("aria-label", p ? "Pause" : "Play");
+    schedule();
+  }
+
+  function staticView() {
+    // Reduced motion: every stage visible, the loop-back drawn, the full list below.
+    for (var i = 0; i < nodes.length; i++) nodes[i].setAttribute("class", "pn " + S[i][2]);
+    loopPath.setAttribute("class", "loop on");
+    loopTxt.setAttribute("class", "looptxt on");
+    tok.style.display = "none";
+  }
+
+  build();
+  if (reduce) { staticView(); return; }
+  root.classList.add("animated");
+  ctl.hidden = false;
+  render();
+  schedule();
+  playBtn.addEventListener("click", function () { setPlaying(!playing); });
+  document.getElementById("pipe-next").addEventListener("click", function () { setPlaying(false); k = (k + 1) % STEPS.length; render(); });
+  document.getElementById("pipe-prev").addEventListener("click", function () { setPlaying(false); k = (k - 1 + STEPS.length) % STEPS.length; render(); });
+  var onChange = function () { build(); render(); };
+  if (narrowQ.addEventListener) narrowQ.addEventListener("change", onChange);
+  else if (narrowQ.addListener) narrowQ.addListener(onChange);
+})();
+</script>
 </body>
 </html>
