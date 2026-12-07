@@ -65,7 +65,7 @@ App: ASGI, `refarch_service.app:app` (FastAPI). Run with uvicorn, or behind an A
 |---|---|---|
 | `DCFORGE_MODE` | `dev` | `dev` (fake login, localhost only) or `prod` |
 | `DCFORGE_PUBLIC_URL` | `http://localhost:8790` | external https URL in prod |
-| `DCFORGE_CATALOGUE` | none (required) | path or https URL of `catalogue.json` (section 2) |
+| `DCFORGE_CATALOGUE` | `dcforge/db/catalogue.json` (local build) | path or https URL of `catalogue.json` (section 2) |
 | `DCFORGE_CATALOGUE_SHA256` | none | optional content pin |
 | `DCFORGE_PROJECT` | none | optional private overlay directory merged at load (private deployments only) |
 | `DCFORGE_VIEWER_DIR` | none | static builder/viewer bundle (`tools/viewer/build.py --builder <dir>`); in a CDN deployment serve it from the bucket instead and leave this unset |
