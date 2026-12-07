@@ -110,3 +110,12 @@ def apply_args(ns):
     if getattr(ns, "project", None):
         set_project(ns.project)
     return ns
+
+
+def overlay_file(arch_id):
+    """Ontology overlay for an architecture: the data repo's, else the project overlay's overlays/<id>.yaml."""
+    p = cat("ontology", "overlays") / f"{arch_id}.yaml"
+    pr = project_root()
+    if not p.exists() and pr and (pr / "overlays" / f"{arch_id}.yaml").exists():
+        return pr / "overlays" / f"{arch_id}.yaml"
+    return p

@@ -31,7 +31,7 @@ def run(layout_path, onto_path=None, overlay_path=None, no_overlay=False):
     onto = yaml.safe_load(pathlib.Path(onto_path or paths.cat("ontology", "gpu-cluster.yaml")).read_text())
     ov = None
     if not no_overlay:
-        p = pathlib.Path(overlay_path) if overlay_path else paths.cat("ontology", "overlays") / f"{layout['architecture']['id']}.yaml"
+        p = pathlib.Path(overlay_path) if overlay_path else paths.overlay_file(layout['architecture']['id'])
         ov = yaml.safe_load(p.read_text()) if p.exists() else None
     rows, unmatched = check(layout, onto, ov)
     return layout, rows, unmatched, ov

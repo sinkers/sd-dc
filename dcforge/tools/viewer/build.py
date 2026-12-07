@@ -90,7 +90,7 @@ def build(folder, ontology=None, href=None):
         models[eq_id] = meta
     racks3d, hall3d = build_3d(folder, lay)
     overlay = None
-    ov = paths.cat("ontology", "overlays") / f"{lay.get('architecture', {}).get('id')}.yaml"
+    ov = paths.overlay_file(lay.get('architecture', {}).get('id'))
     if ontology and ov.exists():
         import yaml
         overlay = yaml.safe_load(ov.read_text())

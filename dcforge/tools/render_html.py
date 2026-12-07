@@ -51,7 +51,7 @@ def render(layout, models=None, ontology=None, ontology_href=None, upgrade=True,
         try:
             import build as _build
             ontology, ontology_href = _build.load_ontology()
-            ov = paths.cat("ontology", "overlays") / f"{L.get('architecture', {}).get('id')}.yaml"
+            ov = paths.overlay_file(L.get('architecture', {}).get('id'))
             if ontology and overlay is None and ov.exists():
                 import yaml
                 overlay = yaml.safe_load(ov.read_text())
