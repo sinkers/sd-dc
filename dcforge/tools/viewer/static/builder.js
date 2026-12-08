@@ -9,7 +9,7 @@ const $ = s => document.querySelector(s);
 const log = (m, cls) => { const l = $('#log'); l.innerHTML += `<div class="${cls || ''}">${esc(m)}</div>`; l.scrollTop = 1e9; };
 let CAT = null, CATTXT = null, MODELS = {}, ONTO = null, py = null;
 const R = {mgmt: {deploy: 'bare-metal', hypervisor: 'proxmox-ve', sizing: 'recommended', ha: true}, storage: {system: '', tb_per_gpu: '', read: '', write: '', tier: 'standard'}, power: {trains: 2, topology: '2N', rack_feed: 'dual', train_rating_kw: null}, arch: null, platform: null, node: null, nodes: null, sus: null, override: false, rack_kw: null, pack_basis: 'distribution',
-  hall: {containment: 'hac', racks_per_row: null, cold_aisle_mm: 1200, hot_aisle_mm: 1200}};
+  hall: {containment: 'hac', racks_per_row: null, max_row_length_m: null, cold_aisle_mm: 1200, hot_aisle_mm: 1200}, best_row: false};
 
 try { const t = localStorage.getItem('ra-theme'); if (t) document.documentElement.dataset.theme = t; } catch (e) {}
 document.addEventListener('click', ev => {
@@ -82,6 +82,8 @@ function draw() {
       <label>Pack against<select data-f="pack_basis">${['distribution', 'design', 'nameplate'].map(x => `<option ${R.pack_basis === x ? 'selected' : ''}>${x}</option>`).join('')}</select></label>
       <label>Containment<span class="seg">${[['hac', 'Hot aisle'], ['cac', 'Cold aisle'], ['open', 'Open']].map(([k, n]) => `<button data-cont="${k}" class="${R.hall.containment === k ? 'on' : ''}">${n}</button>`).join('')}</span></label>
       <label>Racks per row<input type="number" min="2" max="40" data-h="racks_per_row" value="${R.hall.racks_per_row ?? ''}" placeholder="auto (≤16)"></label>
+      <label>Max row length (m)<input type="number" min="1" step="0.1" data-h="max_row_length_m" value="${R.hall.max_row_length_m ?? ''}" placeholder="no limit"><span class="hint">racks + in-row CDUs; the stricter of this and racks per row wins</span></label>
+      <label>Pick best row length<span style="display:flex;gap:6px;align-items:center;height:34px"><input type="checkbox" data-best="1" ${R.best_row ? 'checked' : ''} style="height:auto"> try 8-16 racks per row</span><span class="hint">runs the generator once per row length (slower); keeps the lowest cable metres within the limit</span></label>
       <label>Cold aisle mm<input type="number" min="900" step="100" data-h="cold_aisle_mm" value="${R.hall.cold_aisle_mm}"></label>
       <label>Hot aisle mm<input type="number" min="900" step="100" data-h="hot_aisle_mm" value="${R.hall.hot_aisle_mm}"></label>
       <label>Power trains<select data-p="trains">${[2, 3, 4, 6].map(n => `<option ${+R.power.trains === n ? 'selected' : ''}>${n}</option>`).join('')}</select><span class="hint">A, B, C… one busway per train per row</span></label>
@@ -106,7 +108,7 @@ function draw() {
   }
   $('#steps').innerHTML = h;
   const req = request();
-  $('#req').innerHTML = Object.entries({Architecture: a?.title, Platform: R.platform, Server: R.node && (CAT.equipment[R.node]?.model || R.node), SU: R.override ? `${(R.nodes / suDef(a).su_nodes).toFixed(2)} (override)` : R.sus, Nodes: R.nodes, 'Rack limit': R.rack_kw ? R.rack_kw + ' kW' : 'default', Containment: R.hall.containment.toUpperCase(), Power: `${R.power.trains} trains · ${R.power.topology}`, Mgmt: `${R.mgmt.deploy}${R.mgmt.deploy === 'virtualised' ? ' · ' + R.mgmt.hypervisor : ''} · ${R.mgmt.sizing}`, Storage: R.storage.system === 'none' ? 'none' : `${R.storage.system || 'default'} · ${R.storage.tb_per_gpu ? R.storage.tb_per_gpu + ' TB/GPU' : 'capacity not set'}`, Floor: R.hall.floor_kg_m2 ? R.hall.floor_kg_m2 + ' kg/m²' : 'report only'})
+  $('#req').innerHTML = Object.entries({Architecture: a?.title, Platform: R.platform, Server: R.node && (CAT.equipment[R.node]?.model || R.node), SU: R.override ? `${(R.nodes / suDef(a).su_nodes).toFixed(2)} (override)` : R.sus, Nodes: R.nodes, 'Rack limit': R.rack_kw ? R.rack_kw + ' kW' : 'default', Containment: R.hall.containment.toUpperCase(), Power: `${R.power.trains} trains · ${R.power.topology}`, Mgmt: `${R.mgmt.deploy}${R.mgmt.deploy === 'virtualised' ? ' · ' + R.mgmt.hypervisor : ''} · ${R.mgmt.sizing}`, Storage: R.storage.system === 'none' ? 'none' : `${R.storage.system || 'default'} · ${R.storage.tb_per_gpu ? R.storage.tb_per_gpu + ' TB/GPU' : 'capacity not set'}`, Floor: R.hall.floor_kg_m2 ? R.hall.floor_kg_m2 + ' kg/m²' : 'report only', Rows: `${R.hall.racks_per_row ? R.hall.racks_per_row + ' racks' : 'auto'}${R.hall.max_row_length_m ? ' · ≤ ' + R.hall.max_row_length_m + ' m' : ''}${R.best_row ? ' · best of 8-16' : ''}`})
     .map(([k, v]) => `<div>${k}</div><div>${esc(v ?? '—')}</div>`).join('');
   $('#go').disabled = !(R.arch && R.node && R.nodes > 0);
   $('#go').dataset.req = JSON.stringify(req);
@@ -134,6 +136,7 @@ function step(n, title, pick, body) { return `<section class="step"><header><spa
 function request() {
   const hall = {containment: R.hall.containment, cold_aisle_mm: +R.hall.cold_aisle_mm, hot_aisle_mm: +R.hall.hot_aisle_mm};
   if (R.hall.racks_per_row) hall.racks_per_row = +R.hall.racks_per_row;
+  if (R.hall.max_row_length_m) hall.max_row_length_mm = Math.round(+R.hall.max_row_length_m * 1000);
   if (R.hall.floor_kg_m2 || R.hall.floor_point_kg) hall.floor = Object.assign({point_divisor: 3}, R.hall.floor_kg_m2 ? {rating_kg_m2: +R.hall.floor_kg_m2} : {}, R.hall.floor_point_kg ? {point_load_kg: +R.hall.floor_point_kg} : {}, R.hall.floor_kind ? {kind: R.hall.floor_kind} : {});
   const q = Object.assign({arch: R.arch, node: R.node, pack_basis: R.pack_basis, hall}, R.override ? {nodes: +R.nodes} : {sus: +R.sus});
   q.mgmt = Object.assign({deploy: R.mgmt.deploy, sizing: R.mgmt.sizing, ha: !!R.mgmt.ha}, R.mgmt.deploy === 'virtualised' ? {hypervisor: R.mgmt.hypervisor} : {});
@@ -149,7 +152,7 @@ function request() {
 }
 
 document.addEventListener('click', ev => {
-  const t = ev.target.closest('[data-arch],[data-plat],[data-node],[data-cont],[data-sus],[data-ovr],#go'); if (!t) return;
+  const t = ev.target.closest('[data-arch],[data-plat],[data-node],[data-cont],[data-sus],[data-ovr],[data-best],#go'); if (!t) return;
   const d = t.dataset;
   if (d.arch) { R.arch = d.arch; R.platform = R.node = null; R.nodes = null; R.sus = null; R.override = false;
     const plats = [...new Set(compat().filter(r => r.status !== 'incompatible').map(r => r.platform || r.gpu))]; if (plats.length === 1) R.platform = plats[0]; }
@@ -158,7 +161,8 @@ document.addEventListener('click', ev => {
   if (d.cont) { ev.preventDefault(); R.hall.containment = d.cont; }
   if (d.sus) { R.sus = +d.sus; R.override = false; }
   if (d.ovr) { R.override = t.checked; }
-  if (t.id === 'go') return run(JSON.parse(t.dataset.req));
+  if (d.best) { R.best_row = t.checked; }
+  if (t.id === 'go') return run(JSON.parse(t.dataset.req), R.best_row);
   draw();
 });
 document.addEventListener('change', ev => {
@@ -190,24 +194,31 @@ async function loadPy() {
   log(`Python ready (${files.length} files)`);
   return py;
 }
-async function run(req) {
+async function run(req, best) {
   const go = $('#go'); go.disabled = true; go.textContent = 'Generating…';
   try {
     const p = await loadPy();
     const t0 = performance.now();
     p.globals.set('REQ', JSON.stringify(req));
+    p.globals.set('BEST', !!best);
+    if (best) log('row length search: one layout per row length (8-16 racks per row and auto)…');
     const out = p.runPython(`
 import json, importlib
 try:
-    from refarch import core
+    from refarch import core, cabling
 except Exception:
-    import core
+    import core, cabling
 import upgrade
-lay = core.generate(json.loads(REQ), CAT)
+if BEST:
+    lay, table = cabling.shape_search(json.loads(REQ), CAT)
+    lay["shape_search"] = {"table": table, "basis": "cabling.shape_search: one generated and placed layout per racks_per_row candidate; hall.max_row_length_mm applies to each; best = fewest rows over the length, then links over reach, then placement energy"}
+else:
+    lay = core.generate(json.loads(REQ), CAT)
 upgrade.upgrade(lay)
 json.dumps(lay, default=str)`);
     const L = JSON.parse(out);
     log(`generated in ${((performance.now() - t0) / 1000).toFixed(1)} s: ${L.racks.length} racks, ${L.devices.length} devices, ${L.cables.length} cables`);
+    if (L.shape_search) L.shape_search.table.forEach(r => log(`  ${r.racks_per_row ?? 'auto'} per row -> ${r.racks_per_row_used} used (${r.limited_by}), ${r.rows} rows, longest ${r.longest_row_m} m: ${fmt(r.total_m, 0)} m of cable${r.same_as !== undefined ? ' (same split as ' + r.same_as + ')' : ''}${r.best ? '  ← best' : ''}`));
     show(L);
   } catch (e) {
     log(String(e.message || e).split('\n').slice(-3).join('\n'), 'err');

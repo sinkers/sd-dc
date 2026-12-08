@@ -31,6 +31,28 @@ jobs:
       - name: Every suite
         run: ./run-tests.sh
 
+  # dcforge: the layout toolkit's public tests (generator, network racks, row length, cabling) against the public
+  # catalogue, sinkers/dcforge-data at a pinned tag. The generator core is standard library only; the catalogue
+  # loader needs PyYAML.
+  dcforge:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: sinkers/dcforge-data
+          ref: v0.1.1
+          path: dcforge-data
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install
+        run: pip install pytest pyyaml jsonschema
+      - name: dcforge tests
+        env:
+          DCFORGE_DATA: ${{ github.workspace }}/dcforge-data
+        run: python -m pytest -q dcforge/tests
+
   # feeder.py and its service are standard library only, with 3.9 as the
   # measured floor. The rest of the repo needs 3.10.
   cable-sizing-floor:

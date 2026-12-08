@@ -307,7 +307,14 @@ RA.mount = function (L, root, opts = {}) {
       ${S.hall3d ? `<div class="m3d" id="hall" style="height:100%;border:0;border-radius:0"><div class="msg"><div>Loading 3D hall…</div></div></div>` : floorSVG()}
       <div class="scale"><i style="width:60px"></i><span id="scale-l"></span></div><div class="north">N<br>▲</div></div>
       <div><div class="sec-h"><h2>Rack types</h2><span class="note">${racks.length} racks · click to highlight</span></div><div class="typelist">${tl}</div>
-      <div class="card" style="margin-top:12px"><h3>Key</h3><div class="legend" id="floor-key"></div></div></div></div>`;
+      <div class="card" style="margin-top:12px"><h3>Key</h3><div class="legend" id="floor-key"></div></div>${shapeCard()}</div></div>`;
+  }
+  function shapeCard() {
+    const Q = L.shape_search; if (!Q || !(Q.table || []).length) return '';
+    const LB = {max_row_length_mm: 'length', racks_per_row: 'count', max_racks_per_row: 'auto'}, orr = Q.table.some(r => r.over_reach);
+    return `<div class="card" style="margin-top:12px;padding:0;overflow:auto"><h3 style="padding:12px 14px 0">Row length search</h3><table class="t"><tr><th>Racks / row</th><th class="n">rows</th><th class="n">longest m</th><th class="n">cable m</th>${orr ? '<th class="n">over reach</th>' : ''}</tr>
+      ${Q.table.map(r => `<tr style="${r.best ? 'font-weight:700' : r.same_as !== undefined ? 'opacity:.55' : ''}"><td>${esc(r.racks_per_row ?? 'auto')} → ${esc(r.racks_per_row_used ?? '')} <span class="note">${esc((r.limited_by || '').split(',').map(x => LB[x] || x).join(', '))}</span>${r.best ? ' ← best' : ''}${r.same_as !== undefined ? `<div class="note">same split as ${esc(r.same_as)}</div>` : ''}</td><td class="n">${r.rows}</td><td class="n" style="${r.over_length ? 'color:var(--bad)' : ''}">${fx(r.longest_row_m, 2)}</td><td class="n">${fmt(r.total_m, 0)}</td>${orr ? `<td class="n">${fmt(r.over_reach, 0)}</td>` : ''}</tr>`).join('')}</table>
+      <div class="note" style="padding:8px 14px 12px">asked → used racks per row; limited by the row length limit, the requested count or the auto count${Q.table[0].max_row_length_m ? ` · limit ${fx(Q.table[0].max_row_length_m, 2)} m` : ''}. ${esc(Q.basis || '')}</div></div>`;
   }
   function floorKey() {
     const k = document.getElementById('floor-key'); if (!k) return;
@@ -321,6 +328,11 @@ RA.mount = function (L, root, opts = {}) {
       else if (S.colour === 'floor') h += `<span style="display:flex;align-items:center;gap:6px">0<i style="display:inline-block;width:120px;height:10px;border-radius:2px;background:linear-gradient(90deg,${seqColor(0)},${seqColor(.5)},${seqColor(1)})"></i>${fmt(floorMax(), 0)} kg/m²</span><span style="flex-basis:100%">operating weight over the rack footprint${racks.some(r => r.totals.floor && r.totals.floor.kg_m2 == null) ? '; lower bounds where weights are unpublished' : ''}${(L.hall.floor || {}).rating_kg_m2 ? ' · scale = floor rating ' + fmt(L.hall.floor.rating_kg_m2, 0) + ' kg/m²' : ''}</span>`;
       else h += `<span style="display:flex;align-items:center;gap:6px">0%<i style="display:inline-block;width:120px;height:10px;border-radius:2px;background:linear-gradient(90deg,${seqColor(0)},${seqColor(.5)},${seqColor(1)})"></i>100%</span><span style="flex-basis:100%">${S.colour === 'load' ? 'design load / cabinet limit' : 'heat to liquid / design load'}</span>`;
     }
+    if (netRacks.length) h += [...new Set(netRacks.map(r => r.network.tier))].map(t => `<span><i class="sw" style="background:${NETCOL[t] || 'var(--ink-3)'}"></i>${esc(NETNAME[t] || t)} network rack (badge: tier · SU)</span>`).join('');
+    const rws = (L.hall.rows || []).filter(r => r.length_mm != null);
+    if (rws.length) { const lim = L.hall.max_row_length_mm, SPLIT = {max_racks_per_row: 'rack count (auto, ≤ max_racks_per_row)', racks_per_row: 'racks per row', max_row_length_mm: 'row length limit'};
+      const cb = [...new Set((L.hall.row_split || []).map(x => SPLIT[x.constrained_by] || x.constrained_by))].join(', ');
+      h += `<div style="flex-basis:100%;width:100%" class="note">Row length (racks + in-row CDUs + end clearances): ${rws.map(r => `<span style="display:inline;${lim && r.length_mm > lim + 1e-6 ? 'color:var(--bad);font-weight:700' : ''}">${esc(r.id)} ${fx(r.length_mm / 1000, 2)} m</span>`).join(' · ')}${lim ? ` · limit ${fx(lim / 1000, 2)} m` : ' · no length limit set'}${cb ? ` · split by ${esc(cb)}` : ''}</div>`; }
     h += `<span><i class="sw" style="background:var(--cold);border:1px solid var(--cold-ink)"></i>Cold aisle</span><span><i class="sw" style="background:var(--hot);border:1px solid var(--hot-ink)"></i>Hot aisle</span>
       <span><i class="sw" style="background:url(#);border:2px solid var(--contain)"></i>Containment</span><span><i class="sw" style="background:var(--frame)"></i>Rack front</span>${(L.hall.cdus || []).length ? `<span><i class="sw" style="background:var(--cool)"></i>CDU</span>` : ''}${(L.hall.busways || []).length ? [...new Set(L.hall.busways.map(b => b.side).concat((L.cables || []).filter(c => c.fabric === 'feed').map(c => c.side)).filter(Boolean))].sort().map((t, i) => `<span><i class="sw" style="background:${['var(--gpu)', 'var(--ib)', 'var(--c2)', 'var(--eth)', 'var(--stor)', 'var(--oob)', 'var(--srv)', 'var(--pwr)'][i % 8]}"></i>Busway train ${esc(t)}</span>`).join('') : (L.hall.rows || []).some(r => (r.busways || []).length) ? `<span><i class="sw" style="background:var(--pwr);opacity:.6"></i>Overhead busway</span>` : ''}`;
     k.innerHTML = h;
@@ -359,6 +371,8 @@ RA.mount = function (L, root, opts = {}) {
     (H.rows || []).forEach(rw => {
       const first = rackBy[rw.racks[0]]?.position; if (!first) return;
       s += `<text x="${first.x_mm - 250}" y="${first.y_mm + (first.d_mm || 1200) / 2 + 90}" text-anchor="end" style="font:600 260px var(--f-num);fill:var(--ink-3)">${esc(rw.id)}</text>`;
+      if (rw.length_mm != null) { const over = H.max_row_length_mm && rw.length_mm > H.max_row_length_mm + 1e-6, lp = rw.length_parts || {};
+        s += `<text x="${first.x_mm - 250}" y="${first.y_mm + (first.d_mm || 1200) / 2 + 300}" text-anchor="end" style="font:600 130px var(--f-num);fill:${over ? 'var(--bad)' : 'var(--ink-3)'}">${fx(rw.length_mm / 1000, 2)} m<title>row ${esc(rw.id)}: ${fx(rw.length_mm / 1000, 2)} m = racks ${fmt((lp.racks_mm || 0) / 1000, 2)} m + CDUs ${fmt((lp.cdus_mm || 0) / 1000, 2)} m + end clearance ${fmt((lp.end_clearance_mm || 0) / 1000, 2)} m${H.max_row_length_mm ? ' · limit ' + fx(H.max_row_length_mm / 1000, 2) + ' m' : ''}</title></text>`; }
     });
     // link lines
     if (S.dev && dev[S.dev]?.rack && rackBy[dev[S.dev].rack]?.position) {
@@ -386,11 +400,12 @@ RA.mount = function (L, root, opts = {}) {
         <text x="${p.x_mm + w / 2}" y="${p.y_mm + d / 2 - 40}" text-anchor="middle" fill="${tc}" style="font:600 150px var(--f-num)">${esc(r.id)}</text>
         <text x="${p.x_mm + w / 2}" y="${p.y_mm + d / 2 + 120}" text-anchor="middle" fill="${tc}" style="font:500 105px var(--f-num)" opacity=".92">${fmt(tt.design_kw, 1)}kW</text>
         <text x="${p.x_mm + w / 2}" y="${p.y_mm + d / 2 + 250}" text-anchor="middle" fill="${tc}" style="font:500 90px var(--f-ui)" opacity=".75">${esc(t.id)}${links[r.id] ? ' · ' + links[r.id] + ' links' : ''}</text>
+        ${r.network ? (() => { const by_ = p.front === 'S' ? p.y_mm + 100 : p.y_mm + d - 250; return `<rect x="${p.x_mm + 30}" y="${by_}" width="${w - 60}" height="140" rx="16" fill="${NETCOL[r.network.tier] || 'var(--ink-3)'}" stroke="var(--sheet)" stroke-width="8"/><text x="${p.x_mm + w / 2}" y="${by_ + 100}" text-anchor="middle" fill="#fff" style="font:700 ${netBadge(r.network).length > 9 ? 70 : 82}px var(--f-num)">${esc(netBadge(r.network))}</text>`; })() : ''}
         ${S.colour === 'margin' && L.thermal && (L.thermal.per_rack || {})[r.id] && L.thermal.per_rack[r.id].stale ? `<rect x="${p.x_mm + 15}" y="${p.y_mm + 15}" width="${w - 30}" height="${d - 30}" fill="url(#hatch)" opacity=".5" pointer-events="none"/>` : ''}
         ${S.colour === 'margin' && L.thermal && (L.thermal.hot_spots || []).includes(r.id) ? `<rect x="${p.x_mm - 10}" y="${p.y_mm - 10}" width="${w + 20}" height="${d + 20}" fill="none" stroke="var(--accent)" stroke-width="45" rx="24"/>` : ''}
         ${S.colour === 'margin' && L.thermal && (L.thermal.per_rack || {})[r.id] ? `<text x="${p.x_mm + w / 2}" y="${p.y_mm + d - 80}" text-anchor="middle" fill="${tc}" style="font:600 95px var(--f-num)">${fx(L.thermal.per_rack[r.id].margin_c, 1)}K</text>` : ''}
         ${stN(r) ? `<rect x="${p.x_mm + w - 230}" y="${p.y_mm + 40}" width="200" height="120" rx="14" fill="var(--stor)" stroke="var(--ink)" stroke-width="8"/><text x="${p.x_mm + w - 130}" y="${p.y_mm + 130}" text-anchor="middle" style="font:700 80px var(--f-num);fill:#14171a">S${stN(r)}</text>` : ''}
-        <title>${esc(r.id)} · type ${esc(t.id)} · ${esc(suOf(r))} · ${fmt(tt.design_kw, 1)} kW design / ${fmt(r.power_limit_kw, 0)} kW limit · ${fmt(tt.weight_kg, 0)} kg${stN(r) ? ' · ' + stN(r) + ' storage nodes' : ''}</title></g>`;
+        <title>${esc(r.id)} · type ${esc(t.id)} · ${r.network ? esc(r.title || '') + ' · ' : ''}${esc(suOf(r))} · ${fmt(tt.design_kw, 1)} kW design / ${fmt(r.power_limit_kw, 0)} kW limit · ${fmt(tt.weight_kg, 0)} kg${stN(r) ? ' · ' + stN(r) + ' storage nodes' : ''}</title></g>`;
     });
     if (S.colour === 'su') suList().forEach(k => {
       const rs = racks.filter(r => r.position && [].concat(r.su ?? []).includes(k)); if (!rs.length) return;
@@ -499,6 +514,13 @@ RA.mount = function (L, root, opts = {}) {
   const suKey = r => r.su == null ? null : Array.isArray(r.su) ? r.su[0] : r.su;
   const suList = () => [...new Set(racks.flatMap(r => r.su == null ? [] : [].concat(r.su)))].sort((a, b) => a - b);
   const suOf = r => r.su == null ? 'cluster-wide' : Array.isArray(r.su) ? 'SU ' + r.su.join('+') : 'SU ' + r.su;
+  /* network racks (racks[].network): tier and scope */
+  const NETCOL = {leaf: 'var(--accent)', spine: 'var(--frame)', core: 'var(--pwr)', mixed: 'var(--ink-3)'};
+  const NETNAME = {leaf: 'Leaf', spine: 'Spine', core: 'Core', mixed: 'Mixed'};
+  const suSpan = l => { l = [...(l || [])].sort((a, b) => a - b); if (!l.length) return ''; return l.length > 2 && l[l.length - 1] - l[0] === l.length - 1 ? l[0] + '-' + l[l.length - 1] : l.join(','); };
+  const netScope = n => n.scope === 'su' ? 'SU ' + n.su : n.scope === 'pod' ? 'pod · SUs ' + suSpan(n.sus) : n.group === 'all' ? 'cluster · all switches' : 'cluster';
+  const netBadge = n => ({leaf: 'LEAF', spine: 'SPINE', core: 'CORE', mixed: 'NET'}[n.tier] || String(n.tier).toUpperCase()) + (n.scope === 'su' ? ' SU' + n.su : n.scope === 'pod' ? ' SU' + suSpan(n.sus) : n.group === 'all' ? ' ALL' : n.tier === 'leaf' ? ' CL' : '');
+  const netRacks = racks.filter(r => r.network);
   const stN = r => { const st = X.storage && X.storage.devices; if (!st || !st.size) return 0; return devs.filter(d => d.rack === r.id && st.has(d.id)).length; };
   function typeSU(t, short) {
     const su = [...new Set(t.members.flatMap(m => { const r = rackBy[m]; return !r || r.su == null ? ['—'] : [].concat(r.su); }))];
@@ -565,7 +587,7 @@ RA.mount = function (L, root, opts = {}) {
       return `<tr class="clk" ${did ? `data-dev="${esc(did)}"` : `data-slot="${s.u}"`}><td class="mono">U${s.u}${s.ru > 1 ? '-' + (s.u + s.ru - 1) : ''}</td><td><i class="sw" style="background:${cv(k)};display:inline-block;margin-right:6px;vertical-align:-1px"></i>${esc(e.model || s.equipment)}</td><td>${esc(s.role)}</td><td class="n">${fx(e.power?.nameplate_kw, 2)}</td><td class="n">${fmt(e.weight_kg, 1)}</td></tr>`;
     }).join('');
     const z = (r.zero_u || []).map(s => { const e = eqOf(s.equipment); return `<tr ${s.device ? `class="clk" data-dev="${esc(s.device)}"` : ''}><td class="mono">0U</td><td><i class="sw" style="background:${cv(catKey(e.category))};display:inline-block;margin-right:6px"></i>${esc(e.model || s.equipment)}</td><td>${esc(s.role)}</td><td class="n">${fx(e.power?.nameplate_kw, 2)}</td><td class="n">${fmt(e.weight_kg, 1)}</td></tr>`; }).join('');
-    return `<div class="d-head"><div class="cat" style="background:${cv(t._cat)}"></div><div><div class="meta"><span>RACK</span><span>type ${esc(t.id)} (×${t.members?.length || 1})</span>${p.row ? `<span>row ${esc(p.row)} · position ${p.index} · front ${esc(p.front)}</span>` : ''}</div><h2>${esc(r.id)} · ${esc(r.title || '')}</h2></div></div>
+    return `<div class="d-head"><div class="cat" style="background:${cv(t._cat)}"></div><div><div class="meta"><span>RACK</span><span>type ${esc(t.id)} (×${t.members?.length || 1})</span>${r.network ? `<span style="color:${NETCOL[r.network.tier] || ''}">${esc(NETNAME[r.network.tier] || r.network.tier)} · ${esc(netScope(r.network))} · ${esc((r.network.fabrics || []).map(f => fabLabel(f)).join(', '))}</span>` : ''}${p.row ? `<span>row ${esc(p.row)} · position ${p.index} · front ${esc(p.front)}</span>` : ''}</div><h2>${esc(r.id)} · ${esc(r.title || '')}</h2></div></div>
       <div class="pgrid">${(() => { const P = tt.prov || {}, pb = (f, dflt) => P[f] ? Object.assign({note: (P[f].counts ? Object.entries(P[f].counts).map(([c, n]) => n + ' ' + c).join(', ') : '') + (dflt ? ' · ' + dflt : '')}, P[f]) : dflt;
         return tile('Nameplate', tt.nameplate_kw, 'kW', pb('nameplate_kw')) + tile('Max demand', tt.max_demand_kw, 'kW', pb('max_demand_kw', tt.max_demand_kw == null ? 'not published' : partial(tt) ? 'excludes ' + ((tt.max_demand_unpublished || []).join(', ') || 'unpublished items') : '')) + tile('Derating', tt.derating == null ? null : tt.derating * 100, '%', pb('derating')) + tile('Design load', tt.design_kw, 'kW', pb('design_kw')) + tile('Distribution', tt.distribution_kw, 'kW', '× 1.125 nameplate') + tile('Limit', r.power_limit_kw ?? tt.limit_kw, 'kW', '', `rack|${r.id}|power_limit_kw`) + tile('To liquid', tt.to_liquid_kw, 'kW', pb('to_liquid_kw')) + tile('To air', tt.to_air_kw, 'kW', pb('to_air_kw')) + tile('Weight', tt.weight_kg, 'kg', pb('weight_kg')); })()}</div>
       ${powerTable(Object.assign({}, r, {totals: tt}), 0).replace(/^<table[\s\S]*?<\/table>/, '')}
@@ -796,11 +818,24 @@ RA.mount = function (L, root, opts = {}) {
     }).join('');
     const fs = L.fabric_sizing || [];
     const xc = (L.totals || {}).transceivers_est || {};
-    return `<div class="sec-h"><h2>Fabrics</h2><span class="note">${fmt(cs.length, 0)} cables across ${Object.keys(g).length} fabrics</span></div><div class="cols">${cards}</div>
+    return `<div class="sec-h"><h2>Fabrics</h2><span class="note">${fmt(cs.length, 0)} cables across ${Object.keys(g).length} fabrics</span></div>${netRacksCard()}<div class="cols">${cards}</div>
       <div class="cols" style="margin-top:16px"><div class="card"><h3>Fabric sizing (architecture rule)</h3><table class="t"><tr><th>Fabric</th><th>Rule</th>${[...new Set(fs.flatMap(r => Object.keys(r)).filter(k => !['fabric', 'rule'].includes(k)))].map(k => `<th class="n">${esc(k)}</th>`).join('')}</tr>
         ${fs.map(r => `<tr><td>${esc(fabLabel(r.fabric))}</td><td>${esc(r.rule)}</td>${[...new Set(fs.flatMap(r => Object.keys(r)).filter(k => !['fabric', 'rule'].includes(k)))].map(k => `<td class="n">${esc(r[k] ?? '')}</td>`).join('')}</tr>`).join('')}</table></div>
       <div class="card"><h3>Transceivers (estimate)</h3><table class="t">${Object.entries(xc).map(([k, v]) => `<tr><td>${esc(k.replace(/^([^:]+):/, (m, f) => fabLabel(f) + ':'))}</td><td class="n">${fmt(v, 0)}</td></tr>`).join('')}</table></div></div>
       <div class="card" style="margin-top:16px"><h3>Rack-to-rack links</h3>${matrix()}</div>`;
+  }
+  function netRacksCard() {
+    if (!netRacks.length) return '';
+    const sw = r => { const c = {}; (r.slots || []).forEach(s => { if (s.role_index == null && !(r.network.roles || {})[s.role]) return; const m = eqOf(s.equipment).model || s.equipment; c[m] = (c[m] || 0) + 1; }); return Object.entries(c).map(([m, n]) => `${n} × ${esc(m)}`).join('<br>'); };
+    const uUsed = r => sum((r.slots || []).filter(s => s.role !== 'blank'), s => s.ru);
+    const rows = netRacks.map(r => { const n = r.network, tt = r.totals || {}, p = r.position || {};
+      return `<tr><td><a class="lnk" data-rack="${esc(r.id)}">${esc(r.id)}</a>${p.row ? `<div class="note">row ${esc(p.row)}-${p.index}</div>` : ''}</td><td><i class="sw" style="background:${NETCOL[n.tier] || 'var(--ink-3)'};display:inline-block;margin-right:6px;vertical-align:-1px"></i>${esc(NETNAME[n.tier] || n.tier)}</td>
+        <td>${esc(netScope(n))}${n.scope !== 'cluster' && (n.sus || []).length > 1 && n.scope === 'su' ? `<div class="note">also serves SU ${esc(suSpan(n.sus.filter(x => x !== n.su)))}</div>` : ''}</td><td>${(n.fabrics || []).map(f => `<span class="chip">${esc(fabLabel(f))}</span>`).join(' ')}</td>
+        <td class="mono" style="font-size:11.5px">${sw(r)}</td><td class="n">${fmt(uUsed(r), 0)} / ${fmt(r.rack_u, 0)}</td><td class="n">${fmt(tt.design_kw, 1)}<span class="note"> / ${fmt(r.power_limit_kw, 0)}</span></td><td class="note">${esc(r.title || '')}</td></tr>`; }).join('');
+    const tiers = by(netRacks, r => r.network.tier);
+    return `<div class="card" style="margin-bottom:16px;padding:0;overflow:auto"><h3 style="padding:12px 14px 0">Network racks <span class="note" style="text-transform:none;letter-spacing:0">${Object.entries(tiers).map(([t, l]) => `${l.length} ${esc((NETNAME[t] || t).toLowerCase())}`).join(' · ')} · switches racked by tier and scope; click a rack for its elevation</span></h3>
+      <table class="t"><tr><th>Rack</th><th>Tier</th><th>Scope</th><th>Fabrics</th><th>Switches</th><th class="n">U used</th><th class="n">kW design / limit</th><th>Title</th></tr>${rows}</table>
+      <div class="note" style="padding:8px 14px 12px">${esc((netRacks[0].network || {}).basis || '')}. A leaf pair that straddles an SU boundary sits with the SU holding most of its node links.</div></div>`;
   }
   function matrix() {
     if (racks.length > 70) return `<div class="note">${racks.length} racks: too many for a readable matrix.</div>`;

@@ -38,7 +38,16 @@ the B300 options, then GB300 NVL72.
 - `refarch.core.generate(request: dict, catalogue: dict) -> layout dict`, no filesystem access, pure Python plus
   the standard library, so the builder page can run it in Pyodide. The CLI wraps it.
 - request: `{arch, variant, gpu, node, nodes, rack_kw, nodes_per_rack, bf3_mode, hall: {containment: hac|cac|open,
-  racks_per_row, rack_w_mm, rack_d_mm, cold_aisle_mm, hot_aisle_mm, row_order}, facility: {factors...}}`.
+  racks_per_row, max_row_length_mm, row_end_clearance_mm, rack_w_mm, rack_d_mm, cold_aisle_mm, hot_aisle_mm, row_order},
+  facility: {factors...}}`.
+- Row split (`plan_hall`): `hall.racks_per_row` (count; default auto, rows of at most `max_racks_per_row` = 16, split
+  evenly) and `hall.max_row_length_mm` (physical, optional). Row length = racks x rack width + in-row CDUs x CDU width
+  + 2 x `row_end_clearance_mm`. The stricter wins: when the count rule's split leaves a row longer than the limit, the
+  pod is split into the fewest rows of even length that fit (CDUs are re-counted per candidate row, since a row's CDU
+  count follows its heat to liquid). `row_end_clearance_mm` defaults to 0 with provenance `allowance` (no end-of-row
+  clearance inside the row; the hall perimeter `perimeter_mm` is outside it); set it for end doors or service space.
+  `max_row_length_mm` has no default (no limit). CLI: `refarch.py generate --max-row-length-m 9.6
+  [--row-end-clearance-mm 600]`; builder: "Max row length (m)" and "Pick best row length" (runs `cabling.shape_search`).
 
 ## 4. Layout `sd-dc/rack-layout@0.2` (additions to 0.1, A writes, B reads)
 
@@ -47,8 +56,20 @@ racks[].type                      # rack type id, e.g. "C" ; racks with an ident
 rack_types[] {id, title, members: ["C01".."C10"], member_ranges: "C01-C10", slots, zero_u, totals}
 racks[].slots[] includes blanks:  {u, ru, equipment: "blank-1u"|"blank-2u", role: "blank"}   # every free U
 racks[].position {row, index, x_mm, y_mm, rot_deg, front: "N"|"S"}       # top-down, origin hall corner
-hall {containment, rows[] {id, racks[], front, aisle_front: cold|hot}, aisles[] {id, kind: hot|cold, x0,y0,x1,y1,
-      contained: bool}, extent_mm {w, d}, cdus[] {id, x_mm, y_mm}}
+hall {containment, rows[] {id, racks[], front, aisle_front: cold|hot, length_mm, length_parts {racks_mm, cdus_mm,
+      end_clearance_mm}}, aisles[] {id, kind: hot|cold, x0,y0,x1,y1, contained: bool}, extent_mm {w, d},
+      cdus[] {id, x_mm, y_mm}, max_row_length_mm, row_end_clearance_mm, row_length_rule,
+      row_split[] {pod, racks, racks_per_row, rows, count_rule, constrained_by: racks_per_row|max_racks_per_row|
+      max_row_length_mm}, prov {max_row_length_mm, row_end_clearance_mm, length_mm}}
+      checks: "hall: row length" OK (longest row vs the limit) or "hall: row <id> length" FAIL (one rack plus its
+      CDUs is longer than the limit; the split stops at one rack per row)
+racks[].network                   # network racks only (auto templates; project templates have none):
+  {tier: leaf|spine|core|mixed, scope: su|pod|cluster, group, su (scope su: the home SU, else null),
+   sus [SUs whose GPU nodes link to switches in this rack], fabrics [fabric ids racked here], roles {role: n},
+   part, parts (k of n racks of the group), basis}
+racks[].title, racks[].type_title # e.g. "Leaf · SU 1 (compute + storage fabrics) · 1 of 2", "Spine · compute fabric";
+                                  # rack_types[].title uses type_title ("Leaf · one SU (compute fabric)")
+devices[].role_index              # switches in network racks: the switch's index within its role (wiring order)
 power (per device in devices[] and summed per rack and per rack type, in kW):
   nameplate_kw      PSU capacity usable at the stated redundancy (N+1 or N+N), the workbook "nameplate"
   max_demand_kw     vendor-published maximum system power; null + basis when unpublished
@@ -64,6 +85,31 @@ facility {method: "CDCDP", lines[] {n, item, calc, input, kw}, it_design_kw, it_
 cables[].length_m                 # from rack positions: manhattan over the tray + rise/fall + slack
 devices[].connections_summary {fabric: count}
 ```
+
+### 4.1 Network racks by tier and scope (A, 8 Dec 2026)
+
+Auto templates rack switches by tier and scope instead of packing every switch role in turn:
+- **Which SU a leaf serves** comes from `core.node_leaf_links(fab, n_nodes, n_leaves, su_nodes)`, the one function
+  holding the node-to-leaf index math (rail-optimised: blocks of `block_nodes` or the SUs one leaf's downlinks hold,
+  rails over planes; otherwise leaf pairs over even node ranges). `wire_fabrics` cables from it and
+  `Gen.network_groups` groups leaves by it before racking, so the plan and the wiring cannot drift; `assign_su`
+  re-derives each network rack's SUs from the cables and adds a `network rack <id> SUs` WARN if they ever differ.
+  Switches carry `role_index` and `wire_fabrics` takes them in that order (device order is rack order, which is no
+  longer index order). Project templates keep device order.
+- **Groups**, in rack order: leaf racks per SU (`scope: su`); leaf racks per pod when a rail-optimised block spans
+  several SUs (`scope: pod`, e.g. ERA HGX B300 32 nodes = SUs 1-8; every leaf whose SUs fall inside that block,
+  converged leaves included, goes with it); cluster leaves with no GPU-node links (storage-only leaves, spare leaves);
+  spine racks; core racks. A leaf pair that straddles an SU boundary (leaf pairs over even node ranges) sits with the
+  SU holding most of its node links; `network.sus` lists every SU it serves. Within a group: fabric order, then index.
+- **Packing**: each group is packed top-down (patch panel, OOB switch, then the switches) under
+  `facility.network_rack_kw` (default 30 kW on the pack basis) and the rack U; a group that does not fit one rack
+  splits into several racks of the same group (`part` k of `parts`). When every switch fits one rack, one rack holds
+  them all (`group: all`, `scope: cluster`, tier `mixed` unless all switches share a tier).
+- **Ids**: `N01`.. in group order (SU 1 leaves first, spines after the leaf racks). Rack types still group racks with
+  identical slots (and the same tier and scope), so per-SU leaf racks of the same shape share a type.
+- **Placement**: `cabling.optimise` needs no network rule: cable length pulls each SU's leaf racks next to that SU's
+  compute racks (spines settle between SUs). Example cable totals (8 Dec 2026, default placement) moved between
+  -3.5 % and +1.9 % against the old role-by-role packing; network racks +0 to +2 per layout.
 
 ## 5. Ontology (A)
 
@@ -98,6 +144,12 @@ One static folder per layout (works from `share`, offline except CDN libraries):
   clickable (jumps floor and elevation), and the 3D model of the item when one exists (three.js, feature
   highlight).
 - **Facility**, **BOM**, **Fabrics**, **Checks**, **Cables**, **Ontology** tabs.
+- Network racks (8 Dec 2026): the **Fabrics** tab opens with a "Network racks" table (rack, tier, scope / SU, fabrics,
+  switches by model, U used, kW design / limit, title; click a rack for its elevation). On the **Floor**, network
+  racks carry a badge coloured by tier (leaf, spine, core, mixed) with the SU or pod span; each row shows its
+  physical length (red over `hall.max_row_length_mm`), and the key lists every row's length, the limit and what
+  constrained the split. A builder run with "Pick best row length" adds `layout.shape_search {table, basis}`, drawn
+  on the Floor tab.
 - **Builder** page (`builder.html`): pick architecture, GPU, server, count, hall options; runs the generator in
   Pyodide against `db/catalogue.json` and opens the result in the same viewer.
 
@@ -161,7 +213,11 @@ beside `core.py`); rules and sources in `data/cabling.yaml` (`sd-dc/cabling-rule
   cooling_rows: true, fixed: [rack ids], row_kw_max: null}, structured: auto|on|off, media: {fabric: [allowed media]},
   trays: {overrides of rules.trays}, objective: {max_weight, quadratic_l0_m, media_cost: {media: weight}}}`.
   `cabling.shape_search(request, catalogue, options, racks_per_row=[...])` calls `core.generate` per row length and
-  keeps the best optimised layout (hall shape is A's; this only picks `hall.racks_per_row`).
+  keeps the best optimised layout (hall shape is A's; this only picks `hall.racks_per_row`). `hall.max_row_length_mm`
+  in the request applies to every candidate, so no candidate's rows exceed it; table rows `{racks_per_row,
+  racks_per_row_used, limited_by, rows, longest_row_m, max_row_length_m, over_length, total_m, max_m, over_reach,
+  energy, area_m2, same_as (a candidate the length cut to an already-run split), best}`; best = fewest rows over
+  the length, then links over reach, then placement energy. `options` go to the generator as `request.cabling`.
 - **Placement** (racks only; rows, slots, aisles, CDUs and busways stay where `plan_hall` put them): racks are
   permuted over the existing slots. Constraints: same pod; racks with liquid load only in rows with CDUs and the
   row's liquid kW within its active CDU capacity; `row_kw_max` per row (busway); `fixed` racks stay. Objective
