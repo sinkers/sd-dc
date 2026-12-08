@@ -10,6 +10,7 @@ catalogue: {"equipment": {id: item}, "seed": {id: item}, "architectures": {id: a
 
 request: see DEFAULTS and TOOLKIT.md section 3. Every figure in the layout carries a basis.
 """
+import copy
 import math
 import re
 from collections import Counter, defaultdict
@@ -56,6 +57,8 @@ DEFAULTS = {
         "containment": None,       # hac | cac | open; default hac
         "racks_per_row": None,     # default: rows of at most 16
         "max_racks_per_row": 16,
+        "max_row_length_mm": None, # physical row limit: racks + in-row CDUs + end clearances; stricter of this and the count wins
+        "row_end_clearance_mm": None,  # per row end, inside the row length; None = 0 (allowance)
         "rack_w_mm": None,         # default: architecture facility.rack_w_mm, else 600
         "rack_d_mm": None,         # default: architecture facility.rack_d_mm, else 1200
         "cold_aisle_mm": 1200,
@@ -368,6 +371,45 @@ def size(arch, nodes, variant=None):
             q = row["qty"] if row else q["table"][-1]["qty"]
         counts[item["role"]] = counts.get(item["role"], 0) + int(q)
     return n_su, fabrics, counts, detail
+
+
+def node_leaf_links(fab, n_nodes, n_leaves, su_nodes):
+    """Every GPU-node-to-leaf link of one fabric as indices: yields (node index, node port, leaf index, leaf port,
+    extra cable fields). The one place the leaf index math lives: Gen.wire_fabrics cables from it and the network
+    racks (Gen.network_groups) group leaves by the SUs it says each leaf serves, so the two cannot drift.
+
+    rail-optimised: nodes in blocks of G (block_nodes, else the SUs one leaf's downlinks hold); rail r of node `pos`
+    in block `blk`, plane p -> leaf p * per_plane + blk * per_block + (r * G + pos) // leaf_downlinks.
+    otherwise (leaf pairs): nodes split evenly over leaf pairs; node port p -> leaf 2 * pair + p % 2."""
+    if not n_leaves or not n_nodes:
+        return
+    nports = fab.get("node_ports", 0) or 0
+    if fab.get("topology") == "rail-optimised":
+        rails, planes = nports, fab.get("planes", 1) or 1
+        down = fab["leaf_downlinks"]
+        n_round = math.ceil(n_nodes / su_nodes) * su_nodes
+        G = fab.get("block_nodes") or min(max(su_nodes, (down // su_nodes) * su_nodes), n_round)
+        per_block = math.ceil(G * rails / down)
+        per_plane = n_leaves // planes
+        for i in range(n_nodes):
+            blk, pos = divmod(i, G)
+            for r in range(rails):
+                for p in range(planes):
+                    li = p * per_plane + blk * per_block + (r * G + pos) // down
+                    if li >= (p + 1) * per_plane:
+                        continue
+                    port = f"{fab['id']}{r + 1}" + (f".{p + 1}" if planes > 1 else "")
+                    yield i, port, li, f"p{(r * G + pos) % down + 1}", {"rail": r + 1, "plane": p + 1 if planes > 1 else None}
+    else:
+        pairs = max(1, n_leaves // 2)
+        per = math.ceil(n_nodes / pairs)
+        nxt = Counter()
+        for i in range(n_nodes):
+            pair = min(i // per, pairs - 1)
+            for p in range(nports):
+                li = min(pair * 2 + (p % 2), n_leaves - 1)
+                nxt[li] += 1
+                yield i, f"{fab['id']}{p + 1}", li, f"p{nxt[li]}", {}
 
 
 # ---------------------------------------------------------------- PSUs and PDU outlets
@@ -699,36 +741,164 @@ class Gen:
             self.ext_notes.append({"role": x["role"], "status": "added", "count": n, "racks": math.ceil(n / per),
                                    "basis": f"{x.get('ratio')} ({x.get('rack') or ''})"})
 
-        def fill(prefix, title, roles, cap):
-            items = []
-            for role in roles:
-                eid = arch.get("role_equipment", {}).get(role)
-                items += [(role, eid)] * counts.get(role, 0)
-            i = 0
+        def pack_items(items, cap):
+            """Greedy top-down packing of (role, equipment, slot extras) under the rack's U and kW cap (an item larger
+            than the cap still gets a rack of its own). Returns one slot list per rack."""
+            items, racks_ = list(items), []
             while items:
-                i += 1
                 slots = top + [{"u": U - 1, "ru": 1, "equipment": oob, "role": "oob-leaf"}]
                 u, kw_sum = U - 1, self.pack_kw(oob)
                 placed = 0
                 while items:
-                    role, eid = items[0]
+                    role, eid, xtra = items[0]
                     r = self.ru(eid)
                     if u - r < 1 or (placed and kw_sum + self.pack_kw(eid) > cap):
                         break
                     u -= r
                     kw_sum += self.pack_kw(eid)
-                    slots.append({"u": u, "ru": r, "equipment": eid, "role": role})
+                    slots.append(dict({"u": u, "ru": r, "equipment": eid, "role": role}, **xtra))
                     items.pop(0)
                     placed += 1
+                racks_.append(slots)
+            return racks_
+
+        def fill(prefix, title, roles, cap):
+            items = []
+            for role in roles:
+                eid = arch.get("role_equipment", {}).get(role)
+                items += [(role, eid, {})] * counts.get(role, 0)
+            for i, slots in enumerate(pack_items(items, cap), 1):
                 out.append(rack(prefix, i, slots, title, cap))
 
-        sw_roles = []
-        for fab in arch["fabrics"]:
-            if self.req.get("variant") and fab.get("variant") not in (None, self.req["variant"]):
-                continue
-            sw_roles += [fab["roles"][t] for t in ("leaf", "spine", "core") if t in fab["roles"]]
-        fill("N", "network", list(dict.fromkeys(sw_roles)), f.get("network_rack_kw", 30))
+        ncap = f.get("network_rack_kw", 30)
+        k = 0
+        for g in self.network_groups(counts, lambda items: len(pack_items(items, ncap)) == 1):
+            parts = pack_items(g["items"], ncap)
+            for j, slots in enumerate(parts, 1):
+                k += 1
+                mine = [s_ for s_ in slots if s_.get("role_index") is not None]
+                sus = sorted({x for s_ in mine for x in g["sus_of"].get((s_["role"], s_["role_index"]), ())})
+                fids = [x for x in g["fabrics"] if any(s_["role"] in g["fabric_roles"][x] for s_ in mine)]
+                title, ttitle = self.network_title(g, fids, j, len(parts))
+                t = rack("N", k, slots, title, ncap)
+                t["type_title"] = ttitle
+                t["network"] = {"tier": g["tier"], "scope": g["scope"], "group": g["group"], "su": g.get("su"),
+                                "sus": sus, "fabrics": fids,
+                                "roles": dict(Counter(s_["role"] for s_ in mine)),
+                                "part": j, "parts": len(parts), "basis": g["basis"]}
+                out.append(t)
         fill("M", "management and storage", [x["role"] for x in arch.get("fixed", [])], f.get("mgmt_rack_kw", 25))
+        return out
+
+    @staticmethod
+    def network_title(g, fids, part=1, parts=1):
+        """(title, type_title) of a network rack: tier, scope, the fabrics racked in it, part k of n of its group."""
+        fw = list(dict.fromkeys(g["fword"][f_] for f_ in fids))
+        fab = f"{' + '.join(fw)} fabric{'s' if len(fw) > 1 else ''}"
+        T = {"leaf": "Leaf", "spine": "Spine", "core": "Core", "mixed": "Network"}[g["tier"]]
+        if g["scope"] == "su":
+            t, tt = f"{T} · SU {g['su']} ({fab})", f"{T} · one SU ({fab})"
+        elif g["scope"] == "pod":
+            ps = g["pod_sus"]
+            t, tt = f"{T} · SUs {ps[0]}-{ps[-1]} ({fab})", f"{T} · one pod of {len(ps)} SUs ({fab})"
+        elif g.get("all"):
+            tiers = " + ".join(dict.fromkeys(x["tier"] for x in g["members"]))
+            t = tt = f"{T} · all switches ({tiers}; {fab})"
+        elif g["tier"] == "leaf":
+            t = tt = f"{T} · cluster ({fab})"
+        else:
+            t = tt = f"{T} · {fab}"
+        return (t + (f" · {part} of {parts}" if parts > 1 else "")), tt
+
+    def network_groups(self, counts, fits_one=None):
+        """Switches grouped into network racks by tier and scope (TOOLKIT section 4, racks[].network).
+
+        Each leaf's SUs come from node_leaf_links, the same index math wire_fabrics cables from. A rail-optimised
+        block that spans several SUs (block_nodes, or the SUs one leaf's downlinks hold) is a pod: every leaf whose
+        SUs fall inside one pod is racked with that pod. Other leaves serving one SU go to that SU; a leaf pair that
+        straddles an SU boundary goes to the SU holding most of its node links (racks[].network.sus lists every SU
+        served). Leaves with no node links (e.g. storage-only leaves) are cluster leaves; spines and cores are
+        cluster-wide. When every switch fits one rack (fits_one), one rack holds them all (group "all", scope
+        cluster, tier mixed unless every switch has the same tier).
+        Returns groups in rack order (SU and pod leaf groups by first SU, cluster leaves, spines, cores), each with
+        items [(role, equipment, {role_index})] in fabric order then index order."""
+        arch = self.arch
+        variant = self.req.get("variant")
+        fabs = [fb for fb in arch["fabrics"] if not (variant and fb.get("variant") not in (None, variant))]
+        n_nodes = int(counts.get("gpu-node", 0))
+        sn = int(arch["su"]["nodes"])
+        words = {"inband": "in-band", "ns": "north-south"}
+        fword = {fb["id"]: words.get(fb.get("role"), fb.get("role") or fb["id"]) for fb in fabs}
+        forder = {fb["id"]: i for i, fb in enumerate(fabs)}
+        tier_order = {"leaf": 0, "spine": 1, "core": 2}
+        sw, seen, pods = [], set(), set()
+        for fb in fabs:
+            for tier in ("leaf", "spine", "core"):
+                role = (fb.get("roles") or {}).get(tier)
+                if not role or role in seen or not counts.get(role):
+                    continue
+                seen.add(role)
+                n = int(counts[role])
+                links = [Counter() for _ in range(n)]
+                if tier == "leaf":
+                    for i, _p, li, _lp, _x in node_leaf_links(fb, n_nodes, n, sn):
+                        links[li][i // sn + 1] += 1
+                    if fb.get("topology") == "rail-optimised":
+                        pods.update(frozenset(c) for c in links if c)
+                eid = arch.get("role_equipment", {}).get(role)
+                for k in range(n):
+                    sw.append({"tier": tier, "role": role, "index": k, "fabric": fb["id"], "eq": eid, "links": links[k]})
+        # a pod = one rail-optimised block: the SU sets of its leaves overlap, so merge overlapping sets
+        merged = []
+        for P in sorted(pods, key=lambda x: (min(x), len(x))):
+            hit = [m for m in merged if m & P]
+            for m in hit:
+                merged.remove(m)
+            merged.append(frozenset(P.union(*hit)))
+        pods = merged
+        groups = {}
+
+        def grp(key, **kw):
+            if key not in groups:
+                groups[key] = dict(kw, members=[])
+            return groups[key]
+
+        for x in sw:
+            S = frozenset(x["links"])
+            if x["tier"] != "leaf":
+                g = grp((2, tier_order[x["tier"]], 0), tier=x["tier"], scope="cluster", group=x["tier"])
+            elif not S:
+                g = grp((1, 0, 0), tier="leaf", scope="cluster", group="leaf-cluster")
+            else:
+                inside = sorted((P for P in pods if S <= P), key=lambda P: (len(P), min(P)))
+                if inside and len(inside[0]) > 1:
+                    P = inside[0]
+                    g = grp((0, min(P), len(P)), tier="leaf", scope="pod", group=f"leaf-pod-{min(P)}-{max(P)}", pod_sus=sorted(P))
+                else:
+                    home = min(S) if len(S) == 1 else max(sorted(S), key=lambda su: x["links"][su])
+                    g = grp((0, home, 1), tier="leaf", scope="su", group=f"leaf-su-{home}", su=home)
+            g["members"].append(x)
+        out = []
+        for key in sorted(groups):
+            g = groups[key]
+            g["members"].sort(key=lambda x: (forder[x["fabric"]], tier_order[x["tier"]], x["index"]))
+            out.append(g)
+        all_items = [(x["role"], x["eq"], {"role_index": x["index"]}) for g in out for x in g["members"]]
+        if len(out) > 1 and fits_one and fits_one(all_items):
+            members = [x for g in out for x in g["members"]]
+            tiers = list(dict.fromkeys(x["tier"] for x in members))
+            out = [{"tier": tiers[0] if len(tiers) == 1 else "mixed", "scope": "cluster", "group": "all", "all": True,
+                    "members": members}]
+        for g in out:
+            m = g["members"]
+            fids = sorted({x["fabric"] for x in m}, key=forder.get)
+            g["fword"] = fword
+            g["fabrics"] = fids
+            g["fabric_roles"] = {f_: {x["role"] for x in m if x["fabric"] == f_} for f_ in fids}
+            g["items"] = [(x["role"], x["eq"], {"role_index": x["index"]}) for x in m]
+            g["sus_of"] = {(x["role"], x["index"]): sorted(x["links"]) for x in m}
+            g["basis"] = ("derived: switches racked by tier and scope; a leaf's SUs from the fabric wiring rule "
+                          "(node_leaf_links), racks packed top-down under facility.network_rack_kw and the rack U")
         return out
 
     def new_device(self, role, equipment, rack_id, u, ru, **kw):
@@ -755,6 +925,9 @@ class Gen:
             rack = {"id": rack_id, "template": t["id"], "title": t.get("title"), "rack_u": t.get("rack_u", 42),
                     "pod": pod, "derating": t.get("derating"), "dlc_capture": t.get("dlc_capture"),
                     "power_limit_kw": t.get("power_limit_kw"), "slots": [], "zero_u": []}
+            for k_ in ("network", "type_title"):
+                if t.get(k_) is not None:
+                    rack[k_] = copy.deepcopy(t[k_])
             system = None
             if rs and any(s.get("in_system") for s in t["slots"]):
                 system = self.new_device("gpu-node", self.node_eq, rack_id, 0, 0, id=f"{rack_id}-SYS", system=True,
@@ -774,9 +947,13 @@ class Gen:
                     extra = {}
                     if s.get("in_system") and system:
                         extra = {"parent": system["id"]}
+                    child = bool(extra)
+                    if s.get("role_index") is not None:
+                        extra["role_index"] = s["role_index"]
+                        slot["role_index"] = s["role_index"]
                     d = self.new_device(role, eid, rack_id, s["u"], r, **extra)
                     slot["device"] = d["id"]
-                    if extra:
+                    if child:
                         system["children"].append(d["id"])
                     if counted:
                         placed[role] += 1
@@ -892,47 +1069,25 @@ class Gen:
         self.cables.append(c)
         return c
 
+    def role_devices(self, role):
+        """Devices of a role in fabric index order: network racks record each switch's index in its role
+        (role_index) because they rack leaves by SU, not in index order; project templates keep device order."""
+        l = [d for d in self.devices if d["role"] == role]
+        return sorted(l, key=lambda d: d["role_index"] if d.get("role_index") is not None else len(l) + 10**6)
+
     def wire_fabrics(self, fabrics, su_nodes):
-        by_role = defaultdict(list)
-        for d in self.devices:
-            by_role[d["role"]].append(d)
-        nodes = by_role["gpu-node"]
+        nodes = [d for d in self.devices if d["role"] == "gpu-node"]
         for fab in fabrics:
             roles = fab["roles"]
-            leaves = by_role.get(roles.get("leaf"), [])
-            spines = by_role.get(roles.get("spine"), [])
+            leaves = self.role_devices(roles.get("leaf")) if roles.get("leaf") else []
+            spines = self.role_devices(roles.get("spine")) if roles.get("spine") else []
             if not leaves:
                 continue
-            nports = fab.get("node_ports", 0)
             sp = fab.get("node_port_speed_gbps")
-            if fab.get("topology") == "rail-optimised":
-                rails, planes = nports, fab.get("planes", 1)
-                down = fab["leaf_downlinks"]
-                lsp = fab.get("plane_link_speed_gbps", sp)
-                n_round = math.ceil(len(nodes) / su_nodes) * su_nodes
-                G = fab.get("block_nodes") or min(max(su_nodes, (down // su_nodes) * su_nodes), n_round)
-                per_block = math.ceil(G * rails / down)
-                per_plane = len(leaves) // planes
-                for i, n in enumerate(nodes):
-                    blk, pos = divmod(i, G)
-                    for r in range(rails):
-                        for p in range(planes):
-                            li = p * per_plane + blk * per_block + (r * G + pos) // down
-                            if li >= (p + 1) * per_plane:
-                                continue
-                            port = f"{fab['id']}{r + 1}" + (f".{p + 1}" if planes > 1 else "")
-                            self.cable("data", n["id"], port, leaves[li]["id"], f"p{(r * G + pos) % down + 1}", lsp,
-                                       fab.get("medium"), fab["id"], rail=r + 1, plane=p + 1 if planes > 1 else None)
-            else:
-                pairs = max(1, len(leaves) // 2)
-                per = math.ceil(len(nodes) / pairs)
-                nxt = Counter()
-                for i, n in enumerate(nodes):
-                    pair = min(i // per, pairs - 1)
-                    for p in range(nports):
-                        lf = leaves[min(pair * 2 + (p % 2), len(leaves) - 1)]["id"]
-                        nxt[lf] += 1
-                        self.cable("data", n["id"], f"{fab['id']}{p + 1}", lf, f"p{nxt[lf]}", sp, fab.get("medium"), fab["id"])
+            rail = fab.get("topology") == "rail-optimised"
+            lsp = fab.get("plane_link_speed_gbps", sp) if rail else sp
+            for i, port, li, lport, kw in node_leaf_links(fab, len(nodes), len(leaves), su_nodes):
+                self.cable("data", nodes[i]["id"], port, leaves[li]["id"], lport, lsp, fab.get("medium"), fab["id"], **kw)
             if spines:
                 up = fab.get("leaf_uplinks", 0)
                 planes = fab.get("planes", 1)
@@ -955,7 +1110,7 @@ class Gen:
             next((f for f in fabrics if f.get("role") in ("converged", "inband")), None)
         if not fab:
             return
-        leaves = [d for d in self.devices if d["role"] == (fab.get("roles") or {}).get("leaf")]
+        leaves = self.role_devices((fab.get("roles") or {}).get("leaf"))
         nodes = [d for d in self.devices if d["role"] == "storage-node"]
         if not leaves or not nodes:
             return
@@ -1650,25 +1805,57 @@ class Gen:
         self.rack_cdu = {}
         self.busway = {}
         self.busway_geom = {}
+        self.hall_checks = []
         y = P + CA
         k = 0
         max_x = 0
+        Lmax = _num(h.get("max_row_length_mm"))
+        clr = _num(h.get("row_end_clearance_mm")) or 0.0
+
+        def n_cdus(chunk):
+            """In-row CDUs a row needs: its heat to liquid over one CDU's capacity, plus the spares (0 without liquid)."""
+            if cdu_mode != "in-row" or not any(r["id"] in liquid_racks for r in chunk):
+                return 0, 0.0
+            lq_ = sum(r["totals"]["to_liquid_kw"] for r in chunk)
+            return (max(1, math.ceil(lq_ / cdu_cap)) if cdu_cap else 1) + int(h["cdu_redundancy"]), lq_
+
+        def row_len(chunk):
+            return 2 * clr + len(chunk) * W + n_cdus(chunk)[0] * (cdu_w if cdu_mode == "in-row" else 0)
+
+        split = []
         for pod, rs in pods:
-            per = h["racks_per_row"] or math.ceil(len(rs) / math.ceil(len(rs) / h["max_racks_per_row"]))
+            by_count = h["racks_per_row"] or math.ceil(len(rs) / math.ceil(len(rs) / h["max_racks_per_row"]))
+            src = "racks_per_row" if h["racks_per_row"] else "max_racks_per_row"
+            per = by_count
+
+            def fits(n):
+                return all(row_len(rs[i:i + n]) <= Lmax + 1e-6 for i in range(0, len(rs), n))
+
+            if Lmax and not fits(per):
+                # the count rule's split is too long: fewest rows whose even split keeps every row (racks + in-row
+                # CDUs + both end clearances) within the length; one rack per row when even that does not fit
+                n_rows = math.ceil(len(rs) / by_count)
+                while True:
+                    per = math.ceil(len(rs) / n_rows)
+                    if per <= 1 or fits(per):
+                        break
+                    n_rows += 1
+                src = "max_row_length_mm"
+            split.append({"pod": pod, "racks": len(rs), "racks_per_row": per, "rows": math.ceil(len(rs) / per),
+                          "count_rule": by_count, "constrained_by": src})
             for i in range(0, len(rs), per):
                 chunk = rs[i:i + per]
                 rid = chr(ord("A") + k) if k < 26 else f"R{k + 1}"
                 front = "N" if k % 2 == 0 else "S"
-                x = P
+                x = P + clr
                 for j, r in enumerate(chunk):
                     r["position"] = {"row": rid, "index": j + 1, "x_mm": x, "y_mm": y, "w_mm": W, "d_mm": D,
                                      "rot_deg": 0 if front == "N" else 180, "front": front, "pod": pod}
                     x += W
                 row_cdus = []
-                lq = sum(r["totals"]["to_liquid_kw"] for r in chunk)
-                if cdu_mode == "in-row" and any(r["id"] in liquid_racks for r in chunk):
-                    n = (max(1, math.ceil(lq / cdu_cap)) if cdu_cap else 1) + int(h["cdu_redundancy"])
-                    for c in range(n):
+                n_cdu, lq = n_cdus(chunk)
+                if n_cdu:
+                    for c in range(n_cdu):
                         cid = f"CDU-{rid}{c + 1}"
                         cdus.append({"id": cid, "row": rid, "x_mm": x, "y_mm": y, "w_mm": cdu_w, "d_mm": D,
                                      "front": front, "equipment": cdu_eq,
@@ -1681,6 +1868,8 @@ class Gen:
                     active = row_cdus[: max(1, len(row_cdus) - int(h["cdu_redundancy"]))]
                     for j, r in enumerate(chunk):
                         self.rack_cdu[r["id"]] = active[j * len(active) // len(chunk)]
+                x_end = x
+                x += clr
                 max_x = max(max_x, x)
                 bws = []
                 trains = list(self.req["power"].get("trains") or ["A", "B"])
@@ -1697,8 +1886,17 @@ class Gen:
                         yy = y + f_ if front == "N" else y + D - f_
                     self.busway_geom[bid] = {"x0": P, "x1": x, "y_mm": round(yy, 1)}
                     bws.append(bid)
+                length = x - P
                 rows.append({"id": rid, "pod": pod, "racks": [r["id"] for r in chunk], "cdus": row_cdus, "busways": bws,
-                             "front": front, "aisle_front": "cold", "x0": P, "x1": x, "y0": y, "y1": y + D})
+                             "front": front, "aisle_front": "cold", "x0": P, "x1": x, "y0": y, "y1": y + D,
+                             "length_mm": round(length, 1),
+                             "length_parts": {"racks_mm": len(chunk) * W, "cdus_mm": round(x_end - P - clr - len(chunk) * W, 1),
+                                              "end_clearance_mm": 2 * clr}})
+                if Lmax and length > Lmax + 1e-6:
+                    self.hall_checks.append({"check": f"hall: row {rid} length", "status": "FAIL",
+                                             "detail": f"{length / 1000:.2f} m (racks {len(chunk)} x {W:g} mm + "
+                                                       f"{len(row_cdus)} in-row CDUs + 2 x {clr:g} mm end clearance) > "
+                                                       f"max_row_length_mm {Lmax:g}: one rack and its CDUs do not fit"})
                 y += D
                 if k % 2 == 0:
                     aisles.append({"id": f"HA{k // 2 + 1}", "kind": "hot", "x0": P, "y0": y, "x1": None, "y1": y + HA,
@@ -1709,6 +1907,12 @@ class Gen:
                                    "contained": cont == "cac", "rows": [rid]})
                     y += CA
                 k += 1
+        if Lmax and not self.hall_checks:
+            lr = max(rows, key=lambda r_: r_["length_mm"]) if rows else None
+            self.hall_checks.append({"check": "hall: row length", "status": "OK",
+                                     "detail": f"longest row {lr['id']} {lr['length_mm'] / 1000:.2f} m <= max_row_length_mm "
+                                               f"{Lmax:g}; split by {', '.join(sorted({x['constrained_by'] for x in split}))}"
+                                     if lr else "no rows"})
         # first cold aisle above row A; hot/cold aisles shared by the pair of rows on each side
         aisles.insert(0, {"id": "CA1", "kind": "cold", "x0": P, "y0": P, "x1": None, "y1": P + CA,
                           "contained": cont == "cac", "rows": [rows[0]["id"]] if rows else []})
@@ -1730,6 +1934,17 @@ class Gen:
                                    f"centred at {h['busway_lateral_from_front_frac']} of the rack depth from the rack "
                                    f"front, {h.get('busway_spacing_mm') or 150} mm apart (request)")),
                 "extent_mm": extent, "area_m2": round(extent["w"] * extent["d"] / 1e6, 2),
+                "max_row_length_mm": Lmax, "row_end_clearance_mm": clr,
+                "row_split": split,
+                "row_length_rule": ("row length = racks x rack width + in-row CDUs x CDU width + 2 x row_end_clearance_mm; "
+                                    "the split takes the stricter of the rack count rule (racks_per_row, else "
+                                    "max_racks_per_row) and max_row_length_mm (fewest rows of even length that fit)"),
+                "prov": {"max_row_length_mm": ptag("user", ["request"]) if Lmax else ptag("derived", None, "not set: rows split by count only"),
+                         "row_end_clearance_mm": (ptag("user", ["request"]) if h.get("row_end_clearance_mm") is not None
+                                                  else ptag("allowance", None, "request default 0 mm: no end-of-row "
+                                                            "clearance inside the row length; the hall perimeter "
+                                                            "(perimeter_mm) is outside it")),
+                         "length_mm": ptag("derived", None, "row_length_rule")},
                 "origin": "hall corner; x east along rows, y south across rows; position = footprint corner at min x, min y",
                 "cable_rule": (f"rack to rack: up from the device to the overhead tray ({h['tray_above_rack_mm']} mm above "
                                f"the rack top), manhattan |dx| + |dy| between rack centres, down to the far device, "
@@ -1858,12 +2073,14 @@ class Gen:
         for r in self.racks:
             sig = (r["template"], r["rack_u"], tuple((s["u"], s["ru"], s["equipment"], s["role"]) for s in r["slots"]),
                    tuple(sorted((z["equipment"], z["role"]) for z in r["zero_u"])), r.get("power_limit_kw"),
-                   r.get("derating"), r.get("dlc_capture"))
+                   r.get("derating"), r.get("dlc_capture"),
+                   tuple((r.get("network") or {}).get(k) for k in ("tier", "scope")))
             if sig not in sigs:
                 by_tmpl[r["template"]] += 1
                 tid = r["template"] if by_tmpl[r["template"]] == 1 else f"{r['template']}{by_tmpl[r['template']]}"
-                t = {"id": tid, "template": r["template"], "title": r.get("title"), "members": [], "rack_u": r["rack_u"],
-                     "slots": [{k: v for k, v in s.items() if k != "device"} for s in r["slots"]],
+                t = {"id": tid, "template": r["template"], "title": r.get("type_title") or r.get("title"), "members": [],
+                     "rack_u": r["rack_u"],
+                     "slots": [{k: v for k, v in s.items() if k not in ("device", "role_index")} for s in r["slots"]],
                      "zero_u": [{"equipment": z["equipment"], "role": z["role"]} for z in r["zero_u"]],
                      "totals": {k: v for k, v in r["totals"].items()},
                      "power_limit_kw": r.get("power_limit_kw"),
@@ -2113,6 +2330,8 @@ class Gen:
                              "train": ptag("derived", None, "rack feed pair rule (power.rack_feed)")}
             elif c["kind"] in ("data", "nvlink", "pipe"):
                 c["prov"] = {"route": ptag("derived", None, "wiring rule"), "length_m": ptag("derived", None, "routing rule")}
+        for k, t in ((layout.get("hall") or {}).get("prov") or {}).items():
+            keep(f"hall.{k}", t)
         fac = layout.get("facility") or {}
         uf = (self.req_in.get("facility") or {}) if hasattr(self, "req_in") else {}
         fac["prov"] = {k: (ptag("user", ["request"]) if k in uf else ptag("published", ["CDCDP method"], "method default"))
@@ -2287,7 +2506,7 @@ class Gen:
         for d in self.devices:
             if d.get("location") == "hall":
                 d["power"] = _round_power(self.power(d["equipment"]))
-        floor_checks = self.floor_loads()
+        floor_checks = self.floor_loads() + self.hall_checks
         self.wire_liquid()
         self.wire_feeds()
         train_checks = self.train_loads()
@@ -2506,6 +2725,15 @@ class Gen:
             ss = sorted({d["su"] for d in self.devices if d["rack"] == r["id"] and d.get("su") and
                          (d["role"] == "gpu-node" or d["id"] in su_of or d["id"] in leaf_sus)})
             r["su"] = ss[0] if len(ss) == 1 else (ss or None)
+            net = r.get("network")
+            if net is not None:
+                # the rack's planned SUs (node_leaf_links, before racking) against the SUs its cables actually serve
+                wired = sorted({x for d in self.devices if d["rack"] == r["id"] for x in leaf_sus.get(d["id"], ())})
+                if wired != net.get("sus"):
+                    layout["checks"].append({"check": f"network rack {r['id']} SUs", "status": "WARN",
+                                             "detail": f"planned SUs {net.get('sus')} but wired {wired}; "
+                                                       f"racks[].network.sus set to the wired SUs"})
+                    net["sus"] = wired
         layout["sizing"]["su_rule"] = ("racks[].su / devices[].su: GPU nodes by order in blocks of su_nodes; a switch takes "
                                        "the SU when all its node links come from one SU; racks with several SUs list them; "
                                        "null = cluster-wide (spines, management, storage)")
