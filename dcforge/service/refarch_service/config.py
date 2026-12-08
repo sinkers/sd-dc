@@ -68,6 +68,7 @@ class Settings:
     allow_private_catalogue: bool = False
     viewer_dir: str = ""
     data_repo: str = DATA_REPO                         # GitHub repo approved corrections are proposed to
+    github_api: str = "https://api.github.com"         # REST apply path (used when git_repo is not set)
     git_repo: str = ""                                 # a local clone of data_repo the service may write branches in
     git_subdir: str = ""
     git_base: str = "main"
@@ -108,6 +109,7 @@ class Settings:
             allow_private_catalogue=(e.get("REFARCH_ALLOW_PRIVATE_CATALOGUE") or "") in ("1", "true", "yes"),
             viewer_dir=e.get("REFARCH_VIEWER_DIR") or "",
             data_repo=e.get("REFARCH_DATA_REPO") or DATA_REPO,
+            github_api=e.get("REFARCH_GITHUB_API") or "https://api.github.com",
             git_repo=e.get("REFARCH_GIT_REPO") or "",
             git_subdir=e.get("REFARCH_GIT_SUBDIR", ""),
             git_base=e.get("REFARCH_GIT_BASE") or "main",

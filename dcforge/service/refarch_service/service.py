@@ -13,8 +13,6 @@ import subprocess
 import sys
 from collections import Counter
 
-from sqlalchemy import and_, desc, func, or_, select
-
 from . import db as D
 from . import gitapply, overrides as O
 from .catalogue import Catalogue, core
@@ -115,13 +113,14 @@ def layout_summary(layout):
 
 
 class Service:
-    def __init__(self, settings: Settings, database: D.DB | None = None, catalogue: Catalogue | None = None):
+    def __init__(self, settings: Settings, database: D.SqlDB | None = None, catalogue: Catalogue | None = None):
         self.settings = settings
-        self.db = database or D.DB(settings.database_url)
+        self.db = database or D.open_db(settings.database_url)
         self.cat = catalogue or Catalogue(settings.catalogue_path, settings.catalogue_sha256 or None,
                                          settings.project_dir or None,
                                          allow_private=settings.dev or settings.allow_private_catalogue)
         self.exporters = {"json": self._export_json, "request": self._export_request}
+        self.github_http = None             # an httpx.Client for the GitHub REST apply path (tests inject a mock)
 
     # ------------------------------------------------------------------------------------------------ meta
     def health(self):
@@ -219,7 +218,7 @@ class Service:
     def list_tokens(self, actor):
         uid = _uid(actor)
         return [{k: r[k] for k in ("id", "name", "created_at", "last_used_at", "revoked_at")}
-                for r in self.db.all(D.api_tokens, order=D.api_tokens.c.id, user_id=uid)]
+                for r in self.db.all(D.api_tokens, order="id", user_id=uid)]
 
     def revoke_token(self, actor, tid):
         uid = _uid(actor)
@@ -291,10 +290,7 @@ class Service:
 
     def _overrides_for(self, uid, layout_id):
         u = self.db.one(D.users, id=uid)
-        q = select(D.overrides).where(D.overrides.c.owner_id == uid, D.overrides.c.active.is_(True),
-                                      or_(D.overrides.c.layout_id.is_(None),
-                                          D.overrides.c.layout_id == (layout_id if layout_id else -1)))
-        rows = self.db.query(q)
+        rows = self.db.active_overrides(uid, layout_id)
         # all-layout overrides first, then this layout's; oldest first inside each group (later wins)
         rows.sort(key=lambda r: (r["layout_id"] is not None, r["updated_at"], r["id"]))
         return [self._ov_row_to_apply(r, u["email"]) for r in rows]
@@ -325,11 +321,7 @@ class Service:
         uid = _uid(actor)
         target, parts = self._check_override(uid, scope, target, path, layout_id)
         t = D.now()
-        q = select(D.overrides).where(D.overrides.c.owner_id == uid, D.overrides.c.scope == scope,
-                                      D.overrides.c.target == target, D.overrides.c.active.is_(True),
-                                      D.overrides.c.layout_id.is_(None) if layout_id is None
-                                      else D.overrides.c.layout_id == layout_id)
-        existing = [r for r in self.db.query(q) if r["path"] == parts]
+        existing = [r for r in self.db.overrides_at(uid, scope, target, layout_id) if r["path"] == parts]
         if existing:
             oid = existing[0]["id"]
             self.db.update(D.overrides, {"id": oid}, value=value, note=note, evidence=evidence, updated_at=t)
@@ -361,7 +353,7 @@ class Service:
 
     def list_overrides(self, actor, layout_id=None):
         uid = _uid(actor)
-        rows = self.db.all(D.overrides, order=D.overrides.c.id, owner_id=uid, active=True)
+        rows = self.db.all(D.overrides, order="id", owner_id=uid, active=True)
         if layout_id is not None:
             rows = [r for r in rows if r["layout_id"] in (None, layout_id)]
         return [self.get_override(actor, r["id"]) for r in rows]
@@ -397,7 +389,7 @@ class Service:
     def list_private_equipment(self, actor):
         uid = _uid(actor)
         return [{"id": r["id"], "equipment_id": r["equipment_id"], "item": r["item"], "note": r["note"]}
-                for r in self.db.all(D.private_equipment, order=D.private_equipment.c.id, owner_id=uid)]
+                for r in self.db.all(D.private_equipment, order="id", owner_id=uid)]
 
     def delete_private_equipment(self, actor, pid):
         uid = _uid(actor)
@@ -493,7 +485,7 @@ class Service:
 
     def list_layouts(self, actor):
         uid = _uid(actor)
-        return [self._layout_meta(r) for r in self.db.all(D.layouts, order=desc(D.layouts.c.updated_at), owner_id=uid)]
+        return [self._layout_meta(r) for r in self.db.all(D.layouts, order="-updated_at", owner_id=uid)]
 
     def get_layout(self, actor, lid, part="summary"):
         uid = _uid(actor)
@@ -665,7 +657,7 @@ class Service:
                                "by": sub.get("email"), "when": r["created_at"], "evidence": r["evidence"],
                                "approved_by": (rev or {}).get("email"), "approved_at": r["reviewed_at"]})
         if trail:
-            ev = self.db.all(D.events, order=D.events.c.id, object_kind="correction", object_id=str(r["id"]))
+            ev = self.db.all(D.events, order="id", object_kind="correction", object_id=str(r["id"]))
             users = {}
             for e in ev:
                 if e["user_id"] and e["user_id"] not in users:
@@ -683,12 +675,8 @@ class Service:
 
     def list_corrections(self, actor, mine=False, status=None):
         uid = _uid(actor)
-        q = select(D.corrections).order_by(D.corrections.c.id)
-        if mine or RANK.get(actor.get("role"), 0) < RANK["reviewer"]:
-            q = q.where(D.corrections.c.submitter_id == uid)
-        if status:
-            q = q.where(D.corrections.c.status == status)
-        return [self._corr_view(r) for r in self.db.query(q)]
+        own = mine or RANK.get(actor.get("role"), 0) < RANK["reviewer"]
+        return [self._corr_view(r) for r in self.db.list_corrections(uid if own else None, status or None)]
 
     def review_queue(self, actor):
         _need(actor, "reviewer")
@@ -753,7 +741,7 @@ class Service:
                            "change it in the overlay by hand, then record it with mark-applied")
         c = self._corr_view(r)
         try:
-            res = gitapply.apply_correction(self.settings, c, rel)
+            res = gitapply.apply_correction(self.settings, c, rel, http=self.github_http)
         except gitapply.ApplyError as e:
             self.db.update(D.corrections, {"id": cid}, status="apply_failed", apply_error=str(e)[:2000])
             self._event(actor, "correction.apply_failed", "audit", "correction", cid, {"error": str(e)[:300]})
@@ -780,7 +768,7 @@ class Service:
     def list_users(self, actor):
         _need(actor, "admin")
         return [{k: u[k] for k in ("id", "email", "name", "role", "disabled", "created_at", "last_login_at")}
-                for u in self.db.all(D.users, order=D.users.c.id)]
+                for u in self.db.all(D.users, order="id")]
 
     def set_user(self, actor, user_id, role=None, disabled=None):
         _need(actor, "admin")
@@ -806,10 +794,8 @@ class Service:
     def usage(self, actor, days=30):
         _need(actor, "admin")
         since = D.ago(int(days))
-        q = (select(D.events.c.user_id, D.events.c.action, func.count().label("n"), func.max(D.events.c.at).label("last"))
-             .where(D.events.c.at >= since).group_by(D.events.c.user_id, D.events.c.action))
         per = {}
-        for row in self.db.query(q):
+        for row in self.db.usage_counts(since):
             u = per.setdefault(row["user_id"], {"actions": {}, "last_seen": ""})
             u["actions"][row["action"]] = row["n"]
             u["last_seen"] = max(u["last_seen"], row["last"])

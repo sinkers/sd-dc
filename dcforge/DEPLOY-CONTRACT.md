@@ -69,19 +69,19 @@ App: ASGI, `refarch_service.app:app` (FastAPI). Run with uvicorn, or behind an A
 | `DCFORGE_CATALOGUE_SHA256` | none | optional content pin |
 | `DCFORGE_PROJECT` | none | optional private overlay directory merged at load (private deployments only) |
 | `DCFORGE_VIEWER_DIR` | none | static builder/viewer bundle (`tools/viewer/build.py --builder <dir>`); in a CDN deployment serve it from the bucket instead and leave this unset |
-| `DCFORGE_DATABASE_URL` | dev: local SQLite | SQLAlchemy URL (Postgres in prod). A DynamoDB store would be a new adapter behind `refarch_service.db`; propose it as a PR to sd-dc |
+| `DCFORGE_DATABASE_URL` | dev: local SQLite | SQLAlchemy URL (Postgres), or `dynamodb://<table>?region=<r>` for the DynamoDB store (`refarch_service/db_dynamo.py`: single table, item and index layout in its docstring; the deployment creates the table, `&create=1` is for local and tests only; needs `requirements-aws.txt`) |
 | `DCFORGE_GOOGLE_CLIENT_ID`, `DCFORGE_GOOGLE_CLIENT_SECRET` | none | Google OIDC (prod) |
 | `DCFORGE_SESSION_KEY` | none | >= 32 chars (prod) |
 | `DCFORGE_ALLOWED_DOMAINS`, `DCFORGE_BOOTSTRAP_ADMINS` | none | comma lists |
 | `DCFORGE_DATA_REPO` | `sinkers/dcforge-data` | GitHub repo that approved corrections are proposed to |
-| `DCFORGE_GIT_REPO` | none | local clone of `DCFORGE_DATA_REPO` the service may branch in |
+| `DCFORGE_GIT_REPO` | none | local clone of `DCFORGE_DATA_REPO` the service may branch in. Unset: corrections are applied through the GitHub REST API on `DCFORGE_DATA_REPO` (branch, file, PR; no clone, no `gh`) |
 | `DCFORGE_GIT_BASE` | `main` | base branch for correction PRs |
 | `DCFORGE_GIT_SUBDIR` | empty | path of the data root inside that clone |
 | `DCFORGE_APPLY_MODE` | `pr` | `pr` (branch + PR), `commit` (direct push, not for dcforge-data), `off` (maintainer applies by hand) |
-| `GH_TOKEN` | none | token able to push branches and open PRs on `DCFORGE_DATA_REPO` only |
+| `GH_TOKEN` | none | token able to push branches and open PRs on `DCFORGE_DATA_REPO` only (fine-grained: Contents and Pull requests read/write on that repo) |
 
 Secrets come from the runtime environment (secret manager), never from the image or the code. A serverless
-deployment with no writable git clone should run `DCFORGE_APPLY_MODE=off` until a GitHub-API apply path exists.
+deployment with no writable git clone leaves `DCFORGE_GIT_REPO` unset and uses the GitHub REST apply path.
 
 ## 5. Build artefacts and versions
 
