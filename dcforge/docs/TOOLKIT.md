@@ -100,6 +100,12 @@ One static folder per layout (works from `share`, offline except CDN libraries):
 - **Facility**, **BOM**, **Fabrics**, **Checks**, **Cables**, **Ontology** tabs.
 - **Builder** page (`builder.html`): pick architecture, GPU, server, count, hall options; runs the generator in
   Pyodide against `db/catalogue.json` and opens the result in the same viewer.
+- **Workflow home** (`index.html` of the `--builder` folder; the builder is `builder.html` beside it): the three
+  entry approaches (cluster: built; whitespace and site: mockups, not implemented), saved configs from this browser
+  (`configs.js`, localStorage) and the signed-in account (`/api/layouts`), Software and automation status, and the
+  workflow plan (`workflows.html` renders `docs/WORKFLOWS.md`). The builder saves and opens configs
+  (`#cfg=<id>`, `#layout=<id>`, `#new`). `home.json` carries the catalogue summary, examples placed under
+  `examples/<name>/`, and `catalogue/construction/shell-options.yaml`.
 
 ## 8. Examples to produce first
 
