@@ -69,8 +69,9 @@ def test_overloaded_host_and_shared_replicas_are_flagged(virt, cat):
     lay = copy.deepcopy(virt)
     m = lay["mgmt"]
     first = m["hypervisor_hosts"]["hosts"][0]
-    for v in m["vms"]:  # every VM onto one host: over capacity, and replicas share it
+    for v in m["vms"]:  # every VM onto one host, oversized (the management VMs alone fit one host): replicas share it
         v["host"], v["host_device"] = first["host"], first["device"]
+        v["vcpu"] = (v.get("vcpu") or 0) + first["usable"]["vcpu"]
     for i in m["instances"]:
         if i["placement"] == "vm":
             i["host"], i["host_device"] = first["host"], first["device"]
@@ -127,3 +128,30 @@ def test_ha_kinds_from_catalogue_notes(bare):
     for c in cl.values():
         if c["ha"]["conf"] == "unpublished":
             assert "not published" in c["ha"]["basis"]
+
+
+CLUSTER_STACK = {"mission_control/slurm", "mission_control/user-k8s-runai"}
+
+
+def test_cluster_stack_not_planned(virt, bare):
+    """Slurm and user Kubernetes / Run:ai are the cluster stack: listed as RA candidates, never sized or placed."""
+    for lay in (virt, bare):
+        m = lay["mgmt"]
+        cs = m["cluster_stack"]
+        assert cs["status"] == "not defined"
+        assert {f"{c['tool']}/{c['role']}" for c in cs["candidates"]} == CLUSTER_STACK
+        assert not CLUSTER_STACK & {c["id"] for c in m["clusters"]}
+        assert not CLUSTER_STACK & {f"{i['tool']}/{i['role']}" for i in m["instances"]}
+        assert not any(v["role"] in ("slurm", "user-k8s-runai") for v in m["vms"])
+    assert "management stack only" in virt["mgmt"]["hypervisor_hosts"]["scope"]
+    # bare metal: the RA's Slurm login servers stay in the racks, marked as cluster stack with nothing planned on them
+    login = [p for p in bare["mgmt"]["physical"] if p["kind"] == "cluster-stack"]
+    assert login and all(not p["runs"] for p in login)
+    assert {p["device"] for p in login} == {h["device"] for h in bare["mgmt"]["cluster_stack"]["ra_hosts"]}
+    # the admin Kubernetes cluster stays a management service
+    assert "mission_control/admin-k8s" in {c["id"] for c in bare["mgmt"]["clusters"]}
+
+
+def test_unpublished_vcpu_is_none_not_zero(virt):
+    bcm = [v for v in virt["mgmt"]["vms"] if v["role"] == "bcm-head"]
+    assert bcm and all(v["vcpu"] is None for v in bcm)  # BCM publishes no core count

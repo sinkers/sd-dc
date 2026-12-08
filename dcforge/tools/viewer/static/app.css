@@ -68,6 +68,13 @@ nav.tabs button:hover{color:var(--ink)}
 nav.tabs button.on{color:var(--ink);border-bottom-color:var(--accent)}
 nav.tabs button .ct{font:500 10.5px var(--f-num);color:var(--ink-3);margin-left:5px}
 nav.tabs .sp{flex:1}
+nav.tabs .secsw{display:flex;align-items:center;gap:0;margin-right:10px;padding-right:12px;border-right:1px solid var(--rule)}
+nav.tabs .secsw button{border:1px solid var(--rule);border-bottom:1px solid var(--rule);padding:5px 12px;font:600 12.5px var(--f-ui);color:var(--ink-2);background:var(--sheet)}
+nav.tabs .secsw button:first-child{border-radius:3px 0 0 3px}nav.tabs .secsw button:last-child{border-radius:0 3px 3px 0;border-left:0}
+nav.tabs .secsw button.on{background:var(--ink);color:var(--sheet);border-color:var(--ink)}
+.swd text{font:500 11px var(--f-ui);fill:var(--ink)} .swd .m{font:500 10.5px var(--f-num);fill:var(--ink-2)} .swd .h{font:600 11px var(--f-num);letter-spacing:.06em;fill:var(--ink-3)}
+.swd .bx{fill:var(--sheet);stroke:var(--rule)} .swd .cs{fill:none;stroke:var(--ink-3);stroke-dasharray:5 4}
+.cstack{border:1px dashed var(--ink-3);background:var(--sheet-2)}
 main{padding:16px 20px 60px;max-width:1880px;margin:0 auto}
 .sheet{background:var(--sheet);border:1px solid var(--rule);border-radius:4px}
 .sec-h{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;margin:0 0 10px}

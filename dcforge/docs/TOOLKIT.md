@@ -137,8 +137,8 @@ each architecture's `control_plane:` block. Facts about tools come from `../clus
   in the order the RA lists them. Checks: every required layer has a tool (else WARN "unspecified"); each tool's
   host count >= its published HA count; each host's published spec >= the sum of its tools' published minimums
   (WARN where either side is unpublished). Layout checks also list them (`check` prefixed `software:`).
-- Viewer: a Software tab can draw layers x hosts; `devices[].services[]` repeats the per-device list. Physical-server,
-  hypervisor-cluster and VM-cluster sub-views: section 11.1.
+- Viewer: the Software section draws layers x hosts (Stack); `devices[].services[]` repeats the per-device list.
+  Overview, physical-server, hypervisor-cluster and management-service views: section 11.1.
 - As built (A, 7 Dec): `stack[layer]` = `{tool, source: ra|request|unspecified|not-applicable, quote, fills: yes|partial,
   also[] (other RA-named tools that fill it), basis}`. Layer choice: the RA's own assignment (`control_plane.stack`,
   e.g. UFM = IB fabric, Slurm = scheduler, NMX = NVLink), else the first RA-named tool that fills the layer.
@@ -296,7 +296,7 @@ capacity after `failures_to_tolerate` hosts fail (SHORT otherwise); hosts >= hyp
 replicas + 1; no `unsupported`/`appliance-only` tool in a VM; count >= `count.ha` when `ha`; storage provided >= required
 on capacity, read and write, nodes >= vendor minimum; storage ports fit the storage fabric's leaf ports (WARN if unknown).
 
-### 11.1 Software views: physical servers, hypervisor clusters, VM clusters (A codes, B reads)
+### 11.1 Software section: the management stack (A codes, B reads)
 
 Status: contract 8 Dec 2026. `core.plan_clusters(layout, catalogue)` runs on the final layout (both `mgmt.deploy`
 modes, and in report-only project mode) and adds to `mgmt`; pure standard library.
@@ -318,7 +318,21 @@ mgmt.physical[] {device, equipment, model, rack, u, ru, device_role, host_role, 
 mgmt.hypervisor_hosts += {name, hypervisor_name, failover_rule, quorum {rule, witness, src},
                           hosts[] {host (HVn), device, vms[], load {vcpu, ram_gb, disk_gb}, usable {vcpu, ram_gb}, fits}}
 mgmt.instances[].host_device   now also set for bare-metal and appliance instances (null when not placed)
+mgmt.cluster_stack {status: "not defined", candidates[] {tool, role, name, layer, services[], ra_count, src},
+                    ra_hosts[] {device, host_role, rack, u}, rule}
+mgmt.hypervisor_hosts.scope   "management stack only: the cluster stack (...) is not defined yet and is not sized ..."
 ```
+
+- **Management stack vs cluster stack** (8 Dec 2026). This section plans the management stack only. The cluster
+  (workload) stack, i.e. what schedules and runs work on the GPU nodes, is not defined yet: roles in the `scheduler`
+  or `ai-platform` layers, and the `slurm`, `runai` and standalone `kubernetes` tools (`core._cluster_stack`). They are
+  not sized, not placed and get no VMs; `plan_mgmt_storage` lists them in `mgmt.cluster_stack.candidates` as the RA's
+  candidates only. Kubernetes inside a management role (Mission Control `admin-k8s`, which hosts NetQ, NMX-M and
+  observability) stays a management service. Servers the RA draws only for the cluster stack (e.g. Slurm login nodes
+  on bare metal) stay in the racks as `physical[].kind: cluster-stack` with empty `runs`, listed in
+  `cluster_stack.ra_hosts`. The hypervisor capacity therefore covers management VMs only.
+- **Unpublished figures stay null**: a VM sized from its services' own requirements keeps a figure none of them
+  publishes as `null` (e.g. BCM gives no core count: `vcpu: null`, shown "not published"), not 0.
 
 - **Grouping** (conf `derived`): one cluster per (tool, role); its members are that role's instances (§11 step 2), so
   every VM belongs to exactly one cluster. The same clusters appear on bare metal, with devices as members.
@@ -340,9 +354,12 @@ mgmt.instances[].host_device   now also set for bare-metal and appliance instanc
   vCPU or RAM (host minus overhead); `anti-affinity <tool>/<role>` WARN when VM replicas share a host.
 - `generate` now gives each `bare-metal:<tool>/<role>` server group its own `mgmt-extra` devices (before, every group
   listed the first ones).
-- **Viewer** (`views7.js`): the Software tab has sub-views **Stack** (layers x hosts, as before), **Physical servers**,
-  **Hypervisor clusters** (empty with a note on bare metal) and **VM clusters** ("Software clusters" on bare metal).
-  `?sw=physical|hv|clusters` opens one directly. Devices open the device panel; cluster chips jump to the cluster.
+- **Viewer** (`views7.js`): Software is a top-level section beside Infrastructure (switch at the left of the tab bar),
+  with its own tabs: **Overview** (one diagram: physical management servers -> VMs -> management services -> tools,
+  plus the "cluster stack not defined yet" panel), **Physical servers**, **Hypervisor cluster** (virtualised only;
+  states that its capacity is management-only), **Management services** and **Stack** (layers x hosts; the scheduler
+  and ai-platform layers show "cluster stack · not defined yet"). URL `#software/<overview|physical|hv|services|stack>`;
+  the older `?sw=physical|hv|clusters` still works. Devices open the device panel; service chips jump to the service.
 
 ## 12. Thermal: CFD and twin link, run status, air-load placement (H writes, A wires, B reads)
 

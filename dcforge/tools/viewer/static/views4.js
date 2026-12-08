@@ -11,7 +11,7 @@ const RA = window.RA = window.RA || {};
     const col = k === 'recommended' ? 'var(--good)' : k === 'ra_spec' ? 'var(--gpu)' : k === 'formula' ? 'var(--eth)' : k === 'minimum' ? 'var(--warn)' : 'var(--bad)';
     const name = {recommended: 'recommended', ra_spec: 'RA spec', formula: 'formula', minimum: 'minimum', estimate: 'estimate', unpublished: 'unpublished'}[k] || k;
     return `<span class="chip" style="color:${col};border-color:${col}" title="${esc(l)}">${esc(name)}${rest ? ' · ' + esc(rest) : ''}</span>`; };
-  const spec = s => !s ? '<span class="note">not published</span>' : `<span class="mono">${s.cpu_cores != null ? fmt(s.cpu_cores, 0) + ' c' : '— c'} · ${s.ram_gb != null ? fmt(s.ram_gb, 0) + ' GB' : '— GB'} · ${s.disk_gb != null ? fmt(s.disk_gb / (s.disk_gb >= 2000 ? 1000 : 1), 1) + (s.disk_gb >= 2000 ? ' TB' : ' GB') : '— disk'}</span>`;
+  const spec = s => !s ? '<span class="note">not published</span>' : `<span class="mono">${s.cpu_cores != null ? fmt(s.cpu_cores, 0) + ' c' : 'CPU not published'} · ${s.ram_gb != null ? fmt(s.ram_gb, 0) + ' GB' : 'RAM not published'} · ${s.disk_gb != null ? fmt(s.disk_gb / (s.disk_gb >= 2000 ? 1000 : 1), 1) + (s.disk_gb >= 2000 ? ' TB' : ' GB') : 'disk not published'}</span>`;
   const plc = p => `<span class="chip" style="${p === 'vm' ? 'color:var(--gpu)' : p === 'appliance' ? 'color:var(--c2)' : ''}">${esc({vm: 'VM', 'bare-metal': 'bare metal', appliance: 'appliance', 'on-switch': 'on switch', 'per-gpu-node': 'on each GPU node'}[p] || p)}</span>`;
   const toolName = t => (((L.software || {}).tools || {})[t] || {}).name || String(t).replace(/_/g, ' ');
 
