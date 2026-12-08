@@ -2603,6 +2603,18 @@ def _resolve(role, band, level, arch_id, ra_specs, allow_est):
     return None, "unpublished", role.get("not_published") or "no figure at any level"
 
 
+CLUSTER_STACK_LAYERS = ("scheduler", "ai-platform")
+CLUSTER_STACK_TOOLS = ("slurm", "runai", "kubernetes")
+CLUSTER_STACK_RULE = ("cluster (workload) stack = roles in the scheduler or ai-platform layers, and the slurm, runai and "
+                      "standalone kubernetes tools (Kubernetes inside a management role, e.g. Mission Control admin-k8s, "
+                      "stays management). Not defined yet: listed as the RA's candidates, not sized or placed")
+
+
+def _cluster_stack(tool, role):
+    """True for a role of the cluster (workload) stack: Slurm, user Kubernetes / Run:ai, anything scheduling GPU nodes."""
+    return tool in CLUSTER_STACK_TOOLS or (role or {}).get("layer") in CLUSTER_STACK_LAYERS
+
+
 def plan_mgmt_storage(layout, req, cat):
     """Management instances, placement (bare metal or VMs on hypervisor hosts), servers and storage nodes, from a
     first-pass layout. Returns {mgmt, storage, overrides {counts, role_equipment}}."""
@@ -2621,20 +2633,28 @@ def plan_mgmt_storage(layout, req, cat):
         # Mission Control's roles host BCM, Kubernetes, Run:ai, Slurm, NetQ, NMX-M and observability
         tools_used = [t for t in tools_used if t not in ("bcm", "kubernetes", "runai", "slurm", "netq_nvue", "nmx")]
     vs = {(x["tool"], x.get("role")): x for x in (virt.get("vendor_support") or [])}
-    checks, instances = [], []
+    checks, instances, cluster_stack = [], [], []
     for t in tools_used:
         td = stools.get(t)
         if not td or not isinstance(td, dict):
             continue
         tv = (td.get("virtualisation") or {}).get("v")
         for role in td.get("roles") or []:
+            if _cluster_stack(t, role):
+                # the cluster (workload) stack is not defined yet: named as a candidate only, not sized or placed
+                cluster_stack.append({"tool": t, "role": role["role"], "layer": role.get("layer"),
+                                      "name": td.get("name") or t, "services": [x for x in role.get("services") or []
+                                                                                if isinstance(x, str)],
+                                      "ra_count": (role.get("count") or {}).get("ha") or (role.get("count") or {}).get("min"),
+                                      "src": role.get("src")})
+                continue
             band, beyond = _pick_band(role, sc, m["ha"])
             cnt = dict(role.get("count") or {}, **((band or {}).get("count") or {}))
             n = int((cnt.get("ha") if m["ha"] else None) or cnt.get("min") or 1)
             spec, lvl, note = _resolve(role, band, m["sizing"], arch_id, sizing.get("ra_specs") or {}, m["allow_estimates"])
             spec_kind = "physical-node" if str(lvl).startswith("ra_spec:") else "tool-requirement"
             if spec_kind == "physical-node" and m["deploy"] == "virtualised" and role.get("services"):
-                own, used = {k: 0.0 for k in _SPEC_KEYS}, []
+                own, used = {k: None for k in _SPEC_KEYS}, []
                 for sv in role["services"]:
                     st_ = stools.get(sv) if isinstance(stools.get(sv), dict) else None
                     if not st_:
@@ -2649,7 +2669,8 @@ def plan_mgmt_storage(layout, req, cat):
                             c0 = int(((r0.get("count") or {}).get("ha") if m["ha"] else None) or (r0.get("count") or {}).get("min") or 1)
                             sp0 = {k: (math.ceil(v / c0) if v else v) for k, v in sp0.items()}
                         for k in _SPEC_KEYS:
-                            own[k] += sp0.get(k) or 0
+                            if sp0.get(k) is not None:  # a figure no service publishes stays None (not 0)
+                                own[k] = (own[k] or 0.0) + sp0[k]
                         used.append(f"{sv}/{r0['role']} ({l0})")
                 if used:
                     note = (f"VM sized from its services' own published requirements: {', '.join(used)}; the RA figure "
@@ -2700,7 +2721,9 @@ def plan_mgmt_storage(layout, req, cat):
         return None
 
     out = {"deploy": m["deploy"], "hypervisor": m["hypervisor"], "sizing": m["sizing"], "ha": m["ha"], "scale": sc,
-           "instances": instances, "vms": [], "hypervisor_hosts": None, "servers": [], "checks": checks}
+           "instances": instances, "vms": [], "hypervisor_hosts": None, "servers": [], "checks": checks,
+           "cluster_stack": {"status": "not defined", "candidates": cluster_stack, "rule": CLUSTER_STACK_RULE,
+                             "ra_hosts": []}}
     counts, role_eq = {}, {}
     phys = [i for i in instances if i["placement"] in ("bare-metal", "appliance")]
     vms = [i for i in instances if i["placement"] == "vm"]
@@ -2729,6 +2752,8 @@ def plan_mgmt_storage(layout, req, cat):
             "per_host": {"cores": hc, "ram_gb": hr}, "overhead": dict(ov), "demand": {"vcpu": dem["cpu_cores"],
                                                                                     "ram_gb": dem["ram_gb"], "disk_gb": dem["disk_gb"]},
             "capacity": cap(H), "capacity_after_failure": cap(H - f), "quorum": {"min_hosts": hmin, "ok": H >= hmin},
+            "scope": "management stack only: the cluster stack (" + (", ".join(sorted({f"{x['tool']}/{x['role']}" for x in
+                     cluster_stack})) or "none named") + ") is not defined yet and is not sized onto these hosts",
             "basis": virt.get("host_rule", {}).get("hosts")}
         # VMs onto hosts: replicas of one role on distinct hosts, least-loaded first
         load = [0.0] * H
@@ -2752,8 +2777,8 @@ def plan_mgmt_storage(layout, req, cat):
         for h in (layout.get("software") or {}).get("hosts") or []:
             if h["host_role"] == "ufm" or not str(h.get("device", "")).startswith(("M", "S")):
                 svcs = {s_["tool"] for s_ in h["services"]}
-                for i in phys:
-                    if i["tool"] in svcs:
+                for i in phys:  # an appliance-only role is its own box, not a service on the RA's host
+                    if i["tool"] in svcs and i["placement"] == "bare-metal":
                         i["host"] = h["host_role"]
         for i in phys:
             if not i.get("host") and i["placement"] == "bare-metal":
@@ -2954,6 +2979,331 @@ def plan_storage(layout, req, cat, sc):
             "ha": sd.get("ha"), "checks": checks}
 
 
+# ---------------------------------------------------------------- management clusters and physical servers (§11.1)
+
+MGMT_DEVICE_ROLES = ("mgmt-node", "mgmt-extra", "hypervisor", "ufm", "head-node", "support-node", "mgmt", "appliance",
+                     "storage-mgmt")
+# HA model words, read from the catalogue's own count notes (sizing.yaml count.note / band count.note). First match wins.
+HA_WORDS = (
+    ("ha-pair", ("ha pair", "peers")),
+    ("active-standby", ("active + passive", "active/passive", "primary + backup", "backup", "hot-standby", "standby")),
+    ("quorum-set", ("quorum", "majority", "odd member")),
+    ("independent-replicas", ("no clustering",)),
+)
+HA_RULE = ("kind from the role's published count note (sizing.yaml count.note, else the band's), else from the note of the "
+           "first service it hosts: 'HA pair'/'peers' -> ha-pair; 'active + passive'/'primary + backup'/'backup'/'standby' "
+           "-> active-standby; 'quorum'/'majority'/'odd member' -> quorum-set; 'no clustering' -> independent-replicas. "
+           "A role that hosts Kubernetes is kind k8s (etcd majority quorum). One member -> standalone.")
+
+
+def _ha_note(tool, role, sc, stools, ha):
+    """(note, src, via) for a role: its own count note, else its band's, else the note of its first service with one."""
+    band, _ = _pick_band(role, sc, ha)
+    for c in ((band or {}).get("count") or {}, role.get("count") or {}):
+        if c.get("note"):
+            return c["note"], c.get("src") or role.get("src"), None
+    for sv in role.get("services") or []:
+        td = stools.get(sv) if isinstance(stools.get(sv), dict) else None
+        for r in (td or {}).get("roles") or []:
+            b, _ = _pick_band(r, sc, ha)
+            for c in ((b or {}).get("count") or {}, r.get("count") or {}):
+                if c.get("note"):
+                    return c["note"], c.get("src") or r.get("src"), f"{sv}/{r['role']}"
+    return None, role.get("src"), None
+
+
+def _ha_model(tool, role, n, sc, stools, ha):
+    """{kind, replicas, quorum, tolerates, basis, conf, src, rule} for one (tool, role) cluster of n members."""
+    services = [s for s in role.get("services") or [] if isinstance(s, str)]
+    explicit = role.get("ha_model") if isinstance(role.get("ha_model"), dict) else None
+    note, src, via = _ha_note(tool, role, sc, stools, ha)
+    if tool == "kubernetes" or "kubernetes" in services:
+        k8s = next((r for r in ((stools.get("kubernetes") or {}).get("roles") or []) if r.get("role") == "control-plane"), {})
+        note, src, via = (((k8s.get("count") or {}).get("note")), (k8s.get("count") or {}).get("src"),
+                          None if tool == "kubernetes" else "kubernetes/control-plane")
+    if explicit and explicit.get("kind"):
+        kind, conf = explicit["kind"], explicit.get("conf") or "published"
+        note, src = explicit.get("basis") or note, explicit.get("src") or src
+    elif n <= 1:
+        kind, conf = "standalone", "derived"
+    elif tool == "kubernetes" or "kubernetes" in services:
+        kind, conf = "k8s", "derived"
+    else:
+        low = str(note or "").lower()
+        kind = next((k for k, words in HA_WORDS if any(w in low for w in words)), None)
+        conf = "derived" if kind else "unpublished"
+        kind = kind or "replicas"
+    quorum = n // 2 + 1 if kind in ("k8s", "quorum-set") and n > 1 else None
+    tolerates = (n - quorum) if quorum else (n - 1 if kind in ("ha-pair", "active-standby", "independent-replicas") else
+                                              (0 if kind == "standalone" else None))
+    basis = (f"via {via}: " if via else "") + (f"'{note}'" if note else "")
+    if conf == "unpublished":
+        basis = (basis + "; " if basis else "") + "HA model not published: the catalogue gives a replica count only"
+    return {"kind": kind, "replicas": n, "count_ha": ((role.get("count") or {}).get("ha")), "quorum": quorum,
+            "tolerates": tolerates, "basis": basis or None, "conf": conf, "src": src, "rule": None if explicit else HA_RULE}
+
+
+def _layer_of(t, stools, stack_layers):
+    """A tool's layer: the sizing role layer of the tool, else the layer of a sizing role named t, else the stack's."""
+    td = stools.get(t) if isinstance(stools.get(t), dict) else None
+    if td and (td.get("roles") or []):
+        return td["roles"][0].get("layer"), t
+    for tid, d in stools.items():
+        if isinstance(d, dict):
+            for r in d.get("roles") or []:
+                if r.get("role") == t:
+                    return r.get("layer"), f"{tid}/{t}"
+    ls = stack_layers.get(t) or []
+    return (ls[0] if ls else None), (t if ls else None)
+
+
+def plan_clusters(layout, cat):
+    """Logical management clusters, per-hypervisor-host load and the physical management server list (TOOLKIT §11.1),
+    from the final layout's mgmt and software blocks. Adds mgmt.clusters, mgmt.not_clustered, mgmt.physical and
+    mgmt.hypervisor_hosts.hosts; returns new checks (prefixed 'mgmt: ')."""
+    mg = layout.get("mgmt")
+    if not mg:
+        return []
+    sw = layout.get("software") or {}
+    sizing = ((cat.get("software") or {}).get("sizing") or {})
+    stools = sizing.get("tools") or {}
+    sc, ha = mg.get("scale") or {}, mg.get("ha", True)
+    devs = {d["id"]: d for d in layout["devices"]}
+    stack_layers = defaultdict(list)
+    for L, v in (sw.get("stack") or {}).items():
+        if v.get("tool"):
+            stack_layers[v["tool"]].append(L)
+    by_hr = defaultdict(list)
+    for h in sw.get("hosts") or []:
+        if h.get("host_role") != "hypervisor":
+            by_hr[h["host_role"]].append(h["device"])
+    own = {s_["role"].split(":", 1)[1]: s_.get("device_ids") or [] for s_ in mg.get("servers") or []
+           if s_["role"].startswith("bare-metal:") and "/" in s_["role"]}
+    checks = []
+    # servers the RA draws only for the cluster stack (e.g. Slurm login nodes): kept in the racks, not planned here
+    cs_host = lambda h: bool(h.get("services")) and all(_cluster_stack(s_.get("tool"), {"layer": s_.get("layer")})
+                                                         for s_ in h["services"])
+    cs = mg.setdefault("cluster_stack", {"status": "not defined", "candidates": [], "rule": CLUSTER_STACK_RULE})
+    cs["ra_hosts"] = [{"device": h["device"], "host_role": h.get("host_role"), "rack": devs.get(h["device"], {}).get("rack"),
+                       "u": devs.get(h["device"], {}).get("u")} for h in sw.get("hosts") or [] if cs_host(h)]
+    cs_ids = {h["device"] for h in cs["ra_hosts"]}
+
+    def member_device(i):
+        if i.get("placement") == "vm":
+            return i.get("host_device")
+        h = i.get("host")
+        if h in by_hr and by_hr[h]:
+            return by_hr[h][(i["n"] - 1) % len(by_hr[h])]
+        ids = own.get(f"{i['tool']}/{i['role']}") or []
+        return ids[i["n"] - 1] if i["n"] - 1 < len(ids) else None
+
+    groups, not_clustered = {}, []
+    for i in mg.get("instances") or []:
+        if i.get("placement") in ("on-switch", "per-gpu-node"):
+            not_clustered.append({"tool": i["tool"], "role": i["role"], "placement": i["placement"],
+                                  "reason": "runs on the switches" if i["placement"] == "on-switch" else
+                                  "agent on every GPU node, not a management host"})
+            continue
+        if i.get("placement") != "vm":
+            i["host_device"] = member_device(i)
+            if i.get("placement") == "appliance" and not i["host_device"]:
+                i["host"] = i.get("host") or "not placed (separate appliance)"
+        groups.setdefault((i["tool"], i["role"]), []).append(i)
+    clusters = []
+    for (t, r), lst in groups.items():
+        td = stools.get(t) if isinstance(stools.get(t), dict) else {}
+        role = next((x for x in td.get("roles") or [] if x.get("role") == r), {"role": r})
+        n = len(lst)
+        members = [{"n": i["n"], "vm": next((v["name"] for v in mg.get("vms") or [] if v["name"] == f"{t}-{r}-{i['n']}"), None),
+                    "host": i.get("host"), "device": i.get("host_device"), "placement": i.get("placement"),
+                    "spec": i.get("spec")} for i in lst]
+        tools = [{"tool": t, "name": td.get("name") or t, "layer": role.get("layer") or lst[0].get("layer"),
+                  "via": f"sizing.yaml {t}/{r}"}]
+        for s_ in role.get("services") or []:
+            ly, via = _layer_of(s_, stools, stack_layers)
+            if s_ != t and not any(x["tool"] == s_ for x in tools):
+                tools.append({"tool": s_, "name": (stools.get(s_) or {}).get("name") if isinstance(stools.get(s_), dict) else s_,
+                              "layer": ly, "via": f"sizing.yaml {t}/{r} services" + (f" (layer from {via})" if via and via != s_ else ""),
+                              "catalogue_tool": isinstance(stools.get(s_), dict)})
+        hosts = [m_["device"] or m_["host"] for m_ in members]
+        placed = [h for h in hosts if h and h != "unplaced"]
+        model = _ha_model(t, role, n, sc, stools, ha)
+        distinct = len(set(placed))
+        aa = {"required": n > 1 and lst[0].get("placement") == "vm", "distinct_hosts": distinct, "members": n,
+              "ok": distinct == n or n <= 1}
+        if aa["required"] and not aa["ok"]:
+            checks.append({"check": f"anti-affinity {t}/{r}", "status": "WARN",
+                           "detail": f"{n} replicas on {distinct} distinct hosts: one host failure takes out more than one"})
+        pl = sorted({m_["placement"] for m_ in members})
+        clusters.append({"id": f"{t}/{r}", "name": f"{td.get('name') or t} · {r}", "tool": t, "role": r,
+                         "kind": model["kind"], "layer": role.get("layer") or lst[0].get("layer"),
+                         "placement": pl[0] if len(pl) == 1 else "mixed", "tools": tools, "members": members,
+                         "ha": model, "anti_affinity": aa, "co_located_with": [],
+                         "grouping": {"conf": "derived", "rule": "one cluster per (tool, role): the role's instances "
+                                      "(sizing.yaml count.ha, or count.min without HA) form one logical cluster"},
+                         "src": lst[0].get("src")})
+    # clusters on exactly the same physical hosts (bare metal: the RA's host role carries several tools)
+    for c in clusters:
+        hs = {m_["device"] for m_ in c["members"] if m_["placement"] != "vm" and m_["device"]}
+        if hs:
+            c["co_located_with"] = [o["id"] for o in clusters if o is not c and
+                                    {m_["device"] for m_ in o["members"] if m_["placement"] != "vm" and m_["device"]} & hs]
+    mg["clusters"], mg["not_clustered"] = clusters, not_clustered
+    cl_of = defaultdict(list)
+    for c in clusters:
+        for m_ in c["members"]:
+            if m_["device"]:
+                cl_of[m_["device"]].append(c["id"])
+    # per-host load on the hypervisor cluster
+    hh = mg.get("hypervisor_hosts")
+    if hh:
+        ph, ov = hh.get("per_host") or {}, hh.get("overhead") or {}
+        usable = {"vcpu": (ph.get("cores") or 0) - (ov.get("cpu_cores") or 0), "ram_gb": (ph.get("ram_gb") or 0) - (ov.get("ram_gb") or 0)}
+        hv = next((x for x in (((cat.get("software") or {}).get("virtualisation") or {}).get("hypervisors") or [])
+                   if x.get("id") == hh["hypervisor"]), {})
+        hh["hypervisor_name"] = hv.get("name") or hh["hypervisor"]
+        hh["name"] = f"management virtualisation cluster ({hh['hypervisor_name']})"
+        q = hh.setdefault("quorum", {})
+        q.update({"rule": (hv.get("ha") or {}).get("quorum"), "witness": (hv.get("ha") or {}).get("witness"),
+                  "src": (hv.get("ha") or {}).get("src")})
+        hh["failover_rule"] = (hv.get("failover_rule") or {}).get("method")
+        hh["hosts"] = []
+        ids = hh.get("device_ids") or []
+        labels = [f"HV{k + 1}" for k in range(hh.get("count") or 0)]
+        for k, lab in enumerate(labels):
+            vl = [v for v in mg.get("vms") or [] if v.get("host") == lab]
+            load = {"vcpu": sum(v.get("vcpu") or 0 for v in vl), "ram_gb": sum(v.get("ram_gb") or 0 for v in vl),
+                    "disk_gb": sum(v.get("disk_gb") or 0 for v in vl)}
+            over = [f"{k_} {load[k_]:g} > {usable[k_]:g}" for k_ in ("vcpu", "ram_gb") if load[k_] > usable[k_]]
+            hh["hosts"].append({"host": lab, "device": ids[k] if k < len(ids) else None, "vms": [v["name"] for v in vl],
+                                "load": load, "usable": usable, "fits": not over})
+            if over:
+                checks.append({"check": f"hypervisor host {lab} capacity", "status": "SHORT",
+                               "detail": f"VMs placed on {lab} exceed its usable capacity: " + ", ".join(over)})
+    # physical management servers
+    srv_of = {}
+    for s_ in mg.get("servers") or []:
+        for did in s_.get("device_ids") or []:
+            srv_of[did] = s_
+    sw_host = {h["device"]: h for h in sw.get("hosts") or []}
+    servers_cat = {x["id"]: x for x in (((cat.get("software") or {}).get("mgmt_servers") or {}).get("servers") or [])}
+    phys = []
+    for d in layout["devices"]:
+        if d["role"] not in MGMT_DEVICE_ROLES and d["id"] not in sw_host:
+            continue
+        e = (layout.get("equipment") or {}).get(d["equipment"]) or {}
+        h, s_ = sw_host.get(d["id"]) or {}, srv_of.get(d["id"]) or {}
+        kind = "hypervisor" if d["role"] == "hypervisor" else ("appliance" if d["role"] in ("ufm", "appliance") or
+                                                                s_.get("ra_named") else "bare-metal")
+        if d["id"] in cs_ids:
+            kind = "cluster-stack"
+        sc_ = servers_cat.get(d["equipment"]) or {}
+        ceiling = {"cpu_cores": sc_.get("cores_max_total"), "ram_gb": sc_.get("ram_gb_64gb_dimms") or sc_.get("ram_gb_max")} \
+            if sc_ else None
+        runs, needed = [], None
+        if kind == "hypervisor":
+            hl = next((x for x in (hh or {}).get("hosts") or [] if x["device"] == d["id"]), {})
+            runs.append({"tool": (hh or {}).get("hypervisor"), "name": (hh or {}).get("hypervisor_name"),
+                         "layer": "virtualisation", "as": "hypervisor"})
+            needed = {"cpu_cores": (hl.get("load") or {}).get("vcpu", 0) + ((hh or {}).get("overhead") or {}).get("cpu_cores", 0),
+                      "ram_gb": (hl.get("load") or {}).get("ram_gb", 0) + ((hh or {}).get("overhead") or {}).get("ram_gb", 0),
+                      "disk_gb": (hl.get("load") or {}).get("disk_gb", 0),
+                      "basis": "sum of the VMs placed on this host + hypervisor overhead"}
+        else:
+            on = [i for i in mg.get("instances") or [] if i.get("placement") != "vm" and i.get("host_device") == d["id"]]
+            for i in on:
+                runs.append({"tool": i["tool"], "role": i["role"], "layer": i.get("layer"),
+                             "as": "appliance" if i["placement"] == "appliance" else "os", "n": i["n"], "of": i["of"]})
+            if on:
+                needed = {k: sum(((i.get("spec") or {}).get(k) or 0) for i in on) for k in _SPEC_KEYS}
+                needed["basis"] = "sum of the section 11 instances placed on this server"
+                needed["unpublished"] = sorted({f"{i['tool']}/{i['role']}" for i in on if not i.get("spec")})
+            listed = {x["tool"] for x in runs}
+            for t, svl in ({} if kind == "cluster-stack" else _by_tool(h.get("services") or [])).items():
+                if t not in listed and not all(_cluster_stack(t, {"layer": x.get("layer")}) for x in svl):
+                    runs.append({"tool": t, "layer": ", ".join(sorted({str(x.get("layer")) for x in svl if x.get("layer")})) or None,
+                                 "as": "os", "via": "RA host role " + str(h.get("host_role"))})
+        pw = d.get("power") or {}
+        phys.append({"device": d["id"], "equipment": d["equipment"], "model": " ".join(x for x in (e.get("vendor"), e.get("model")) if x)
+                     or d["equipment"], "rack": d.get("rack"), "u": d.get("u"), "ru": d.get("ru"), "device_role": d["role"],
+                     "host_role": d.get("host_role") or h.get("host_role"), "kind": kind,
+                     "spec": {"published": h.get("spec") if kind == "appliance" else None,
+                              "cpu_cores": h.get("cpu_cores"), "ram_gb": h.get("ram_gb"), "disk_gb": h.get("disk_gb"),
+                              "needed": needed, "ceiling": ceiling,
+                              "basis": "server model ceiling: catalogue/software/mgmt-servers.yaml" if ceiling else
+                              ("published by the RA" if h.get("spec") else "not published")},
+                     "power_kw": pw.get("nameplate_kw"), "power_basis": (pw.get("basis") or {}).get("nameplate_kw"),
+                     "runs": runs, "vms": d.get("vms") or [], "clusters": sorted(set(cl_of.get(d["id"], [])))})
+    mg["physical"] = phys
+    _tag_spec_conf(mg)
+    return [dict(c, check="mgmt: " + c["check"]) for c in checks]
+
+
+SPEC_CONF_RULE = ("spec_conf: 'not_published' when no figure exists; 'partial' when CPU, RAM or disk is missing; "
+                  "'copied' when taken from another RA's control-plane server spec (level ra_spec:*); 'estimate' for an "
+                  "estimate_spec or an estimated hypervisor overhead; 'derived' for a sum of published figures; "
+                  "otherwise 'published' (the catalogue's recommended or minimum figure)")
+
+
+def _spec_conf(level, spec):
+    """Provenance of one sized spec, from the resolver's level_used and which fields are present (SPEC_CONF_RULE)."""
+    lv = str(level or "")
+    if not spec or lv == "unpublished" or all(spec.get(k) is None for k in _SPEC_KEYS):
+        return "not_published"
+    if any(spec.get(k) is None for k in _SPEC_KEYS):
+        return "partial"
+    if lv.startswith("ra_spec:"):
+        return "copied"
+    if lv == "estimate":
+        return "estimate"
+    if lv == "services-own":
+        return "derived"
+    return "published"
+
+
+def _tag_spec_conf(mg):
+    """Adds spec_conf to every instance, VM, cluster member and physical server 'needs' figure, and power_conf to
+    every physical server, so the viewer can highlight estimates (EST) in the Software section."""
+    inst = {}
+    for i in mg.get("instances") or []:
+        i["spec_conf"] = _spec_conf(i.get("level_used"), i.get("spec"))
+        inst[(i["tool"], i["role"], i["n"])] = i
+    vm_conf = {}
+    for v in mg.get("vms") or []:
+        i = inst.get((v.get("tool"), v.get("role"), int(str(v["name"]).rsplit("-", 1)[-1]))) \
+            if str(v.get("name", "")).rsplit("-", 1)[-1].isdigit() else None
+        v["spec_conf"] = (i or {}).get("spec_conf") or _spec_conf(None, {"cpu_cores": v.get("vcpu"), "ram_gb": v.get("ram_gb"),
+                                                                           "disk_gb": v.get("disk_gb")})
+        vm_conf[v["name"]] = v["spec_conf"]
+    for c in mg.get("clusters") or []:
+        for m_ in c.get("members") or []:
+            i = inst.get((c["tool"], c["role"], m_.get("n")))
+            m_["spec_conf"] = (i or {}).get("spec_conf") or _spec_conf(None, m_.get("spec"))
+    ov = ((mg.get("hypervisor_hosts") or {}).get("overhead") or {})
+    rank = ["not_published", "partial", "copied", "estimate", "derived", "published"]
+    for p in mg.get("physical") or []:
+        nd = (p.get("spec") or {}).get("needed")
+        if nd:
+            if p["kind"] == "hypervisor":
+                parts = [vm_conf.get(n, "not_published") for n in p.get("vms") or []] + [ov.get("conf") or "published"]
+            else:
+                parts = [(i.get("spec_conf") or "not_published") for i in mg.get("instances") or []
+                         if i.get("placement") != "vm" and i.get("host_device") == p["device"]]
+            worst = min(parts or ["derived"], key=lambda c: rank.index(c) if c in rank else 0)
+            nd["conf"] = "partial" if worst == "not_published" and len(parts) > 1 else \
+                ("derived" if worst == "published" else worst)
+            nd["conf_rule"] = "worst of the summed parts; " + SPEC_CONF_RULE
+        pb = str(p.get("power_basis") or "")
+        p["power_conf"] = "not_published" if not p.get("power_kw") else (pb.split(":", 1)[0] if ":" in pb else "published")
+
+
+def _by_tool(services):
+    out = {}
+    for s_ in services:
+        out.setdefault(s_.get("tool"), []).append(s_)
+    return out
+
+
 def _cabling_module():
     return _module("cabling")
 
@@ -2983,6 +3333,7 @@ def generate(request, catalogue):
         layout["mgmt"], layout["storage"] = plan["mgmt"], plan["storage"]
         for blk in (plan["mgmt"], plan["storage"] or {}):
             blk["status"] = "report only (project templates are drawn as given)"
+        plan["mgmt"]["checks"] += plan_clusters(layout, catalogue)
         return layout
     first = Gen(dict(req, optimise=False), catalogue).run()
     plan = plan_mgmt_storage(first, req, catalogue)
@@ -2994,6 +3345,7 @@ def generate(request, catalogue):
     hosts2 = defaultdict(list)
     for h in ((layout.get("software") or {}).get("hosts") or []):
         hosts2[h["host_role"]].append(h["device"])
+    extra_ids = list(by_role.get("mgmt-extra", []))
     for s_ in mg["servers"]:
         if s_["role"].startswith("bare-metal:") and "/" not in s_["role"]:
             # device ids from the final layout (the first pass's ids can shift when racks fill differently)
@@ -3001,7 +3353,8 @@ def generate(request, catalogue):
         if s_["role"] == "hypervisor":
             s_["device_ids"] = by_role.get("hypervisor", [])
         elif s_["role"].startswith("bare-metal:") and "/" in s_["role"]:
-            s_["device_ids"] = by_role.get("mgmt-extra", [])[: s_["count"]]
+            # each (tool, role) group takes the next unused mgmt-extra devices
+            s_["device_ids"], extra_ids = extra_ids[: s_["count"]], extra_ids[s_["count"]:]
     hh = mg.get("hypervisor_hosts")
     if hh:
         devs = by_role.get("hypervisor", [])
@@ -3051,6 +3404,7 @@ def generate(request, catalogue):
         st["device_ids"] = by_role.get("storage-node", [])
         st["racks"] = sorted({d["rack"] for d in layout["devices"] if d["role"] == "storage-node"})
     layout["mgmt"], layout["storage"] = mg, st
+    mg["checks"] += plan_clusters(layout, catalogue)
     layout["checks"] += mg["checks"] + ((st or {}).get("checks") or [])
     return layout
 

@@ -125,7 +125,7 @@ def build_builder(folder):
     folder = pathlib.Path(folder)
     (folder / "py").mkdir(parents=True, exist_ok=True)
     st = HERE / "static"
-    for f in ("app.css", "app.js", "views2.js", "views3.js", "views4.js", "views5.js", "views6.js", "builder.js", "review.html", "review.js"):
+    for f in ("app.css", "app.js", "views2.js", "views3.js", "views4.js", "views5.js", "views6.js", "views7.js", "builder.js", "review.html", "review.js"):
         shutil.copyfile(st / f, folder / f)
     page = (st / "builder.html").read_text().replace("<!--HEAD_LIBS-->", render_html.HEAD_LIBS)
     (folder / "index.html").write_text(page)

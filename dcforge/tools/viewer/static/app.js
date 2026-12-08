@@ -127,7 +127,7 @@ RA.mount = function (L, root, opts = {}) {
     ['Checks', bad ? `${bad}<small>not OK</small>` : 'all OK', false, bad ? 'bad' : 'ok'],
   ];
   const tabs = [['floor', 'Floor'], ['types', 'Rack types', types.length], ['facility', 'Facility'], ['bom', 'BOM', (L.bom || []).length],
-    ['fabrics', 'Fabrics'], ['cables', 'Cables', (L.cables || []).length], ['power', 'Power'], ...(L.trays ? [['trays', 'Trays']] : []), ...(L.storage ? [['storage', 'Storage']] : []), ...(L.thermal ? [['thermal', 'Thermal']] : []), ['checks', 'Checks', bad || null], ['provenance', 'Provenance'], ['overrides', 'Overrides'], ['software', 'Software'], ['ontology', 'Ontology']];
+    ['fabrics', 'Fabrics'], ['cables', 'Cables', (L.cables || []).length], ['power', 'Power'], ...(L.trays ? [['trays', 'Trays']] : []), ...(L.storage ? [['storage', 'Storage']] : []), ...(L.thermal ? [['thermal', 'Thermal']] : []), ['checks', 'Checks', bad || null], ['provenance', 'Provenance'], ['overrides', 'Overrides'], ['ontology', 'Ontology']];
   const fixture = L.fixture && (L.fixture.fields || []).length;
   root.innerHTML = `
   <header class="bar">
@@ -138,14 +138,22 @@ RA.mount = function (L, root, opts = {}) {
       <h1>${esc(A.title || A.id || 'Rack layout')}</h1>
       <div class="sub">${fmt(Z.nodes, 0)} nodes · <b>${Z.sus ?? Z.su ?? '—'} SU</b> × ${Z.su_nodes ?? '—'} ${esc(Z.su_unit || 'nodes')}${Z.partial_su ? ' (last SU partial)' : ''} · node <span class="mono">${esc(Z.node_equipment || '')}</span>${Z.project ? ' · project ' + esc(Z.project) : ''}${L.hall ? ' · ' + esc((L.hall.containment || '').toUpperCase()) + ' containment' : ''}</div>
     </div>
-    <div class="tools">${opts.back ? `<button class="ibtn" data-act="back">← Builder</button>` : ''}<button class="ibtn" data-x="est" title="Highlight estimated, copied and allowance values">EST</button><button class="ibtn" data-x="ovpanel" title="Your overrides">✎<span id="ov-n"></span></button><button class="ibtn hide-s" data-act="dl" title="Download layout.json">JSON</button><button class="ibtn" data-act="theme" title="Light / dark">◐</button></div></div>
+    <div class="tools">${opts.back ? `<button class="ibtn" data-act="back">← Builder</button>` : ''}<button class="ibtn" data-x="est" title="Highlight every figure that is not a published vendor figure: estimates, allowances, figures copied from another reference architecture, partly published and not published"><span class="est-lbl-off">Show estimates</span><span class="est-lbl-on">Hide estimates</span></button><button class="ibtn" data-x="ovpanel" title="Your overrides">✎<span id="ov-n"></span></button><button class="ibtn hide-s" data-act="dl" title="Download layout.json">JSON</button><button class="ibtn" data-act="theme" title="Light / dark">◐</button></div></div>
     <div class="kpis">${kpis.map(([k, v, split, cls]) => `<div class="kpi ${cls || ''}"><div class="v">${v}</div><div class="k">${k}</div>${split && (liq + air) ? `<div class="split"><i style="flex:${liq};background:var(--gpu)"></i><i style="flex:${air};background:var(--eth)"></i></div>` : ''}</div>`).join('')}</div>
   </header>
-  <nav class="tabs">${tabs.map(([id, n, c]) => `<button data-tab="${id}">${n}${c ? `<span class="ct">${c}</span>` : ''}</button>`).join('')}</nav>
+  <nav class="tabs"></nav>
   <main id="ra-view"></main>
   <div class="scrim" data-act="close"></div>
   <aside class="panel" aria-label="Rack and item detail"><div class="p-head"><div class="crumbs"></div><button class="x" data-act="close" title="Close (Esc)">×</button></div><div class="p-body"><div class="p-elev"></div><div class="p-det"></div></div></aside>
   <div class="tip"></div>`;
+  const nav = root.querySelector('nav.tabs');
+  // two top-level sections: Infrastructure (racks, fabrics, power ...) and Software (views7.js sub-views)
+  function navHTML() {
+    const sw = S.tab === 'software';
+    const sec = `<div class="secsw" role="tablist" aria-label="Section"><button data-sec="infra" class="${sw ? '' : 'on'}">Infrastructure</button><button data-sec="software" class="${sw ? 'on' : ''}">Software</button></div>`;
+    if (sw) return sec + (X.swv ? X.swv.tabs() : '');
+    return sec + tabs.map(([id, n, c]) => `<button data-tab="${id}" class="${S.tab === id ? 'on' : ''}">${n}${c ? `<span class="ct">${c}</span>` : ''}</button>`).join('');
+  }
   const view = root.querySelector('#ra-view'), panel = root.querySelector('aside.panel'), scrim = root.querySelector('.scrim');
   const tip = root.querySelector('.tip');
 
@@ -906,6 +914,9 @@ RA.mount = function (L, root, opts = {}) {
   }
   function softwareView() {
     if (!SW) return `<div class="empty">No software block in this layout (TOOLKIT.md section 9).</div>`;
+    // sub-views (views7.js, TOOLKIT section 11.1): overview | physical servers | hypervisor cluster | management services | stack
+    if (X.swv && S.swv && S.swv !== 'stack') return X.swv.view(S.swv);
+    const swNav = X.swv ? X.swv.stackNote() : '';
     const layers = asList(SW.stack || SW.layers || {});
     const hosts = SW.hosts || [];
     const srcCol = {ra: 'var(--gpu)', request: 'var(--accent)', unspecified: 'var(--warn)', 'not-applicable': 'var(--ink-3)'};
@@ -914,19 +925,21 @@ RA.mount = function (L, root, opts = {}) {
     // layers x hosts matrix
     const cell = (h, layer, tool) => (h.services || []).some(sv => sv.tool === tool || [].concat(sv.layer || []).includes(layer));
     const sizing = SW.sizing || SW.management || L.management_sizing || L.management;
-    return `<div class="sec-h"><h2>Software stack</h2><span class="note">${layers.length} layers · ${hosts.length} management hosts${wlTxt ? ' · workload ' + esc(wlTxt) : ''}</span></div>
+    // the cluster stack (scheduler, ai-platform layers) is not defined yet: not listed as unplaced work
+    const unpl = asList(SW.unplaced).filter(x => !['scheduler', 'ai-platform'].includes(x.layer));
+    return `${swNav}<div class="sec-h"><h2>Software stack</h2><span class="note">${layers.length} layers · ${hosts.length} management hosts${wlTxt ? ' · workload ' + esc(wlTxt) : ''}</span></div>
       ${W && W.quotes ? `<div class="card" style="margin-bottom:16px"><h3>Workload</h3><div>${[].concat(W.classes || []).map(c => `<span class="chip">${esc(c)}</span>`).join(' ')} <span class="note">${esc(W.basis || '')}</span></div>${[].concat(W.quotes || []).slice(0, 3).map(q => `<div class="note" style="margin-top:4px">“${esc(typeof q === 'object' ? q.text || q.quote : q)}”</div>`).join('')}</div>` : ''}
       <div class="card" style="padding:0;overflow:auto"><h3 style="padding:12px 14px 0">Layers × hosts</h3><table class="t"><tr><th>Layer</th><th>Tool</th><th>Source</th>${hosts.map(h => `<th class="n" title="${esc(h.host_role || '')}"><a class="lnk" data-dev="${esc(h.device)}">${esc(h.device)}</a><div class="note" style="text-transform:none;letter-spacing:0">${esc(h.host_role || '')}</div></th>`).join('')}</tr>
-      ${layers.map(l => { const t = l.tool || ''; return `<tr style="${l.source === 'not-applicable' ? 'opacity:.45' : ''}"><td><b>${esc(l.id)}</b></td><td>${esc(toolName(t))}${(l.also || []).length ? `<div class="note">also ${esc(l.also.map(toolName).join(', '))}</div>` : ''}${l.fills === 'partial' ? ' <span class="chip">partial</span>' : ''}</td><td><span class="chip" style="color:${srcCol[l.source] || ''}" title="${esc(l.quote || l.basis || '')}">${esc(l.source || '')}</span></td>${hosts.map(h => `<td class="n">${cell(h, l.id, t) ? '<b style="color:var(--gpu)">●</b>' : ''}</td>`).join('')}</tr>`; }).join('')}</table></div>
+      ${layers.map(l => { const t = l.tool || ''; const csl = ['scheduler', 'ai-platform'].includes(l.id); if (csl) return `<tr style="opacity:.6"><td><b>${esc(l.id)}</b></td><td colspan="${2 + hosts.length}"><span class="chip">cluster stack · not defined yet</span> <span class="note">RA candidate: ${esc(toolName(t) || 'none')}${(l.also || []).length ? ', ' + esc(l.also.map(toolName).join(', ')) : ''}</span></td></tr>`; return `<tr style="${l.source === 'not-applicable' ? 'opacity:.45' : ''}"><td><b>${esc(l.id)}</b></td><td>${esc(toolName(t))}${(l.also || []).length ? `<div class="note">also ${esc(l.also.map(toolName).join(', '))}</div>` : ''}${l.fills === 'partial' ? ' <span class="chip">partial</span>' : ''}</td><td><span class="chip" style="color:${srcCol[l.source] || ''}" title="${esc(l.quote || l.basis || '')}">${esc(l.source || '')}</span></td>${hosts.map(h => `<td class="n">${cell(h, l.id, t) ? '<b style="color:var(--gpu)">●</b>' : ''}</td>`).join('')}</tr>`; }).join('')}</table></div>
       <div class="card" style="margin-top:16px;padding:0;overflow:auto"><h3 style="padding:12px 14px 0">Which host runs what</h3><table class="t"><tr><th>Host</th><th>Role</th><th>Rack</th><th>Spec</th><th>Services</th><th>Networks</th><th>Fit</th></tr>${hosts.map(h => `<tr><td><a class="lnk" data-dev="${esc(h.device)}">${esc(h.device)}</a></td><td>${esc(h.host_role || '')}</td><td>${esc(h.rack || dev[h.device]?.rack || '')}</td><td class="note">${esc(h.spec || '')}</td><td>${Object.entries(by(h.services || [], x => x.tool)).map(([tl, l]) => `<span class="chip" title="${esc(l.flatMap(x => [].concat(x.layer || [])).join(', '))}">${esc(toolName(tl))}${l.length > 1 ? ' ×' + l.length + ' layers' : ''}</span>`).join(' ')}</td><td class="mono">${esc([...new Set([].concat(h.networks || []).concat((h.services || []).flatMap(x => x.networks || [])))].join(', '))}</td><td>${h.fit ? fitChip(h.fit) : ''}</td></tr>`).join('')}</table></div>
-      ${(SW.unplaced || []).length ? `<div class="card" style="margin-top:16px;padding:0"><h3 style="padding:12px 14px 0">Not placed</h3>${records(SW.unplaced)}</div>` : ''}
+      ${unpl.length ? `<div class="card" style="margin-top:16px;padding:0"><h3 style="padding:12px 14px 0">Not placed</h3>${records(unpl)}</div>` : ''}
       ${X.mgmt ? X.mgmt.view() : ''}
       ${(SW.checks || []).length ? `<div class="card" style="margin-top:16px;padding:0"><h3 style="padding:12px 14px 0">Software checks</h3><table class="t">${SW.checks.map(c => `<tr><td><span class="st ${statusCls(c.status)}">${statusIcon(c.status)} ${esc(c.status)}</span></td><td>${esc(c.check)}</td><td class="note">${esc(c.detail || '')}</td></tr>`).join('')}</table></div>` : ''}`;
   }
 
   /* ---------- render / events ---------- */
   function render() {
-    root.querySelectorAll('nav.tabs button').forEach(b => b.classList.toggle('on', b.dataset.tab === S.tab));
+    nav.innerHTML = navHTML();
     tip.classList.remove('on');
     dispose3d('hall');
     const f = {thermal: () => X.thermal ? X.thermal.view() : '', provenance: () => X.prov ? X.prov.view() : '', overrides: () => X.ovr ? X.ovr.view() : '', storage: () => X.storage ? X.storage.view() : '', trays: () => X.trays ? X.trays.view() : '', power: () => X.power ? X.power.tabView() : '', software: softwareView, floor: floorView, types: typesView, facility: facilityView, bom: bomView, fabrics: fabricsView, cables: cablesView, checks: checksView, ontology: ontologyView}[S.tab] || floorView;
@@ -943,11 +956,12 @@ RA.mount = function (L, root, opts = {}) {
     if (S.tab === 'floor' && !S.hall3d) { const keep = vb; render(); vb = keep; }
   }
   function syncHash() {
+    if (S.tab === 'software') { const h = `#software/${S.swv || 'overview'}`; if (location.hash !== h) history.replaceState(null, '', h); return; }
     const h = `#${S.tab}${S.rack ? '/' + S.rack : ''}${S.dev ? '/' + S.dev : ''}`;
     if (location.hash !== h) history.replaceState(null, '', h);
   }
   root.addEventListener('click', ev => {
-    const t = ev.target.closest('[data-cabmode],[data-x],[data-tx],[data-route],[data-tab],[data-dev],[data-rack],[data-act],[data-colour],[data-ftype],[data-slot],[data-feat],[data-more],[data-cabfab],[data-r3d],[data-hall3d],.itm');
+    const t = ev.target.closest('[data-sec],[data-cabmode],[data-x],[data-tx],[data-route],[data-tab],[data-dev],[data-rack],[data-act],[data-colour],[data-ftype],[data-slot],[data-feat],[data-more],[data-cabfab],[data-r3d],[data-hall3d],.itm');
     if (!t || !root.contains(t)) return;
     const ds = t.dataset;
     if (ds.act === 'close') return closePanel();
@@ -955,6 +969,7 @@ RA.mount = function (L, root, opts = {}) {
     if (ds.act === 'dl') { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(L, null, 1)], {type: 'application/json'})); a.download = 'layout.json'; a.click(); return; }
     if (ds.act === 'back' && opts.back) return opts.back();
     if (ds.tab) { S.tab = ds.tab; vb = null; syncHash(); render(); return; }
+    if (ds.sec) { if (ds.sec === 'software') { if (S.tab !== 'software') S.lastInfra = S.tab; S.tab = 'software'; } else S.tab = S.lastInfra || 'floor'; vb = null; syncHash(); render(); window.scrollTo(0, 0); return; }
     if (ds.colour) { S.colour = ds.colour; const keep = vb; render(); vb = keep; wireFloor(); return; }
     if (ds.ftype) { S.ftype = S.ftype === ds.ftype ? null : ds.ftype; const keep = vb; render(); vb = keep; wireFloor(); return; }
     if (ds.cabmode) { S.cab.mode = ds.cabmode; render(); return; }
@@ -987,8 +1002,19 @@ RA.mount = function (L, root, opts = {}) {
   // initial state from hash
   const hp = (location.hash || '').slice(1).split('/').filter(Boolean);
   if (hp[0] && tabs.some(t => t[0] === hp[0])) S.tab = hp[0];
+  // #software/<view>; ?sw=<view> is the older deep link and still works
+  let qsw = null; try { qsw = new URLSearchParams(location.search).get('sw'); } catch (e) {}
+  if (hp[0] === 'software' || qsw) { S.tab = 'software'; if (X.swv) S.swv = X.swv.norm(hp[0] === 'software' && hp[1] ? hp[1] : qsw); syncHash(); }
   render();
-  if (hp[1] && rackBy[hp[1]]) select(hp[1], hp[2] && dev[hp[2]] ? hp[2] : null);
+  if (S.tab !== 'software' && hp[1] && rackBy[hp[1]]) select(hp[1], hp[2] && dev[hp[2]] ? hp[2] : null);
+  // a link that changes only the hash (#software/<view>, #<tab>) re-renders without a reload
+  window.addEventListener('hashchange', () => {
+    const p = (location.hash || '').slice(1).split('/').filter(Boolean);
+    if (p[0] === 'software') { S.tab = 'software'; if (X.swv) S.swv = X.swv.norm(p[1]); }
+    else if (p[0] && tabs.some(t => t[0] === p[0])) S.tab = p[0];
+    else return;
+    render();
+  });
   return {select, state: S};
 };
 
