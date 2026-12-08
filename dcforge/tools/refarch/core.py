@@ -3235,7 +3235,66 @@ def plan_clusters(layout, cat):
                      "power_kw": pw.get("nameplate_kw"), "power_basis": (pw.get("basis") or {}).get("nameplate_kw"),
                      "runs": runs, "vms": d.get("vms") or [], "clusters": sorted(set(cl_of.get(d["id"], [])))})
     mg["physical"] = phys
+    _tag_spec_conf(mg)
     return [dict(c, check="mgmt: " + c["check"]) for c in checks]
+
+
+SPEC_CONF_RULE = ("spec_conf: 'not_published' when no figure exists; 'partial' when CPU, RAM or disk is missing; "
+                  "'copied' when taken from another RA's control-plane server spec (level ra_spec:*); 'estimate' for an "
+                  "estimate_spec or an estimated hypervisor overhead; 'derived' for a sum of published figures; "
+                  "otherwise 'published' (the catalogue's recommended or minimum figure)")
+
+
+def _spec_conf(level, spec):
+    """Provenance of one sized spec, from the resolver's level_used and which fields are present (SPEC_CONF_RULE)."""
+    lv = str(level or "")
+    if not spec or lv == "unpublished" or all(spec.get(k) is None for k in _SPEC_KEYS):
+        return "not_published"
+    if any(spec.get(k) is None for k in _SPEC_KEYS):
+        return "partial"
+    if lv.startswith("ra_spec:"):
+        return "copied"
+    if lv == "estimate":
+        return "estimate"
+    if lv == "services-own":
+        return "derived"
+    return "published"
+
+
+def _tag_spec_conf(mg):
+    """Adds spec_conf to every instance, VM, cluster member and physical server 'needs' figure, and power_conf to
+    every physical server, so the viewer can highlight estimates (EST) in the Software section."""
+    inst = {}
+    for i in mg.get("instances") or []:
+        i["spec_conf"] = _spec_conf(i.get("level_used"), i.get("spec"))
+        inst[(i["tool"], i["role"], i["n"])] = i
+    vm_conf = {}
+    for v in mg.get("vms") or []:
+        i = inst.get((v.get("tool"), v.get("role"), int(str(v["name"]).rsplit("-", 1)[-1]))) \
+            if str(v.get("name", "")).rsplit("-", 1)[-1].isdigit() else None
+        v["spec_conf"] = (i or {}).get("spec_conf") or _spec_conf(None, {"cpu_cores": v.get("vcpu"), "ram_gb": v.get("ram_gb"),
+                                                                           "disk_gb": v.get("disk_gb")})
+        vm_conf[v["name"]] = v["spec_conf"]
+    for c in mg.get("clusters") or []:
+        for m_ in c.get("members") or []:
+            i = inst.get((c["tool"], c["role"], m_.get("n")))
+            m_["spec_conf"] = (i or {}).get("spec_conf") or _spec_conf(None, m_.get("spec"))
+    ov = ((mg.get("hypervisor_hosts") or {}).get("overhead") or {})
+    rank = ["not_published", "partial", "copied", "estimate", "derived", "published"]
+    for p in mg.get("physical") or []:
+        nd = (p.get("spec") or {}).get("needed")
+        if nd:
+            if p["kind"] == "hypervisor":
+                parts = [vm_conf.get(n, "not_published") for n in p.get("vms") or []] + [ov.get("conf") or "published"]
+            else:
+                parts = [(i.get("spec_conf") or "not_published") for i in mg.get("instances") or []
+                         if i.get("placement") != "vm" and i.get("host_device") == p["device"]]
+            worst = min(parts or ["derived"], key=lambda c: rank.index(c) if c in rank else 0)
+            nd["conf"] = "partial" if worst == "not_published" and len(parts) > 1 else \
+                ("derived" if worst == "published" else worst)
+            nd["conf_rule"] = "worst of the summed parts; " + SPEC_CONF_RULE
+        pb = str(p.get("power_basis") or "")
+        p["power_conf"] = "not_published" if not p.get("power_kw") else (pb.split(":", 1)[0] if ":" in pb else "published")
 
 
 def _by_tool(services):
