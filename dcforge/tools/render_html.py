@@ -60,7 +60,7 @@ def render(layout, models=None, ontology=None, ontology_href=None, upgrade=True,
     a = L.get("architecture", {})
     title = f"{a.get('id', 'layout')} · {L.get('sizing', {}).get('nodes', '')} nodes"
     css = (VIEWER / "static" / "app.css").read_text()
-    js = (VIEWER / "static" / "app.js").read_text() + "\n" + (VIEWER / "static" / "views2.js").read_text() + "\n" + (VIEWER / "static" / "views3.js").read_text() + "\n" + (VIEWER / "static" / "views4.js").read_text() + "\n" + (VIEWER / "static" / "views5.js").read_text() + "\n" + (VIEWER / "static" / "views6.js").read_text()
+    js = (VIEWER / "static" / "app.js").read_text() + "\n" + (VIEWER / "static" / "views2.js").read_text() + "\n" + (VIEWER / "static" / "views3.js").read_text() + "\n" + (VIEWER / "static" / "views4.js").read_text() + "\n" + (VIEWER / "static" / "views5.js").read_text() + "\n" + (VIEWER / "static" / "views6.js").read_text() + "\n" + (VIEWER / "static" / "views7.js").read_text()
     opts = {"models": models or {}, "ontology": ontology, "ontologyHref": ontology_href, "overlay": overlay, "racks3d": racks3d or {}, "hall3d": hall3d}
     return f"""<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Rack Layout Viewer</title><meta name="description" content="{html.escape(title)}">

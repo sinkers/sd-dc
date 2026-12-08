@@ -137,7 +137,8 @@ each architecture's `control_plane:` block. Facts about tools come from `../clus
   in the order the RA lists them. Checks: every required layer has a tool (else WARN "unspecified"); each tool's
   host count >= its published HA count; each host's published spec >= the sum of its tools' published minimums
   (WARN where either side is unpublished). Layout checks also list them (`check` prefixed `software:`).
-- Viewer: a Software tab can draw layers x hosts; `devices[].services[]` repeats the per-device list.
+- Viewer: a Software tab can draw layers x hosts; `devices[].services[]` repeats the per-device list. Physical-server,
+  hypervisor-cluster and VM-cluster sub-views: section 11.1.
 - As built (A, 7 Dec): `stack[layer]` = `{tool, source: ra|request|unspecified|not-applicable, quote, fills: yes|partial,
   also[] (other RA-named tools that fill it), basis}`. Layer choice: the RA's own assignment (`control_plane.stack`,
   e.g. UFM = IB fabric, Slurm = scheduler, NMX = NVLink), else the first RA-named tool that fills the layer.
@@ -294,6 +295,54 @@ Storage nodes and management servers also appear as `devices[]` in racks (roles 
 capacity after `failures_to_tolerate` hosts fail (SHORT otherwise); hosts >= hypervisor `ha.min_hosts` and >= max
 replicas + 1; no `unsupported`/`appliance-only` tool in a VM; count >= `count.ha` when `ha`; storage provided >= required
 on capacity, read and write, nodes >= vendor minimum; storage ports fit the storage fabric's leaf ports (WARN if unknown).
+
+### 11.1 Software views: physical servers, hypervisor clusters, VM clusters (A codes, B reads)
+
+Status: contract 8 Dec 2026. `core.plan_clusters(layout, catalogue)` runs on the final layout (both `mgmt.deploy`
+modes, and in report-only project mode) and adds to `mgmt`; pure standard library.
+
+```
+mgmt.clusters[] {id (<tool>/<role>), name, tool, role, kind (k8s|ha-pair|active-standby|quorum-set|independent-replicas|
+                 replicas|standalone), layer, placement (vm|bare-metal|appliance|mixed),
+                 tools[] {tool, name, layer, via, catalogue_tool},
+                 members[] {n, vm (name or null), host (HVn | RA host role | ...), device, placement, spec},
+                 ha {kind, replicas, count_ha, quorum (majority, k8s/quorum-set only), tolerates, basis, conf, src, rule},
+                 anti_affinity {required (VM replicas), distinct_hosts, members, ok}, co_located_with[] (cluster ids on the
+                 same physical hosts), grouping {conf: derived, rule}, src}
+mgmt.not_clustered[] {tool, role, placement (on-switch|per-gpu-node), reason}
+mgmt.physical[] {device, equipment, model, rack, u, ru, device_role, host_role, kind (bare-metal|hypervisor|appliance),
+                 spec {published (RA text, appliances), cpu_cores, ram_gb, disk_gb, needed {cpu_cores, ram_gb, disk_gb,
+                       basis, unpublished[]}, ceiling {cpu_cores, ram_gb} (mgmt-servers.yaml), basis},
+                 power_kw (device nameplate), power_basis, runs[] {tool, name, role, layer, as (os|hypervisor|appliance),
+                 n, of, via}, vms[], clusters[]}
+mgmt.hypervisor_hosts += {name, hypervisor_name, failover_rule, quorum {rule, witness, src},
+                          hosts[] {host (HVn), device, vms[], load {vcpu, ram_gb, disk_gb}, usable {vcpu, ram_gb}, fits}}
+mgmt.instances[].host_device   now also set for bare-metal and appliance instances (null when not placed)
+```
+
+- **Grouping** (conf `derived`): one cluster per (tool, role); its members are that role's instances (§11 step 2), so
+  every VM belongs to exactly one cluster. The same clusters appear on bare metal, with devices as members.
+- **Kind** (conf `derived`, rule in `ha.rule`): a role that hosts Kubernetes (`tool == kubernetes` or `kubernetes` in
+  its `services`) is `k8s`, with the etcd majority quorum from `kubernetes/control-plane`'s note. Otherwise the kind is
+  read from the role's published count note (`count.note`, else the band's, else the note of the first service it
+  hosts, named in `ha.basis` as "via tool/role"): "HA pair"/"peers" -> `ha-pair`; "active + passive", "primary +
+  backup", "backup", "standby" -> `active-standby`; "quorum", "majority", "odd member" -> `quorum-set`; "no
+  clustering" -> `independent-replicas`. No matching note -> `replicas` with `ha.conf: unpublished` and the basis
+  "HA model not published". One member -> `standalone`. A role may carry `ha_model {kind, basis, src, conf}` in
+  sizing.yaml; it is then used as given (conf `published` unless stated).
+- **Members**: VMs -> `host` HVn and `device` from `vm_hosts`; bare-metal -> the RA host role's devices in order
+  (instance n on device n, wrapping), or the `bare-metal:<tool>/<role>` server's `device_ids`; appliance-only roles are
+  not put on the RA's hosts (`host: "not placed (separate appliance)"` when the catalogue has no item for them).
+- **Physical**: every device whose role is one of `mgmt-node, mgmt-extra, hypervisor, ufm, head-node, support-node,
+  mgmt, appliance, storage-mgmt`, plus any `software.hosts` device. `runs` = the instances placed on it, then any other
+  tool the RA's host role lists (`via`); a hypervisor host runs the hypervisor and lists its VMs.
+- **Checks** (prefixed `mgmt:`): `hypervisor host HVn capacity` SHORT when the VMs placed on a host exceed its usable
+  vCPU or RAM (host minus overhead); `anti-affinity <tool>/<role>` WARN when VM replicas share a host.
+- `generate` now gives each `bare-metal:<tool>/<role>` server group its own `mgmt-extra` devices (before, every group
+  listed the first ones).
+- **Viewer** (`views7.js`): the Software tab has sub-views **Stack** (layers x hosts, as before), **Physical servers**,
+  **Hypervisor clusters** (empty with a note on bare metal) and **VM clusters** ("Software clusters" on bare metal).
+  `?sw=physical|hv|clusters` opens one directly. Devices open the device panel; cluster chips jump to the cluster.
 
 ## 12. Thermal: CFD and twin link, run status, air-load placement (H writes, A wires, B reads)
 

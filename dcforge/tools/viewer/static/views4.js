@@ -67,7 +67,7 @@ const RA = window.RA = window.RA || {};
       <table class="pw" style="max-width:560px"><tr><th></th><th>demand</th><th>capacity</th><th>after a host failure</th><th></th></tr>${head('vCPU', 'vcpu')}${head('RAM GB', 'ram_gb')}${d.disk_gb != null ? head('Disk GB', 'disk_gb') : ''}</table>
       <div class="note" style="margin-top:6px">quorum: min ${hv.quorum ? hv.quorum.min_hosts : '—'} hosts ${hv.quorum && hv.quorum.ok ? '✓' : ''} · ${esc(String(hv.basis || '').split('\n')[0])}</div></div>`;
   }
-  X.mgmt = {view: mgmtView};
+  X.mgmt = {view: mgmtView, hv: hvView};
 
   /* ---------- storage ---------- */
   function storageView() {

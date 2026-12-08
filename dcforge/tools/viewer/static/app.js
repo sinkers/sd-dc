@@ -906,6 +906,9 @@ RA.mount = function (L, root, opts = {}) {
   }
   function softwareView() {
     if (!SW) return `<div class="empty">No software block in this layout (TOOLKIT.md section 9).</div>`;
+    // sub-views (views7.js, TOOLKIT section 11.1): stack | physical servers | hypervisor clusters | VM clusters
+    const swNav = X.swv ? X.swv.nav() : '';
+    if (X.swv && S.swv && S.swv !== 'stack') return swNav + X.swv.view(S.swv);
     const layers = asList(SW.stack || SW.layers || {});
     const hosts = SW.hosts || [];
     const srcCol = {ra: 'var(--gpu)', request: 'var(--accent)', unspecified: 'var(--warn)', 'not-applicable': 'var(--ink-3)'};
@@ -914,7 +917,7 @@ RA.mount = function (L, root, opts = {}) {
     // layers x hosts matrix
     const cell = (h, layer, tool) => (h.services || []).some(sv => sv.tool === tool || [].concat(sv.layer || []).includes(layer));
     const sizing = SW.sizing || SW.management || L.management_sizing || L.management;
-    return `<div class="sec-h"><h2>Software stack</h2><span class="note">${layers.length} layers · ${hosts.length} management hosts${wlTxt ? ' · workload ' + esc(wlTxt) : ''}</span></div>
+    return `${swNav}<div class="sec-h"><h2>Software stack</h2><span class="note">${layers.length} layers · ${hosts.length} management hosts${wlTxt ? ' · workload ' + esc(wlTxt) : ''}</span></div>
       ${W && W.quotes ? `<div class="card" style="margin-bottom:16px"><h3>Workload</h3><div>${[].concat(W.classes || []).map(c => `<span class="chip">${esc(c)}</span>`).join(' ')} <span class="note">${esc(W.basis || '')}</span></div>${[].concat(W.quotes || []).slice(0, 3).map(q => `<div class="note" style="margin-top:4px">“${esc(typeof q === 'object' ? q.text || q.quote : q)}”</div>`).join('')}</div>` : ''}
       <div class="card" style="padding:0;overflow:auto"><h3 style="padding:12px 14px 0">Layers × hosts</h3><table class="t"><tr><th>Layer</th><th>Tool</th><th>Source</th>${hosts.map(h => `<th class="n" title="${esc(h.host_role || '')}"><a class="lnk" data-dev="${esc(h.device)}">${esc(h.device)}</a><div class="note" style="text-transform:none;letter-spacing:0">${esc(h.host_role || '')}</div></th>`).join('')}</tr>
       ${layers.map(l => { const t = l.tool || ''; return `<tr style="${l.source === 'not-applicable' ? 'opacity:.45' : ''}"><td><b>${esc(l.id)}</b></td><td>${esc(toolName(t))}${(l.also || []).length ? `<div class="note">also ${esc(l.also.map(toolName).join(', '))}</div>` : ''}${l.fills === 'partial' ? ' <span class="chip">partial</span>' : ''}</td><td><span class="chip" style="color:${srcCol[l.source] || ''}" title="${esc(l.quote || l.basis || '')}">${esc(l.source || '')}</span></td>${hosts.map(h => `<td class="n">${cell(h, l.id, t) ? '<b style="color:var(--gpu)">●</b>' : ''}</td>`).join('')}</tr>`; }).join('')}</table></div>
