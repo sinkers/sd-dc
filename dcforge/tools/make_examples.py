@@ -17,6 +17,12 @@ _spec = importlib.util.spec_from_file_location("refarch_cli", pathlib.Path(__fil
 cli = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(cli)  # tools/refarch.py (the CLI); `refarch` itself is the package tools/refarch/
 
+# HPE publishes per-PSU input only for the XD685 (12 x 3000 W, redundancy not stated), so the examples carry a labelled
+# estimate: the same 8 x B300 HGX baseboard draws 14.5 kW in the DGX B300 (NVIDIA's published system figure).
+XD685_POWER = [{"target": "equipment:hpe-proliant-compute-xd685-b300-dlc.power.nameplate_kw", "value": 14.5,
+                "note": "estimate: HPE publishes per-PSU input only; DGX B300 (same 8 x B300 HGX baseboard) is 14.5 kW",
+                "by": "example estimate"}]
+
 EXAMPLES = [
     # B300 (HGX) -- ERA 4-node SU, air and liquid nodes
     ("nvidia-enterprise-ra-hgx-b300-16", "nvidia-enterprise-ra-hgx-b300", 16, None),
@@ -24,6 +30,8 @@ EXAMPLES = [
     ("era-b300-32-smc422", "nvidia-enterprise-ra-hgx-b300", 32, "supermicro-sys-422gs-nb3rt-lcc"),  # liquid
     ("era-b300-32-dgx-b300", "nvidia-enterprise-ra-hgx-b300", 32, "nvidia-dgx-b300"),          # air
     ("era-b300-32-dell-xe9780l", "nvidia-enterprise-ra-hgx-b300", 32, "dell-poweredge-xe9780l"),  # liquid, ORv3
+    ("era-b300-32-hpe-xd685", "nvidia-enterprise-ra-hgx-b300", 32, "hpe-proliant-compute-xd685-b300-dlc",  # liquid, 5U
+     {"overrides": XD685_POWER}),
     ("era-b300-32-4trains", "nvidia-enterprise-ra-hgx-b300", 32, None,               # 4 power trains, rotating pairs
      {"power": {"trains": ["A", "B", "C", "D"], "topology": "distributed-redundant"}}),
     ("nvidia-enterprise-ra-hgx-b300-128", "nvidia-enterprise-ra-hgx-b300", 128, None),
@@ -32,6 +40,8 @@ EXAMPLES = [
     ("superpod-b300-xdr-72-virtualised", "nvidia-dgx-superpod-b300-xdr", 72, None,
      {"mgmt": {"deploy": "virtualised", "hypervisor": "proxmox-ve"}}),
     ("nvidia-dgx-superpod-b300-xdr-288", "nvidia-dgx-superpod-b300-xdr", 288, None),
+    ("superpod-b300-xdr-72-hpe-xd685", "nvidia-dgx-superpod-b300-xdr", 72, "hpe-proliant-compute-xd685-b300-dlc",
+     {"overrides": XD685_POWER}),  # liquid, 5U
     ("nvidia-dgx-superpod-b300-spectrum-x-64", "nvidia-dgx-superpod-b300-spectrum-x", 64, None),
     ("supermicro-supercluster-b300-72n-lc-72", "supermicro-supercluster-b300-72n-lc", 72, None),
     # GB300 NVL72

@@ -151,6 +151,7 @@ const EX_TITLE = {
   'nvidia-enterprise-ra-vera-rubin-nvl72-3': ['Vera Rubin NVL72', 'Enterprise RA, Spectrum-X'],
   'nvidia-enterprise-ra-hgx-b300-32': ['HGX B300 AI Factory', 'Enterprise RA, Supermicro air-cooled'],
   'supermicro-supercluster-b300-72n-lc-72': ['Supermicro SuperCluster B300', 'liquid-cooled'],
+  'superpod-b300-xdr-72-hpe-xd685': ['HPE ProLiant XD685 B300', 'SuperPOD XDR layout, liquid-cooled'],
   'nvidia-dgx-basepod-8': ['DGX BasePOD B200', 'NDR InfiniBand'],
 };
 const EX_ORDER = Object.keys(EX_TITLE);
