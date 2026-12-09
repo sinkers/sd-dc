@@ -51,6 +51,9 @@ hall {containment, rows[] {id, racks[], front, aisle_front: cold|hot}, aisles[] 
       contained: bool}, extent_mm {w, d}, cdus[] {id, x_mm, y_mm}}
 power (per device in devices[] and summed per rack and per rack type, in kW):
   nameplate_kw      PSU capacity usable at the stated redundancy (N+1 or N+N), the workbook "nameplate"
+                    where the vendor gives PSU count and rating but no usable redundancy scheme, N+N is assumed
+                    (half the PSUs active: 2+2 for four, 6+6 for twelve) and the basis says "estimate ...
+                    redundancy assumed"; request power.psu_redundancy_assumed changes it (null = count as 0 kW)
   max_demand_kw     vendor-published maximum system power; null + basis when unpublished
   typical_kw        vendor typical
   derating          factor applied to nameplate (per item; rack value = weighted)
@@ -100,6 +103,12 @@ One static folder per layout (works from `share`, offline except CDN libraries):
 - **Facility**, **BOM**, **Fabrics**, **Checks**, **Cables**, **Ontology** tabs.
 - **Builder** page (`builder.html`): pick architecture, GPU, server, count, hall options; runs the generator in
   Pyodide against `db/catalogue.json` and opens the result in the same viewer.
+- **Workflow home** (`index.html` of the `--builder` folder; the builder is `builder.html` beside it): the three
+  entry approaches (cluster: built; whitespace and site: mockups, not implemented), saved configs from this browser
+  (`configs.js`, localStorage) and the signed-in account (`/api/layouts`), Software and automation status, and the
+  workflow plan (`workflows.html` renders `docs/WORKFLOWS.md`). The builder saves and opens configs
+  (`#cfg=<id>`, `#layout=<id>`, `#new`). `home.json` carries the catalogue summary, examples placed under
+  `examples/<name>/`, and `catalogue/construction/shell-options.yaml`.
 
 ## 8. Examples to produce first
 
@@ -137,7 +146,8 @@ each architecture's `control_plane:` block. Facts about tools come from `../clus
   in the order the RA lists them. Checks: every required layer has a tool (else WARN "unspecified"); each tool's
   host count >= its published HA count; each host's published spec >= the sum of its tools' published minimums
   (WARN where either side is unpublished). Layout checks also list them (`check` prefixed `software:`).
-- Viewer: a Software tab can draw layers x hosts; `devices[].services[]` repeats the per-device list.
+- Viewer: the Software section draws layers x hosts (Stack); `devices[].services[]` repeats the per-device list.
+  Overview, physical-server, hypervisor-cluster and management-service views: section 11.1.
 - As built (A, 7 Dec): `stack[layer]` = `{tool, source: ra|request|unspecified|not-applicable, quote, fills: yes|partial,
   also[] (other RA-named tools that fill it), basis}`. Layer choice: the RA's own assignment (`control_plane.stack`,
   e.g. UFM = IB fabric, Slurm = scheduler, NMX = NVLink), else the first RA-named tool that fills the layer.
@@ -294,6 +304,71 @@ Storage nodes and management servers also appear as `devices[]` in racks (roles 
 capacity after `failures_to_tolerate` hosts fail (SHORT otherwise); hosts >= hypervisor `ha.min_hosts` and >= max
 replicas + 1; no `unsupported`/`appliance-only` tool in a VM; count >= `count.ha` when `ha`; storage provided >= required
 on capacity, read and write, nodes >= vendor minimum; storage ports fit the storage fabric's leaf ports (WARN if unknown).
+
+### 11.1 Software section: the management stack (A codes, B reads)
+
+Status: contract 8 Dec 2026. `core.plan_clusters(layout, catalogue)` runs on the final layout (both `mgmt.deploy`
+modes, and in report-only project mode) and adds to `mgmt`; pure standard library.
+
+```
+mgmt.clusters[] {id (<tool>/<role>), name, tool, role, kind (k8s|ha-pair|active-standby|quorum-set|independent-replicas|
+                 replicas|standalone), layer, placement (vm|bare-metal|appliance|mixed),
+                 tools[] {tool, name, layer, via, catalogue_tool},
+                 members[] {n, vm (name or null), host (HVn | RA host role | ...), device, placement, spec},
+                 ha {kind, replicas, count_ha, quorum (majority, k8s/quorum-set only), tolerates, basis, conf, src, rule},
+                 anti_affinity {required (VM replicas), distinct_hosts, members, ok}, co_located_with[] (cluster ids on the
+                 same physical hosts), grouping {conf: derived, rule}, src}
+mgmt.not_clustered[] {tool, role, placement (on-switch|per-gpu-node), reason}
+mgmt.physical[] {device, equipment, model, rack, u, ru, device_role, host_role, kind (bare-metal|hypervisor|appliance),
+                 spec {published (RA text, appliances), cpu_cores, ram_gb, disk_gb, needed {cpu_cores, ram_gb, disk_gb,
+                       basis, unpublished[]}, ceiling {cpu_cores, ram_gb} (mgmt-servers.yaml), basis},
+                 power_kw (device nameplate), power_basis, runs[] {tool, name, role, layer, as (os|hypervisor|appliance),
+                 n, of, via}, vms[], clusters[]}
+mgmt.hypervisor_hosts += {name, hypervisor_name, failover_rule, quorum {rule, witness, src},
+                          hosts[] {host (HVn), device, vms[], load {vcpu, ram_gb, disk_gb}, usable {vcpu, ram_gb}, fits}}
+mgmt.instances[].host_device   now also set for bare-metal and appliance instances (null when not placed)
+mgmt.cluster_stack {status: "not defined", candidates[] {tool, role, name, layer, services[], ra_count, src},
+                    ra_hosts[] {device, host_role, rack, u}, rule}
+mgmt.hypervisor_hosts.scope   "management stack only: the cluster stack (...) is not defined yet and is not sized ..."
+```
+
+- **Management stack vs cluster stack** (8 Dec 2026). This section plans the management stack only. The cluster
+  (workload) stack, i.e. what schedules and runs work on the GPU nodes, is not defined yet: roles in the `scheduler`
+  or `ai-platform` layers, and the `slurm`, `runai` and standalone `kubernetes` tools (`core._cluster_stack`). They are
+  not sized, not placed and get no VMs; `plan_mgmt_storage` lists them in `mgmt.cluster_stack.candidates` as the RA's
+  candidates only. Kubernetes inside a management role (Mission Control `admin-k8s`, which hosts NetQ, NMX-M and
+  observability) stays a management service. Servers the RA draws only for the cluster stack (e.g. Slurm login nodes
+  on bare metal) stay in the racks as `physical[].kind: cluster-stack` with empty `runs`, listed in
+  `cluster_stack.ra_hosts`. The hypervisor capacity therefore covers management VMs only.
+- **Unpublished figures stay null**: a VM sized from its services' own requirements keeps a figure none of them
+  publishes as `null` (e.g. BCM gives no core count: `vcpu: null`, shown "not published"), not 0.
+
+- **Grouping** (conf `derived`): one cluster per (tool, role); its members are that role's instances (§11 step 2), so
+  every VM belongs to exactly one cluster. The same clusters appear on bare metal, with devices as members.
+- **Kind** (conf `derived`, rule in `ha.rule`): a role that hosts Kubernetes (`tool == kubernetes` or `kubernetes` in
+  its `services`) is `k8s`, with the etcd majority quorum from `kubernetes/control-plane`'s note. Otherwise the kind is
+  read from the role's published count note (`count.note`, else the band's, else the note of the first service it
+  hosts, named in `ha.basis` as "via tool/role"): "HA pair"/"peers" -> `ha-pair`; "active + passive", "primary +
+  backup", "backup", "standby" -> `active-standby`; "quorum", "majority", "odd member" -> `quorum-set`; "no
+  clustering" -> `independent-replicas`. No matching note -> `replicas` with `ha.conf: unpublished` and the basis
+  "HA model not published". One member -> `standalone`. A role may carry `ha_model {kind, basis, src, conf}` in
+  sizing.yaml; it is then used as given (conf `published` unless stated).
+- **Members**: VMs -> `host` HVn and `device` from `vm_hosts`; bare-metal -> the RA host role's devices in order
+  (instance n on device n, wrapping), or the `bare-metal:<tool>/<role>` server's `device_ids`; appliance-only roles are
+  not put on the RA's hosts (`host: "not placed (separate appliance)"` when the catalogue has no item for them).
+- **Physical**: every device whose role is one of `mgmt-node, mgmt-extra, hypervisor, ufm, head-node, support-node,
+  mgmt, appliance, storage-mgmt`, plus any `software.hosts` device. `runs` = the instances placed on it, then any other
+  tool the RA's host role lists (`via`); a hypervisor host runs the hypervisor and lists its VMs.
+- **Checks** (prefixed `mgmt:`): `hypervisor host HVn capacity` SHORT when the VMs placed on a host exceed its usable
+  vCPU or RAM (host minus overhead); `anti-affinity <tool>/<role>` WARN when VM replicas share a host.
+- `generate` now gives each `bare-metal:<tool>/<role>` server group its own `mgmt-extra` devices (before, every group
+  listed the first ones).
+- **Viewer** (`views7.js`): Software is a top-level section beside Infrastructure (switch at the left of the tab bar),
+  with its own tabs: **Overview** (one diagram: physical management servers -> VMs -> management services -> tools,
+  plus the "cluster stack not defined yet" panel), **Physical servers**, **Hypervisor cluster** (virtualised only;
+  states that its capacity is management-only), **Management services** and **Stack** (layers x hosts; the scheduler
+  and ai-platform layers show "cluster stack · not defined yet"). URL `#software/<overview|physical|hv|services|stack>`;
+  the older `?sw=physical|hv|clusters` still works. Devices open the device panel; service chips jump to the service.
 
 ## 12. Thermal: CFD and twin link, run status, air-load placement (H writes, A wires, B reads)
 

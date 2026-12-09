@@ -1,0 +1,48 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>dcforge</title><meta name="description" content="dcforge workflow: start from the cluster, the whitespace or the site; your saved configs.">
+<!--HEAD_LIBS-->
+<link rel="stylesheet" href="app.css">
+<style>
+.hwrap{max-width:1320px;margin:0 auto}
+.hh{font:600 15px var(--f-ui);margin:30px 0 10px}
+.tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.tile,.ex{display:block;text-decoration:none;color:inherit;background:var(--sheet);border:1px solid var(--rule);border-radius:4px;padding:18px}
+.tile:hover,.ex:hover{border-color:var(--accent)}
+.tile:first-child{box-shadow:inset 0 3px 0 var(--accent)}
+.tile.soon{background:transparent;border-style:dashed}.tile.soon .tt{color:var(--ink-2)}
+.tt{font:600 17px var(--f-ui);display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.tl{font-size:13.5px;color:var(--ink-2);margin-top:6px}
+.exs{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px}
+.ex .tt{font-size:15px}.ex .tl{font-size:12.5px;margin-top:2px}
+.nums{display:flex;flex-wrap:wrap;gap:4px 14px;margin-top:12px;font:400 12.5px var(--f-num);color:var(--ink-2)}
+.nums b{color:var(--ink);font-weight:600}
+.st-chip{font:600 10.5px var(--f-num);text-transform:uppercase;letter-spacing:.05em;padding:2px 7px;border-radius:2px;border:1px solid}
+.st-av{color:var(--good);border-color:var(--good)}.st-pa{color:var(--warn);border-color:var(--warn)}.st-ni{color:var(--ink-3);border-color:var(--ink-3);border-style:dashed}
+.btn{height:34px;padding:0 14px;border:1px solid var(--ink);border-radius:3px;background:var(--sheet);color:var(--ink);font:600 13px var(--f-ui);cursor:pointer;text-decoration:none;display:inline-flex;align-items:center}
+.btn.pri{background:var(--accent);border-color:var(--accent);color:#fff}
+.btn.ghost{border-color:var(--rule);color:var(--ink-2)}
+.link-line{font-size:12px;color:var(--ink-3);border-top:1px dashed var(--rule);padding-top:7px}
+.mock{position:relative;border:1.5px dashed var(--ink-3);border-radius:4px;padding:16px;background:repeating-linear-gradient(135deg,transparent 0 14px,rgba(120,120,120,.05) 14px 28px);margin-bottom:18px}
+.mock>.ribbon{position:absolute;top:-11px;left:14px;background:var(--paper);padding:0 8px;font:600 11px var(--f-num);letter-spacing:.08em;color:var(--ink-2)}
+.mock fieldset{border:0;margin:0;padding:0}
+.mock .form{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:12px;margin-bottom:14px}
+.mock label{display:flex;flex-direction:column;gap:4px;font:500 11px var(--f-ui);text-transform:uppercase;letter-spacing:.06em;color:var(--ink-3)}
+.mock input,.mock select{height:32px;border:1px solid var(--rule);background:var(--sheet);border-radius:3px;padding:0 8px;font:500 13px var(--f-num);color:var(--ink-2)}
+.mock .checks{display:flex;flex-wrap:wrap;gap:6px 14px;font:400 12.5px var(--f-ui);text-transform:none;letter-spacing:0;color:var(--ink-2)}
+.mock .checks label{flex-direction:row;align-items:center;gap:5px;text-transform:none;letter-spacing:0;font:400 12.5px var(--f-ui);color:var(--ink-2)}
+.mock .checks input{height:auto}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;align-items:start}
+svg.sk text{font:500 11px var(--f-num);fill:var(--ink-2)}
+svg.sk .lbl{font:600 11px var(--f-ui);fill:var(--ink)}
+.cfgs td{vertical-align:middle}
+.cfgs .t{font-weight:600}
+.empty-s{padding:14px;color:var(--ink-3);font-size:13px}
+@media (max-width:1000px){.tiles,.two{grid-template-columns:1fr}}
+</style></head><body>
+<header class="bar"><div class="top"><div><div class="eyebrow"><span id="cat-meta"></span></div><h1>dcforge</h1>
+<div class="sub">Lay out GPU clusters from published reference architectures.</div></div>
+<div class="tools"><a class="ibtn" href="builder.html#new" style="display:grid;place-items:center;text-decoration:none;background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600">+ New config</a><button class="ibtn" data-act="theme" title="Light / dark">◐</button></div></div><div style="height:14px"></div></header>
+<main><div class="hwrap" id="home"></div></main>
+<script src="configs.js"></script>
+<script src="home.js"></script>
+</body></html>

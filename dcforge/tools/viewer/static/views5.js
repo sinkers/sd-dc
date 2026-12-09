@@ -96,7 +96,7 @@ const RA = window.RA = window.RA || {};
   /* ---------- overrides panel ---------- */
   function regenLink() {
     const req = Object.assign({}, L.request || {}, {overrides: OV.map(aTarget)});
-    return '../builder/index.html#req=' + encodeURIComponent(btoa(unescape(encodeURIComponent(JSON.stringify(req)))));
+    return '../builder/builder.html#req=' + encodeURIComponent(btoa(unescape(encodeURIComponent(JSON.stringify(req)))));
   }
   function ovView() {
     return `<div class="sec-h"><h2>Your overrides</h2><span class="note">${OV.length} value${OV.length === 1 ? '' : 's'} · stored in this browser (${esc(LKEY)})</span></div>

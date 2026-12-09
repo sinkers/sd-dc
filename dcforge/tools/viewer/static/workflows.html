@@ -1,0 +1,29 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>dcforge workflow plan</title>
+<!--HEAD_LIBS-->
+<link rel="stylesheet" href="app.css">
+<style>
+.doc{max-width:980px;margin:0 auto;background:var(--sheet);border:1px solid var(--rule);border-radius:4px;padding:24px 32px;line-height:1.55;font-size:14.5px}
+.doc h1{font:600 24px var(--f-ui)}.doc h2{font:600 19px var(--f-ui);margin-top:30px;border-top:1px solid var(--rule);padding-top:18px}.doc h3{font:600 15px var(--f-ui)}
+.doc code{font:500 12.5px var(--f-num);background:var(--sheet-2);padding:1px 4px;border-radius:2px}
+.doc pre{background:var(--sheet-2);padding:12px;border-radius:3px;overflow:auto;font:500 12px/1.45 var(--f-num)}
+.doc table{border-collapse:collapse;margin:10px 0;font-size:13px}.doc th,.doc td{border:1px solid var(--rule);padding:5px 9px;text-align:left;vertical-align:top}
+.doc a{color:var(--accent)}
+</style></head><body>
+<header class="bar"><div class="top"><div><div class="eyebrow"><span>dcforge</span></div><h1>Workflow plan</h1><div class="sub">How the three entry approaches link to the rest of the tooling (docs/WORKFLOWS.md)</div></div>
+<div class="tools"><a class="ibtn" href="./" style="display:grid;place-items:center;text-decoration:none">← Home</a></div></div><div style="height:14px"></div></header>
+<main><article class="doc" id="doc">Loading…</article></main>
+<script src="https://cdn.jsdelivr.net/npm/marked@12.0.2/marked.min.js"></script>
+<script>
+(async () => {
+  const el = document.getElementById('doc');
+  try {
+    const md = await (await fetch('workflows.md')).text();
+    el.innerHTML = marked.parse(md, {mangle: false, headerIds: false});
+    // heading ids from their {#id} suffix, so the home page can deep-link (#cluster, #whitespace, #site, #automation, #jobs)
+    el.querySelectorAll('h2,h3').forEach(h => { const m = h.textContent.match(/\{#([a-z0-9-]+)\}\s*$/); if (m) { h.id = m[1]; h.textContent = h.textContent.replace(/\s*\{#[a-z0-9-]+\}\s*$/, ''); } });
+    if (location.hash) { const t = document.getElementById(location.hash.slice(1)); if (t) t.scrollIntoView(); }
+  } catch (e) { el.textContent = 'Could not load workflows.md: ' + e.message; }
+})();
+</script>
+</body></html>
