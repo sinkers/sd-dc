@@ -564,6 +564,7 @@ RA.mount = function (L, root, opts = {}) {
     if (X.after) X.after(panel);
     det.scrollTop = 0;
     if (d) mount3dFor(d.equipment);
+    else if (!S.eq && (opts.racks3d || {})[t.id] && document.getElementById('m3d-rack')) mount3d('m3d-rack', {glb: opts.racks3d[t.id], up: 'y', note: 'rack type ' + t.id, dist: 1.2});  // 3D rack loads with the panel
     const selEl = pe.querySelector('.itm.sel'); if (selEl) { const bb = selEl.getBBox(); pe.scrollTop = Math.max(0, bb.y - pe.clientHeight / 2); }
   }
   function rackDetail(r) {
@@ -577,7 +578,7 @@ RA.mount = function (L, root, opts = {}) {
       <div class="pgrid">${(() => { const P = tt.prov || {}, pb = (f, dflt) => P[f] ? Object.assign({note: (P[f].counts ? Object.entries(P[f].counts).map(([c, n]) => n + ' ' + c).join(', ') : '') + (dflt ? ' · ' + dflt : '')}, P[f]) : dflt;
         return tile('Nameplate', tt.nameplate_kw, 'kW', pb('nameplate_kw')) + tile('Max demand', tt.max_demand_kw, 'kW', pb('max_demand_kw', tt.max_demand_kw == null ? 'not published' : partial(tt) ? 'excludes ' + ((tt.max_demand_unpublished || []).join(', ') || 'unpublished items') : '')) + tile('Derating', tt.derating == null ? null : tt.derating * 100, '%', pb('derating')) + tile('Design load', tt.design_kw, 'kW', pb('design_kw')) + tile('Distribution', tt.distribution_kw, 'kW', '× 1.125 nameplate') + tile('Limit', r.power_limit_kw ?? tt.limit_kw, 'kW', '', `rack|${r.id}|power_limit_kw`) + tile('To liquid', tt.to_liquid_kw, 'kW', pb('to_liquid_kw')) + tile('To air', tt.to_air_kw, 'kW', pb('to_air_kw')) + tile('Weight', tt.weight_kg, 'kg', pb('weight_kg')); })()}</div>
       ${powerTable(Object.assign({}, r, {totals: tt}), 0).replace(/^<table[\s\S]*?<\/table>/, '')}
-      ${(opts.racks3d || {})[t.id] ? `<div class="blk"><h3>3D rack</h3><div class="m3d" id="m3d-rack" style="height:360px"><div class="msg"><div><button class="more" data-r3d="${esc(t.id)}">Load 3D rack ${esc(t.id)}</button><div class="note">assembled from the item models; items without a model are grey boxes</div></div></div></div></div>` : ''}
+      ${(opts.racks3d || {})[t.id] ? `<div class="blk"><h3>3D rack</h3><div class="m3d" id="m3d-rack" style="height:360px"><div class="msg"><div>Loading 3D rack ${esc(t.id)}…<div class="note">assembled from the item models; items without a model are grey boxes</div></div></div></div></div>` : ''}
       ${X.power ? X.power.rackBlock(r) : ''}
       <div class="blk"><h3>Contents</h3><table class="t"><tr><th>U</th><th>Item</th><th>Role</th><th class="n">kW np</th><th class="n">kg</th></tr>${rows}${z}</table></div>
       <div class="blk">${fitTable(Object.assign({}, r, {totals: tt}))}</div>`;
@@ -680,6 +681,9 @@ RA.mount = function (L, root, opts = {}) {
       const box = new THREE.Box3().setFromObject(obj), size = box.getSize(new THREE.Vector3()), ctr = box.getCenter(new THREE.Vector3());
       const R = size.length();
       const ctl = new OrbitControls(cam, rd.domElement); ctl.target.copy(ctr); ctl.enableDamping = true;
+      // slow turntable so the view reads as 3D; stops for good once the user drags, zooms or picks a view
+      ctl.autoRotate = !matchMedia('(prefers-reduced-motion: reduce)').matches; ctl.autoRotateSpeed = 0.8;
+      ctl.addEventListener('start', () => { ctl.autoRotate = false; });
       // front face is -Z (contract); for Z-up proof-of-concept exports the thin axis decides
       const zUp = m.up === 'z';
       const view = v => { const dir = {front: [0.55, 0.35, -1], rear: [-0.55, 0.35, 1], iso: [1, .7, -1], top: [0, 3, -.6]}[v]; const d = new THREE.Vector3(...dir).normalize();
@@ -690,7 +694,7 @@ RA.mount = function (L, root, opts = {}) {
       const hud = document.createElement('div'); hud.className = 'hud';
       hud.innerHTML = `${esc(m.lod ? 'LOD ' + m.lod : '')} ${m.tolerance_mm ? '±' + m.tolerance_mm + ' mm' : ''} · drag to orbit, wheel to zoom · <a class="lnk" data-view="front">front</a> <a class="lnk" data-view="rear">rear</a> <a class="lnk" data-view="iso">iso</a>${m.hall ? ' <a class="lnk" data-view="top">top</a>' : ''}${m.note ? ' · ' + esc(m.note) : ''}`;
       host.appendChild(hud);
-      hud.onclick = ev => { const v = ev.target.dataset.view; if (v) view(v); };
+      hud.onclick = ev => { const v = ev.target.dataset.view; if (v) { ctl.autoRotate = false; view(v); } };
       const feats = {};
       obj.traverse(o => { const n = (o.userData && o.userData.name) || o.name || ''; /* GLTFLoader strips ':' from .name */ let mm = n.match(/^feat:([^:]+):(.+)$/) || n.match(/^(front|rear|top|left|right|bottom)\.(.+)$/); if (mm) (feats[mm[2]] = feats[mm[2]] || []).push(o); });
       const FM = m.features || {}, isEst = f => !!f && (f.conf === 'estimate' || f.conf === 'copied' || f.method === 'estimate' || f.method === 'copied');
