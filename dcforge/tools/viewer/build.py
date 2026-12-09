@@ -191,12 +191,12 @@ def home_data(folder, cat):
             L = json.loads(lay.read_text())
         except ValueError:
             continue
-        a = L.get("architecture") or {}
+        a, t = L.get("architecture") or {}, L.get("totals") or {}
         deploy = (L.get("mgmt") or {}).get("deploy")
         out["examples"].append({"name": lay.parent.name, "href": f"examples/{lay.parent.name}/",
-                                "title": (a.get("title") or a.get("id") or lay.parent.name)
-                                + (f" · management {deploy.replace('-', ' ')}" if deploy else ""),
-                                "note": f"{len(L.get('racks') or [])} racks"})
+                                "title": a.get("title") or a.get("id") or lay.parent.name, "publisher": a.get("publisher"),
+                                "gpus": t.get("gpus"), "racks": t.get("racks"), "design_kw": t.get("design_kw"),
+                                "liquid_kw": t.get("to_liquid_kw"), "deploy": deploy})
     f = paths.cat("construction", "shell-options.yaml")
     if f.exists():
         try:
