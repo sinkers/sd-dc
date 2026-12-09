@@ -36,6 +36,9 @@ DEFAULTS = {
         "derating_by_category": {},
         "derating_by_equipment": {},
         "dlc_capture_default": 0.8,
+        # PSU redundancy assumed where the vendor gives the PSU count and rating but not the redundancy (e.g. HPE
+        # XD685: 12 x 3000 W). N+N = half the PSUs carry the load (2+2 for four PSUs). None = count such items as 0 kW.
+        "psu_redundancy_assumed": "N+N",
         # power trains (TOOLKIT A status): names, topology label, how racks are fed, per-train rating (kW, optional)
         "trains": ["A", "B"],
         "topology": "2N",          # 2N | N+1 | distributed-redundant | block-redundant | catcher (recorded label)
@@ -215,6 +218,17 @@ def equipment_power(e, opts, arch_lf=None):
             conf, _ = prov(e, "electrical.psu.rating_w")
             basis["nameplate_kw"] = (f"derived: {active:g} active of {int(_num(psu.get('count')))} x {rating:g} W PSUs "
                                      f"({red}) [PSU facts {conf}]")
+    if np_kw is None and _num(pw.get("nameplate_kw")) is None \
+            and opts.get("psu_redundancy_assumed") and opts.get("nameplate_rule", "psu") == "psu":
+        n, rating = _num(psu.get("count")), _num(psu.get("rating_w"))
+        active, _ = parse_active(n, opts["psu_redundancy_assumed"]) if n and n >= 2 else (None, None)
+        if active and rating:
+            np_kw = active * rating / 1000.0
+            ah = int(active)
+            basis["nameplate_kw"] = (f"estimate: {active:g} active of {int(n)} x {rating:g} W PSUs, redundancy assumed "
+                                     f"{opts['psu_redundancy_assumed']} ({ah}+{int(n) - ah}); "
+                                     + (f"vendor says only {psu['redundancy']!r}" if psu.get("redundancy")
+                                        else "vendor does not state it"))
     if np_kw is None:
         v = _num(pw.get("nameplate_kw"))
         conf, text = prov(e, "power.nameplate_kw")
@@ -2319,6 +2333,13 @@ class Gen:
                 checks.append({"check": f"rack {r['id']} fit", "status": r["totals"]["fit"]})
             for w in r["totals"]["warnings"]:
                 checks.append({"check": f"rack {r['id']} power", "status": "WARN", "detail": w})
+        assumed = sorted({d["equipment"] for d in self.devices
+                          if "redundancy assumed" in str((self.dp.get(d["id"]) or {}).get("basis", {}).get("nameplate_kw"))})
+        if assumed:
+            checks.append({"check": "power: PSU redundancy assumed", "status": "INFO",
+                           "detail": f"{', '.join(assumed)}: vendor gives PSU count and rating but no redundancy scheme; "
+                                     f"nameplate assumes {self.req['power'].get('psu_redundancy_assumed')} "
+                                     f"(half the PSUs carry the load, e.g. 2+2)"})
         if self.power(self.node_eq)["nameplate_kw"] == 0:
             checks.append({"check": "node power", "status": "WARN",
                            "detail": f"{self.node_eq}: no power figure published; racks packed by RU only, kW totals exclude nodes"})

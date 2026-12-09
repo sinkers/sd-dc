@@ -51,6 +51,9 @@ hall {containment, rows[] {id, racks[], front, aisle_front: cold|hot}, aisles[] 
       contained: bool}, extent_mm {w, d}, cdus[] {id, x_mm, y_mm}}
 power (per device in devices[] and summed per rack and per rack type, in kW):
   nameplate_kw      PSU capacity usable at the stated redundancy (N+1 or N+N), the workbook "nameplate"
+                    where the vendor gives PSU count and rating but no usable redundancy scheme, N+N is assumed
+                    (half the PSUs active: 2+2 for four, 6+6 for twelve) and the basis says "estimate ...
+                    redundancy assumed"; request power.psu_redundancy_assumed changes it (null = count as 0 kW)
   max_demand_kw     vendor-published maximum system power; null + basis when unpublished
   typical_kw        vendor typical
   derating          factor applied to nameplate (per item; rack value = weighted)
