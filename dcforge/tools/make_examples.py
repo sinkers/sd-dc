@@ -24,6 +24,7 @@ EXAMPLES = [
     ("era-b300-32-smc422", "nvidia-enterprise-ra-hgx-b300", 32, "supermicro-sys-422gs-nb3rt-lcc"),  # liquid
     ("era-b300-32-dgx-b300", "nvidia-enterprise-ra-hgx-b300", 32, "nvidia-dgx-b300"),          # air
     ("era-b300-32-dell-xe9780l", "nvidia-enterprise-ra-hgx-b300", 32, "dell-poweredge-xe9780l"),  # liquid, ORv3
+    ("era-b300-32-hpe-xd685", "nvidia-enterprise-ra-hgx-b300", 32, "hpe-proliant-compute-xd685-b300-dlc"),  # liquid, 5U
     ("era-b300-32-4trains", "nvidia-enterprise-ra-hgx-b300", 32, None,               # 4 power trains, rotating pairs
      {"power": {"trains": ["A", "B", "C", "D"], "topology": "distributed-redundant"}}),
     ("nvidia-enterprise-ra-hgx-b300-128", "nvidia-enterprise-ra-hgx-b300", 128, None),
@@ -32,6 +33,7 @@ EXAMPLES = [
     ("superpod-b300-xdr-72-virtualised", "nvidia-dgx-superpod-b300-xdr", 72, None,
      {"mgmt": {"deploy": "virtualised", "hypervisor": "proxmox-ve"}}),
     ("nvidia-dgx-superpod-b300-xdr-288", "nvidia-dgx-superpod-b300-xdr", 288, None),
+    ("superpod-b300-xdr-72-hpe-xd685", "nvidia-dgx-superpod-b300-xdr", 72, "hpe-proliant-compute-xd685-b300-dlc"),  # liquid, 5U
     ("nvidia-dgx-superpod-b300-spectrum-x-64", "nvidia-dgx-superpod-b300-spectrum-x", 64, None),
     ("supermicro-supercluster-b300-72n-lc-72", "supermicro-supercluster-b300-72n-lc", 72, None),
     # GB300 NVL72
