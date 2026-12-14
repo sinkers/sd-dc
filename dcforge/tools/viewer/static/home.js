@@ -173,7 +173,7 @@ function draw() {
   if (h === '#preview-hall') { $('#home').innerHTML = back + mockWhitespace(); scrollTo(0, 0); return; }
   if (h === '#preview-site') { $('#home').innerHTML = back + mockSite() + jobsPanel(); scrollTo(0, 0); return; }
   $('#home').innerHTML = `${tiles()}<div id="cfgs"></div>${examples()}
-    <p class="note" style="margin-top:28px"><a class="lnk" href="${DOC}">How the three approaches fit together</a> · the plan for automation, MCP and approved FreeCAD jobs.</p>`;
+    <p class="note" style="margin-top:28px"><a class="lnk" href="${DOC}">How the three approaches fit together</a> · the plan for automation, MCP and approved FreeCAD jobs.<br><a class="lnk" href="usd.html">OpenUSD export</a> · every example as a .usdz and .usda stage, for Omniverse, usdview, Blender and AR Quick Look.</p>`;
   drawConfigs();
 }
 addEventListener('hashchange', draw);

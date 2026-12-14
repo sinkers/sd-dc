@@ -90,6 +90,7 @@ def build(folder, ontology=None, href=None):
         meta["glb"] = f"models/{eq_id}/model.glb"
         models[eq_id] = meta
     racks3d, hall3d = build_3d(folder, lay)
+    build_usd(folder)
     overlay = None
     ov = paths.overlay_file(lay.get('architecture', {}).get('id'))
     if ontology and ov.exists():
@@ -98,6 +99,23 @@ def build(folder, ontology=None, href=None):
     (folder / "index.html").write_text(render_html.render(lay, models=models, ontology=ontology, ontology_href=href, overlay=overlay,
                                                                 racks3d=racks3d, hall3d=hall3d))
     print(f"{folder}/index.html  ({len(lay.get('racks', []))} racks, {len(models)} 3D models)")
+
+
+def build_usd(folder):
+    """OpenUSD copies of the layout (tools/export_usd.py) in <folder>/usd/: hall.usdz (binary layer when usd-core is
+    installed, instanced), hall.usda (instanced, text) and hall-web.usdz (flat text, for the three.js reader on usd.html)."""
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("export_usd", HERE.parent / "export_usd.py")
+    eu = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(eu)
+    out = folder / "usd"
+    out.mkdir(exist_ok=True)
+    src = str(folder / "layout.json")
+    try:
+        for name, flat in (("hall.usdz", False), ("hall.usda", False), ("hall-web.usdz", True)):
+            eu.main([src, str(out / name)] + (["--flat", "--text"] if flat else []))
+    except Exception as e:  # an export failure must not stop the viewer build
+        print(f"  usd export skipped: {e}")
 
 
 def build_3d(folder, lay):
@@ -131,7 +149,7 @@ def build_builder(folder):
         shutil.copyfile(st / f, folder / f)
     # index.html = the workflow home (WORKFLOWS.md); the builder is builder.html next to it
     (folder / "builder.html").write_text((st / "builder.html").read_text().replace("<!--HEAD_LIBS-->", render_html.HEAD_LIBS))
-    for src, dst in (("home.html", "index.html"), ("workflows.html", "workflows.html")):
+    for src, dst in (("home.html", "index.html"), ("workflows.html", "workflows.html"), ("usd.html", "usd.html")):
         (folder / dst).write_text((st / src).read_text().replace("<!--HEAD_LIBS-->", render_html.HEAD_LIBS))
     wf = ROOT / "docs" / "WORKFLOWS.md"
     if wf.exists():
