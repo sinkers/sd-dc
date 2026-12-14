@@ -231,6 +231,7 @@ svg .tok { fill: var(--accent); stroke: var(--surface); stroke-width: 3; transit
   <div class="wrap">
     <a class="brand" href="#">SD-DC</a>
     <nav aria-label="Sections">
+      <a href="#factory">AI Factory Builder</a>
       <a href="#agent">How an agent uses it</a>
       <a href="#loop">The loop</a>
       <a href="#tools">Tools</a>
@@ -253,6 +254,7 @@ svg .tok { fill: var(--accent); stroke: var(--surface); stroke-width: 3; transit
     <div class="cta">
       <a class="btn primary" href="#tools">The tool catalogue</a>
       <a class="btn" href="https://github.com/sinkers/sd-dc">View on GitHub</a>
+      <a class="btn" href="#factory">AI Factory Builder (preview)</a>
       <a class="btn" href="https://sinkers.github.io/industroml/">IndustroML model</a>
     </div>
   </div>
@@ -278,7 +280,7 @@ svg .tok { fill: var(--accent); stroke: var(--surface); stroke-width: 3; transit
         <li data-s="partial"><b>Concept sizing</b> · <code>cooling-sim</code>, <code>power-sim</code>. Plant counts per loop, peak demand, water and the grid check. cooling-sim is being built; there's no electrical lineup sizer yet.</li>
         <li data-s="partial"><b>IndustroML model</b> · <code>IndustroML</code>. Assets and connections from the brief, ontology and catalogue. Schema and validator exist; the generator from a brief doesn't.</li>
         <li data-s="built"><b>Site layout</b> · <code>site-placement</code>. Yard plant placed and tested against every boundary, clearance and crane rule; the cheapest passing layout is kept.</li>
-        <li data-s="planned"><b>Hall layout</b> · layout engine. Rows, containment, CDUs and fan walls. Not built.</li>
+        <li data-s="partial"><b>Hall layout</b> · <code>dcforge</code>. GPU clusters laid out from published reference architectures: racks, cabling, power and cooling split. Fitting clusters into a hall is next.</li>
         <li data-s="built"><b>Routing and sizing</b> · <code>cable-sizing</code>, <code>trays</code>, <code>piping</code>. Feeders sized to AS/NZS 3008, trays supported, pipes routed. Services with MCP.</li>
         <li data-s="built"><b>Simulation and checks</b> · <code>digital-twin</code>, <code>liquid-twin</code>, <code>cfd-cabinet-cooling</code>, <code>power-sim</code>. Thermal, hydraulic and power behaviour against limits. A failure goes back to the stage that can fix it, with the reason.</li>
         <li data-s="partial"><b>3D model</b> · FreeCAD, <code>model-review</code>. Solids, STEP and a browser review. Export exists; the compiler from IndustroML doesn't.</li>
@@ -296,6 +298,46 @@ svg .tok { fill: var(--accent); stroke: var(--surface); stroke-width: 3; transit
     <figcaption>The digital twin on its synthetic example hall at 702&nbsp;kW of IT load, running at 20 times real time in a browser. Worst rack mean intake 29.1&nbsp;°C against the 35&nbsp;°C allowable limit, so the verdict is PASS.</figcaption>
   </figure>
 </div>
+
+<section id="factory">
+  <div class="wrap">
+    <h2>AI Factory Builder <span class="pill partial">Preview</span></h2>
+    <p class="intro">AI Factory Builder (working name) is the front end being built on <a href="https://github.com/sinkers/sd-dc/tree/main/dcforge">dcforge</a>. You pick a published reference architecture and a size, and it lays out the cluster: racks, elevations, cabling, power per rack and how much heat goes to liquid. Every figure carries its source, so a vendor number reads differently from an assumption. The <a href="https://d3mctdesskody9.cloudfront.net/viewer/">early preview</a> runs the cluster workflow with nine worked examples.</p>
+    <div class="grid g2">
+      <figure class="shot">
+        <img src="img/dcforge_home.png" alt="The AI Factory Builder preview home page: three starting points (cluster, hall, site), the last two marked coming soon, and example cards giving GPUs, racks, megawatts and liquid share for DGX SuperPOD B300, GB300 NVL72, Vera Rubin NVL72, Supermicro and HPE clusters" width="1200" height="716" loading="lazy">
+        <figcaption>The preview home page. Each example card gives GPUs, racks, design load and the share of heat going to liquid.</figcaption>
+      </figure>
+      <figure class="shot">
+        <img src="img/dcforge_rack.png" alt="A GB300 NVL72 SuperPOD example: the floor plan with hot and cold aisles, the elevation of one compute rack, its power figures with their basis, and a 3D model of the rack" width="1200" height="716" loading="lazy">
+        <figcaption>One rack of a DGX SuperPOD GB300 example: elevation, nameplate and design load, heat to liquid and to air, and the rack in 3D.</figcaption>
+      </figure>
+    </div>
+    <div class="grid g3" style="margin-top:16px">
+      <div class="card">
+        <h3>Start from a cluster</h3>
+        <p><span class="pill built">In preview</span> Ten architectures, including NVIDIA DGX SuperPOD and BasePOD, the NVIDIA Enterprise Reference Architectures and Supermicro SuperCluster. Any server in the catalogue (224 items) that fits the platform can replace the default node, for example an HPE ProLiant XD685 in a B300 SuperPOD.</p>
+      </div>
+      <div class="card">
+        <h3>Start from a hall</h3>
+        <p><span class="pill planned">Coming</span> Fit one or more cluster types into a data hall: rows, containment, CDUs and power trains, checked against the hall's power and cooling limits.</p>
+      </div>
+      <div class="card">
+        <h3>Start from a site</h3>
+        <p><span class="pill planned">Coming</span> A site master plan from a target MW: halls, yard plant, power and amenities, using site-placement and the simulation tools on this page.</p>
+      </div>
+    </div>
+    <h3>Notes on what's coming</h3>
+    <ul class="tight">
+      <li><b>Saved configurations.</b> Sign in with Google to keep your own cluster configurations; today they are stored in the browser.</li>
+      <li><b>Corrections.</b> Override any catalogue figure in your configuration, or propose a correction to the shared data. Proposed corrections are reviewed before they change it.</li>
+      <li><b>Agent access.</b> The same layout runs as an HTTP API now, with MCP tools to follow, so an agent can lay out a cluster and hand it on to the routing, sizing and simulation tools.</li>
+      <li><b>Model jobs.</b> FreeCAD and CFD runs queued from a configuration, after approval, with the results attached to it.</li>
+      <li><b>Stated assumptions.</b> Where a vendor doesn't publish a figure, the layout says what it assumed. For example, servers whose PSU redundancy isn't stated are taken as N+N (2+2 for four PSUs), and the layout reports it.</li>
+    </ul>
+    <p class="note">The preview is an early build on a temporary address, and its numbers are drafts for an engineer to check. The name and address will change before release.</p>
+  </div>
+</section>
 
 <section id="agent" style="margin-top:40px">
   <div class="wrap">
@@ -527,11 +569,11 @@ svg .tok { fill: var(--accent); stroke: var(--surface); stroke-width: 3; transit
             <td data-label="Status" class="st"><span class="pill built">Built</span></td>
           </tr>
           <tr>
-            <td data-label="Tool"><a href="https://github.com/sinkers/sd-dc/blob/main/PLAN.md">layout engine</a><span class="sub">no folder; PLAN.md §2</span></td>
-            <td data-label="Decides">A hall from a brief: rows, containment, CDUs, fan walls</td>
-            <td data-label="Interfaces">None</td>
-            <td data-label="Verification">None</td>
-            <td data-label="Status" class="st"><span class="pill planned">Planned</span></td>
+            <td data-label="Tool"><a href="https://github.com/sinkers/sd-dc/tree/main/dcforge">dcforge</a><span class="sub">data in <a href="https://github.com/sinkers/dcforge-data">dcforge-data</a></span></td>
+            <td data-label="Decides">A GPU cluster from a published reference architecture: racks and elevations, data and power cabling, rack kW with the basis of every figure, heat to liquid and to air, the management and software stack. Hall and site layout are next</td>
+            <td data-label="Interfaces">CLI, browser viewer and builder, HTTP API</td>
+            <td data-label="Verification">Pytest suite; checks on every layout (rack fit, power limits, feed loss, cable bend radius). Each figure is tagged published, derived or estimate</td>
+            <td data-label="Status" class="st"><span class="pill partial">Preview</span></td>
           </tr>
 
           <tr class="stage"><td colspan="5">3 · Electrical</td></tr>
@@ -780,7 +822,7 @@ svg .tok { fill: var(--accent); stroke: var(--surface); stroke-width: 3; transit
           <tr><td>1</td><td>Concept sizing: lineups, plant counts, grid and water</td><td>cooling-sim being built; no electrical lineup sizer</td></tr>
           <tr><td>2</td><td>Model: assets and connections from brief, ontology and catalogue</td><td>IndustroML schema and validator; the site-placement ontology is being merged into it</td></tr>
           <tr><td>3</td><td>Site layout</td><td>site-placement</td></tr>
-          <tr><td>4</td><td>Hall layout</td><td>none</td></tr>
+          <tr><td>4</td><td>Hall layout</td><td>dcforge lays out GPU clusters; fitting them into a hall is next</td></tr>
           <tr><td>5</td><td>Routing and sizing</td><td>cable-sizing, trays, piping</td></tr>
           <tr><td>6</td><td>Simulation and validation</td><td>per tool, on hand inputs</td></tr>
           <tr><td>7–8</td><td>3D model and drawings</td><td>export and plan sheets from existing models; no model-to-FreeCAD compiler</td></tr>
@@ -815,6 +857,7 @@ svg .tok { fill: var(--accent); stroke: var(--surface); stroke-width: 3; transit
           <li>Site placement tests every rule and searches for a cheaper passing layout.</li>
           <li>The air twin is calibrated to CFD and deployed; the power and liquid models solve in milliseconds.</li>
           <li>A FreeCAD model becomes a browser review, DXF sheets and a fly-over without hand work.</li>
+          <li>dcforge lays out a GPU cluster from a published reference architecture, with racks, cabling, power and cooling, in a browser.</li>
         </ul>
       </div>
       <div class="card">
@@ -822,7 +865,7 @@ svg .tok { fill: var(--accent); stroke: var(--surface); stroke-width: 3; transit
         <ul class="tight">
           <li>Two tools speak MCP. There is no single MCP registration for the whole toolkit and no orchestrator.</li>
           <li>Most tools take their own JSON, not the IndustroML model, and IndustroML carries no geometry.</li>
-          <li>No hall layout engine, no electrical lineup sizer, no costing beyond site-placement's ranking at invented rates.</li>
+          <li>dcforge lays out clusters but not yet a whole hall or site. No electrical lineup sizer, no costing beyond site-placement's ranking at invented rates.</li>
           <li>The twin is calibrated at one operating point; the CFD has no mesh independence study; liquid-twin has placeholder inputs.</li>
           <li>Seven components have no tests: cables, cable-tray-ezystrut, cooling-model, model-review, plans, flythrough, vm-setup.</li>
           <li>The value suites for cable sizing need licensed AS/NZS tables, which aren't in the repository.</li>
@@ -866,7 +909,7 @@ cd digital-twin &amp;&amp; pip install -e '.[dev]' &amp;&amp; dthall run   # exa
     ["Concept sizing", "cooling-sim, power-sim", "partial", "Plant counts per loop, peak demand, water and the grid check. cooling-sim is being built; there's no electrical lineup sizer yet."],
     ["IndustroML model", "IndustroML", "partial", "Assets and connections from the brief, ontology and catalogue. Schema and validator exist; the generator from a brief doesn't."],
     ["Site layout", "site-placement", "built", "Yard plant placed and tested against every boundary, clearance and crane rule; the cheapest passing layout is kept."],
-    ["Hall layout", "layout engine", "planned", "Rows, containment, CDUs and fan walls. Not built."],
+    ["Hall layout", "dcforge", "partial", "GPU clusters laid out from published reference architectures: racks, cabling, power and cooling split. Fitting clusters into a hall is next."],
     ["Routing and sizing", "cable-sizing, trays, piping", "built", "Feeders sized to AS/NZS 3008, trays supported, pipes routed. Services with MCP."],
     ["Simulation and checks", "digital-twin, liquid-twin, cfd, power-sim", "built", "Thermal, hydraulic and power behaviour checked against limits."],
     ["3D model", "FreeCAD, model-review", "partial", "Solids, STEP and a browser review. Export exists; the compiler from IndustroML doesn't."],
