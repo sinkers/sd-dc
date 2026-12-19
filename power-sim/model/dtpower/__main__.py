@@ -64,6 +64,9 @@ def main(argv: list[str] | None = None) -> int:
         for item in a.set:
             key, _, val = item.partition("=")
             asset, _, field = key.partition(".")
+            if getattr(sim, "FLAT_PARAMS", False):      # site-level settings: --set KEY=VALUE
+                params[key] = _value(val)
+                continue
             if not field:
                 ap.error(f"--set wants ASSET.KEY=VALUE, got {item!r}")
             params.setdefault(asset, {})[field] = _value(val)
