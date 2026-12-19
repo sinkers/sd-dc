@@ -1,6 +1,7 @@
 """The site: loops, parasitics and electrical losses to a site hour.
 
-    mech      = compressors + unit fans + pumps + terminal (fan wall) fans
+    mech      = compressors + unit fans + unit auxiliaries (condenser water and spray pumps)
+                + loop pumps + terminal (fan wall) fans
     UPS loss  = IT / ups_eff - IT                      (IT path)
     mech UPS  = pumps / mech_ups_eff - pumps           (pumps on the mechanical UPS)
     subtotal  = IT + UPS loss + mech + mech UPS loss + house
@@ -53,13 +54,14 @@ class Site:
             lhs.append(lp.hour(it, t_db, t_wb, q))
         comp = sum(h.unit.comp_kw for h in lhs)
         ufan = sum(h.unit.fan_kw for h in lhs)
+        uaux = sum(h.unit.aux_kw for h in lhs)
         pump = sum(h.pump_kw for h in lhs)
         tfan = sum(h.terminal_fan_kw for h in lhs)
         ups_loss = it / self.ups_eff - it
         mech_ups_loss = pump / self.mech_ups_eff - pump
-        sub = it + ups_loss + comp + ufan + pump + tfan + mech_ups_loss + self.house_kw
+        sub = it + ups_loss + comp + ufan + uaux + pump + tfan + mech_ups_loss + self.house_kw
         total = sub / self.tx_eff
-        return {"site_kw": total, "it_kw": it, "comp_kw": comp, "unit_fan_kw": ufan, "pump_kw": pump,
+        return {"site_kw": total, "it_kw": it, "comp_kw": comp, "unit_fan_kw": ufan, "unit_aux_kw": uaux, "pump_kw": pump,
                 "terminal_fan_kw": tfan, "ups_loss_kw": ups_loss, "mech_ups_loss_kw": mech_ups_loss,
                 "house_kw": self.house_kw, "tx_loss_kw": total - sub,
                 "water_l": sum(h.unit.water_l for h in lhs), "loops": lhs}

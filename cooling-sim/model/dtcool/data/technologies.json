@@ -1,0 +1,600 @@
+{
+ "_note": "Heat-rejection technology options for dtcool compare. Each option replaces the units of the liquid (CDU) loop and the air (fan wall) loop of a site file and adds the site-level technology blocks it needs. Every figure carries its source and grade; grade L values are typical, not vendor data.",
+ "schema": "dtcool/technologies@1",
+ "blocks": {
+  "air_chiller": {
+   "eta_carnot": {
+    "v": 0.464,
+    "source": "the reference options model's value (as the brief converter defaults): calibrated to a vendor EER of 4.39 at 35 C including fans",
+    "grade": "L"
+   },
+   "t_lift_evap": {
+    "v": 4.0,
+    "source": "the reference options model's value (as the brief converter defaults)",
+    "grade": "L"
+   },
+   "t_lift_cond": {
+    "v": 12.0,
+    "source": "the reference options model's value (as the brief converter defaults)",
+    "grade": "L"
+   },
+   "cop_min": {
+    "v": 2.0,
+    "source": "the reference options model's value (as the brief converter defaults)",
+    "grade": "L"
+   },
+   "chiller_fan_spec": {
+    "v": 0.02,
+    "source": "the reference options model's value (as the brief converter defaults)",
+    "grade": "L"
+   }
+  },
+  "water_cooled": {
+   "tower_approach_k": {
+    "v": 4.0,
+    "source": "cooling tower design approach, typical 3-5 K (CTI); typical value for the technology, engineering judgement; replace with the vendor's figure",
+    "grade": "L"
+   },
+   "wse_approach_k": {
+    "v": 1.5,
+    "source": "plate heat exchanger approach, typical 1-2 K; typical value for the technology, engineering judgement; replace with the vendor's figure",
+    "grade": "L"
+   },
+   "cond_range_k": {
+    "v": 5.6,
+    "source": "AHRI 550/590 standard condenser water range, 29.4 to 35 C",
+    "grade": "M"
+   },
+   "min_condenser_c": {
+    "v": 15.0,
+    "source": "lowest entering condenser water the chillers accept, typical 13-18 C; typical value for the technology, engineering judgement; replace with the vendor's figure",
+    "grade": "L"
+   },
+   "eta_carnot": {
+    "v": 0.73,
+    "source": "calibrated so COP = 6.28 at AHRI 550/590 rating conditions (6.7 C leaving chilled water, 29.4/35 C condenser water), the ASHRAE 90.1-2019 Table 6.8.1-3 path A minimum for water-cooled centrifugal chillers of 300 tons and over (0.560 kW/ton)",
+    "grade": "M"
+   },
+   "t_lift_evap": {
+    "v": 2.0,
+    "source": "evaporator approach; typical value for the technology, engineering judgement; replace with the vendor's figure",
+    "grade": "L"
+   },
+   "t_lift_cond": {
+    "v": 2.0,
+    "source": "condenser approach; typical value for the technology, engineering judgement; replace with the vendor's figure",
+    "grade": "L"
+   },
+   "cop_min": {
+    "v": 3.0,
+    "source": "typical value for the technology, engineering judgement; replace with the vendor's figure",
+    "grade": "L"
+   },
+   "tower_fan_spec": {
+    "v": 0.0127,
+    "source": "ASHRAE 90.1-2019 Table 6.8.1-7 minimum for axial-fan open towers, 40.2 gpm/hp at 35/29.4/23.9 C: 0.746 kW per 58.9 kW rejected (the least efficient compliant tower)",
+    "grade": "M"
+   },
+   "cw_pump_spec": {
+    "v": 0.015,
+    "source": "condenser water pumps, kW per kW rejected; typical value for the technology, engineering judgement; replace with the vendor's figure",
+    "grade": "L"
+   },
+   "fan_floor": {
+    "v": 0.1,
+    "source": "the reference options model's value (as the brief converter defaults)",
+    "grade": "L"
+   },
+   "ua_exp": {
+    "v": 0.8,
+    "source": "the reference options model's value (as the brief converter defaults)",
+    "grade": "L"
+   },
+   "latent_fraction": {
+    "v": 0.8,
+    "source": "share of tower heat leaving as evaporation; the rule of thumb evaporation = 0.0008 x flow x range (gpm, F) corresponds to 0.8; typical value for the technology, engineering judgement; replace with the vendor's figure",
+    "grade": "L"
+   },
+   "cycles": {
+    "v": 4.0,
+    "source": "cycles of concentration, typical 3-6 by make-up water quality; typical value for the technology, engineering judgement; replace with the vendor's figure",
+    "grade": "L"
+   },
+   "drift_fraction": {
+    "v": 5e-05,
+    "source": "drift 0.005 % of circulating water, modern drift eliminators; typical value for the technology, engineering judgement; replace with the vendor's figure",
+    "grade": "L"
+   }
+  },
+  "evap_cooler": {
+   "dry_approach_k": {
+    "v": 10.0,
+    "source": "closed-circuit cooler coil run dry: approach to dry bulb at full airflow; typical value for the technology, engineering judgement; replace with the vendor's figure",
+    "grade": "L"
+   },
+   "wet_approach_k": {
+    "v": 5.5,
+    "source": "closed-circuit evaporative cooler approach to wet bulb, typical 4-7 K; typical value for the technology, engineering judgement; replace with the vendor's figure",
+    "grade": "L"
+   },
+   "fan_spec": {
+    "v": 0.015,
+    "source": "kW per kW rejected at full airflow; typical value for the technology, engineering judgement; replace with the vendor's figure",
+    "grade": "L"
+   },
+   "spray_pump_spec": {
+    "v": 0.003,
+    "source": "spray pump kW per kW rejected; typical value for the technology, engineering judgement; replace with the vendor's figure",
+    "grade": "L"
+   },
+   "fan_floor": {
+    "v": 0.1,
+    "source": "the reference options model's value (as the brief converter defaults)",
+    "grade": "L"
+   },
+   "ua_exp": {
+    "v": 0.8,
+    "source": "the reference options model's value (as the brief converter defaults)",
+    "grade": "L"
+   },
+   "latent_fraction": {
+    "v": 0.8,
+    "source": "as for open towers; typical value for the technology, engineering judgement; replace with the vendor's figure",
+    "grade": "L"
+   },
+   "cycles": {
+    "v": 4.0,
+    "source": "typical value for the technology, engineering judgement; replace with the vendor's figure",
+    "grade": "L"
+   },
+   "drift_fraction": {
+    "v": 5e-05,
+    "source": "typical value for the technology, engineering judgement; replace with the vendor's figure",
+    "grade": "L"
+   }
+  }
+ },
+ "options": [
+  {
+   "id": "M",
+   "name": "Air-cooled chillers, no free cooling",
+   "liquid": {
+    "type": "air_chiller",
+    "rated_kw": {
+     "v": 1700.0,
+     "source": "one unit's rating; typical value for the technology, engineering judgement; replace with the vendor's figure",
+     "grade": "L"
+    },
+    "rating_ambient_c": {
+     "v": 35.0,
+     "source": "typical value for the technology, engineering judgement; replace with the vendor's figure",
+     "grade": "L"
+    },
+    "derate_per_k": {
+     "v": 0.02,
+     "source": "typical value for the technology, engineering judgement; replace with the vendor's figure",
+     "grade": "L"
+    },
+    "cop_max": {
+     "v": 8.0,
+     "source": "the reference options model's value (as the brief converter defaults)",
+     "grade": "L"
+    }
+   },
+   "air": {
+    "type": "air_chiller",
+    "rated_kw": {
+     "v": 1000.0,
+     "source": "one unit's rating; typical value for the technology, engineering judgement; replace with the vendor's figure",
+     "grade": "L"
+    },
+    "rating_ambient_c": {
+     "v": 38.0,
+     "source": "typical value for the technology, engineering judgement; replace with the vendor's figure",
+     "grade": "L"
+    },
+    "derate_per_k": {
+     "v": 0.02,
+     "source": "typical value for the technology, engineering judgement; replace with the vendor's figure",
+     "grade": "L"
+    },
+    "cop_max": {
+     "v": 7.0,
+     "source": "the reference options model's value (as the brief converter defaults)",
+     "grade": "L"
+    }
+   },
+   "note": "Baseline: the compressor carries every hour."
+  },
+  {
+   "id": "A",
+   "name": "Free-cooling chillers on both loops",
+   "liquid": {
+    "type": "fc_chiller",
+    "formulation": "approach_band",
+    "rated_kw": {
+     "v": 1700.0,
+     "source": "one unit's rating; typical value for the technology, engineering judgement; replace with the vendor's figure",
+     "grade": "L"
+    },
+    "rating_ambient_c": {
+     "v": 35.0,
+     "source": "typical value for the technology, engineering judgement; replace with the vendor's figure",
+     "grade": "L"
+    },
+    "derate_per_k": {
+     "v": 0.02,
+     "source": "typical value for the technology, engineering judgement; replace with the vendor's figure",
+     "grade": "L"
+    },
+    "cop_max": {
+     "v": 8.0,
+     "source": "the reference options model's value (as the brief converter defaults)",
+     "grade": "L"
+    }
+   },
+   "air": {
+    "type": "fc_chiller",
+    "formulation": "approach_band",
+    "rated_kw": {
+     "v": 1000.0,
+     "source": "one unit's rating; typical value for the technology, engineering judgement; replace with the vendor's figure",
+     "grade": "L"
+    },
+    "rating_ambient_c": {
+     "v": 38.0,
+     "source": "typical value for the technology, engineering judgement; replace with the vendor's figure",
+     "grade": "L"
+    },
+    "derate_per_k": {
+     "v": 0.02,
+     "source": "typical value for the technology, engineering judgement; replace with the vendor's figure",
+     "grade": "L"
+    },
+    "cop_max": {
+     "v": 7.0,
+     "source": "the reference options model's value (as the brief converter defaults)",
+     "grade": "L"
+    }
+   },
+   "note": "Air-cooled free-cooling chillers; no water."
+  },
+  {
+   "id": "A+adi",
+   "name": "Free-cooling chillers with adiabatic assist",
+   "liquid": {
+    "type": "fc_chiller",
+    "formulation": "approach_band",
+    "rated_kw": {
+     "v": 1700.0,
+     "source": "one unit's rating; typical value for the technology, engineering judgement; replace with the vendor's figure",
+     "grade": "L"
+    },
+    "rating_ambient_c": {
+     "v": 35.0,
+     "source": "typical value for the technology, engineering judgement; replace with the vendor's figure",
+     "grade": "L"
+    },
+    "derate_per_k": {
+     "v": 0.02,
+     "source": "typical value for the technology, engineering judgement; replace with the vendor's figure",
+     "grade": "L"
+    },
+    "cop_max": {
+     "v": 8.0,
+     "source": "the reference options model's value (as the brief converter defaults)",
+     "grade": "L"
+    },
+    "adiabatic": {
+     "enabled": true,
+     "strategy": "E2",
+     "effectiveness": {
+      "v": 0.75,
+      "source": "the reference options model's value (as the brief converter defaults)",
+      "grade": "L"
+     },
+     "max_drop_k": {
+      "v": 11.1,
+      "source": "the reference options model's value (as the brief converter defaults)",
+      "grade": "L"
+     },
+     "overspray": {
+      "v": 1.25,
+      "source": "the reference options model's value (as the brief converter defaults)",
+      "grade": "L"
+     },
+     "switch_on_db_c": {
+      "v": 35.0,
+      "source": "pads on above the chiller's rating ambient",
+      "grade": "L"
+     }
+    }
+   },
+   "air": {
+    "type": "fc_chiller",
+    "formulation": "approach_band",
+    "rated_kw": {
+     "v": 1000.0,
+     "source": "one unit's rating; typical value for the technology, engineering judgement; replace with the vendor's figure",
+     "grade": "L"
+    },
+    "rating_ambient_c": {
+     "v": 38.0,
+     "source": "typical value for the technology, engineering judgement; replace with the vendor's figure",
+     "grade": "L"
+    },
+    "derate_per_k": {
+     "v": 0.02,
+     "source": "typical value for the technology, engineering judgement; replace with the vendor's figure",
+     "grade": "L"
+    },
+    "cop_max": {
+     "v": 7.0,
+     "source": "the reference options model's value (as the brief converter defaults)",
+     "grade": "L"
+    },
+    "adiabatic": {
+     "enabled": true,
+     "strategy": "E2",
+     "effectiveness": {
+      "v": 0.75,
+      "source": "the reference options model's value (as the brief converter defaults)",
+      "grade": "L"
+     },
+     "max_drop_k": {
+      "v": 11.1,
+      "source": "the reference options model's value (as the brief converter defaults)",
+      "grade": "L"
+     },
+     "overspray": {
+      "v": 1.25,
+      "source": "the reference options model's value (as the brief converter defaults)",
+      "grade": "L"
+     },
+     "switch_on_db_c": {
+      "v": 38.0,
+      "source": "pads on above the chiller's rating ambient",
+      "grade": "L"
+     }
+    }
+   },
+   "note": "Pads on above the rating ambient only."
+  },
+  {
+   "id": "B",
+   "name": "Dry coolers with adiabatic assist on the liquid loop, free-cooling chillers on the air loop",
+   "liquid": {
+    "type": "dry_cooler",
+    "rated_kw": {
+     "v": 1500.0,
+     "source": "one unit's rating; typical value for the technology, engineering judgement; replace with the vendor's figure",
+     "grade": "L"
+    },
+    "adiabatic": {
+     "enabled": true,
+     "strategy": "E1",
+     "effectiveness": {
+      "v": 0.75,
+      "source": "the reference options model's value (as the brief converter defaults)",
+      "grade": "L"
+     },
+     "max_drop_k": {
+      "v": 11.1,
+      "source": "the reference options model's value (as the brief converter defaults)",
+      "grade": "L"
+     },
+     "overspray": {
+      "v": 1.25,
+      "source": "the reference options model's value (as the brief converter defaults)",
+      "grade": "L"
+     }
+    }
+   },
+   "air": {
+    "type": "fc_chiller",
+    "formulation": "approach_band",
+    "rated_kw": {
+     "v": 1000.0,
+     "source": "one unit's rating; typical value for the technology, engineering judgement; replace with the vendor's figure",
+     "grade": "L"
+    },
+    "rating_ambient_c": {
+     "v": 38.0,
+     "source": "typical value for the technology, engineering judgement; replace with the vendor's figure",
+     "grade": "L"
+    },
+    "derate_per_k": {
+     "v": 0.02,
+     "source": "typical value for the technology, engineering judgement; replace with the vendor's figure",
+     "grade": "L"
+    },
+    "cop_max": {
+     "v": 7.0,
+     "source": "the reference options model's value (as the brief converter defaults)",
+     "grade": "L"
+    }
+   },
+   "note": "Liquid loop has no compressor; pads whenever dry air cannot hold the supply."
+  },
+  {
+   "id": "D",
+   "name": "Dry coolers only on the liquid loop, free-cooling chillers on the air loop",
+   "liquid": {
+    "type": "dry_cooler",
+    "rated_kw": {
+     "v": 1500.0,
+     "source": "one unit's rating; typical value for the technology, engineering judgement; replace with the vendor's figure",
+     "grade": "L"
+    }
+   },
+   "air": {
+    "type": "fc_chiller",
+    "formulation": "approach_band",
+    "rated_kw": {
+     "v": 1000.0,
+     "source": "one unit's rating; typical value for the technology, engineering judgement; replace with the vendor's figure",
+     "grade": "L"
+    },
+    "rating_ambient_c": {
+     "v": 38.0,
+     "source": "typical value for the technology, engineering judgement; replace with the vendor's figure",
+     "grade": "L"
+    },
+    "derate_per_k": {
+     "v": 0.02,
+     "source": "typical value for the technology, engineering judgement; replace with the vendor's figure",
+     "grade": "L"
+    },
+    "cop_max": {
+     "v": 7.0,
+     "source": "the reference options model's value (as the brief converter defaults)",
+     "grade": "L"
+    }
+   },
+   "note": "No water and no compressor on the liquid loop; its supply floats above target in hot hours."
+  },
+  {
+   "id": "W",
+   "name": "Water-cooled chillers, cooling towers and waterside economiser",
+   "liquid": {
+    "type": "water_cooled_chiller",
+    "economiser": true,
+    "rated_kw": {
+     "v": 3500.0,
+     "source": "one unit's rating; typical value for the technology, engineering judgement; replace with the vendor's figure",
+     "grade": "L"
+    },
+    "rating_wb_c": {
+     "v": 26.0,
+     "source": "typical value for the technology, engineering judgement; replace with the vendor's figure",
+     "grade": "L"
+    },
+    "derate_per_k": {
+     "v": 0.02,
+     "source": "typical value for the technology, engineering judgement; replace with the vendor's figure",
+     "grade": "L"
+    },
+    "cop_max": {
+     "v": 12.0,
+     "source": "water-cooled chiller at low lift; typical value for the technology, engineering judgement; replace with the vendor's figure",
+     "grade": "L"
+    }
+   },
+   "air": {
+    "type": "water_cooled_chiller",
+    "economiser": true,
+    "rated_kw": {
+     "v": 3500.0,
+     "source": "one unit's rating; typical value for the technology, engineering judgement; replace with the vendor's figure",
+     "grade": "L"
+    },
+    "rating_wb_c": {
+     "v": 26.0,
+     "source": "typical value for the technology, engineering judgement; replace with the vendor's figure",
+     "grade": "L"
+    },
+    "derate_per_k": {
+     "v": 0.02,
+     "source": "typical value for the technology, engineering judgement; replace with the vendor's figure",
+     "grade": "L"
+    },
+    "cop_max": {
+     "v": 12.0,
+     "source": "water-cooled chiller at low lift; typical value for the technology, engineering judgement; replace with the vendor's figure",
+     "grade": "L"
+    }
+   },
+   "note": "Open towers; the plate exchanger carries the load whenever tower water is cold enough."
+  },
+  {
+   "id": "W-noeco",
+   "name": "Water-cooled chillers and cooling towers, no economiser",
+   "liquid": {
+    "type": "water_cooled_chiller",
+    "economiser": false,
+    "rated_kw": {
+     "v": 3500.0,
+     "source": "one unit's rating; typical value for the technology, engineering judgement; replace with the vendor's figure",
+     "grade": "L"
+    },
+    "rating_wb_c": {
+     "v": 26.0,
+     "source": "typical value for the technology, engineering judgement; replace with the vendor's figure",
+     "grade": "L"
+    },
+    "derate_per_k": {
+     "v": 0.02,
+     "source": "typical value for the technology, engineering judgement; replace with the vendor's figure",
+     "grade": "L"
+    },
+    "cop_max": {
+     "v": 12.0,
+     "source": "water-cooled chiller at low lift; typical value for the technology, engineering judgement; replace with the vendor's figure",
+     "grade": "L"
+    }
+   },
+   "air": {
+    "type": "water_cooled_chiller",
+    "economiser": false,
+    "rated_kw": {
+     "v": 3500.0,
+     "source": "one unit's rating; typical value for the technology, engineering judgement; replace with the vendor's figure",
+     "grade": "L"
+    },
+    "rating_wb_c": {
+     "v": 26.0,
+     "source": "typical value for the technology, engineering judgement; replace with the vendor's figure",
+     "grade": "L"
+    },
+    "derate_per_k": {
+     "v": 0.02,
+     "source": "typical value for the technology, engineering judgement; replace with the vendor's figure",
+     "grade": "L"
+    },
+    "cop_max": {
+     "v": 12.0,
+     "source": "water-cooled chiller at low lift; typical value for the technology, engineering judgement; replace with the vendor's figure",
+     "grade": "L"
+    }
+   },
+   "note": "Chillers every hour, condenser water from towers."
+  },
+  {
+   "id": "E",
+   "name": "Evaporative fluid coolers on the liquid loop, water-cooled chillers with economiser on the air loop",
+   "liquid": {
+    "type": "evap_fluid_cooler",
+    "rated_kw": {
+     "v": 2000.0,
+     "source": "one unit's rating; typical value for the technology, engineering judgement; replace with the vendor's figure",
+     "grade": "L"
+    }
+   },
+   "air": {
+    "type": "water_cooled_chiller",
+    "economiser": true,
+    "rated_kw": {
+     "v": 3500.0,
+     "source": "one unit's rating; typical value for the technology, engineering judgement; replace with the vendor's figure",
+     "grade": "L"
+    },
+    "rating_wb_c": {
+     "v": 26.0,
+     "source": "typical value for the technology, engineering judgement; replace with the vendor's figure",
+     "grade": "L"
+    },
+    "derate_per_k": {
+     "v": 0.02,
+     "source": "typical value for the technology, engineering judgement; replace with the vendor's figure",
+     "grade": "L"
+    },
+    "cop_max": {
+     "v": 12.0,
+     "source": "water-cooled chiller at low lift; typical value for the technology, engineering judgement; replace with the vendor's figure",
+     "grade": "L"
+    }
+   },
+   "note": "Liquid loop runs dry in cool weather and wet above; no compressor on it."
+  }
+ ]
+}

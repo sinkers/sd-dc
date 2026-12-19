@@ -31,7 +31,7 @@ runs (an hourly series built from 3-hourly observations repeats each value in
 aligned 3-hour blocks). Severity "error" stops a run; "warning" travels with
 the result.
 
-Loaders: `load()` reads CSV (with or without a header; the plain
+Loaders: `load()` reads CSV, gzipped or not (with or without a header; the plain
 hour,dry bulb,wet bulb file is the minimal form); `synthclimate.generate()`
 builds the reference sites' synthetic years. No network fetchers live here.
 """
@@ -39,6 +39,7 @@ builds the reference sites' synthetic years. No network fetchers live here.
 from __future__ import annotations
 
 import csv
+import gzip
 import math
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta, timezone
@@ -178,7 +179,8 @@ def load(path, pressure_kpa: float | None = None, source: str = "", tz_offset_h:
     header the columns are hour, dry bulb, wet bulb. Blank or NaN cells load as
     None and `qa()` flags them; a series with gaps does not run.
     """
-    with open(path, newline="") as fh:
+    opener = gzip.open if str(path).endswith(".gz") else open
+    with opener(path, "rt", newline="") as fh:
         rows = [r for r in csv.reader(fh) if r and any(c.strip() for c in r)]
     if not rows:
         raise ValueError(f"{path}: empty climate file")
@@ -399,3 +401,20 @@ def check(c: Climate, design_db: float | None = None, design_wb: float | None = 
                      f"{out['hours_above']['design_db']} h are hotter than the sizing point.")
     out["warnings"] = w
     return out
+
+
+def load_station(directory, station_id: str) -> Climate:
+    """A climate written by tools/fetch_isd.py: <id>.csv.gz with its <id>.json metadata."""
+    import json
+    from pathlib import Path
+    d = Path(directory)
+    m = json.loads((d / f"{station_id}.json").read_text())
+    meta = ClimateMeta(source=m["source"], licence=m["licence"], station=m["station"], lat=m["lat"], lon=m["lon"],
+                       elevation_m=m["elevation_m"], years_covered=f"{m['years'][0]}-{m['years'][-1]}",
+                       gaps_filled=m["gaps_filled_h"],
+                       notes=[f"{m['name']} ({m['koppen']}, {m['zone']})",
+                              f"gaps filled by linear interpolation: {m['gaps_filled_h']} h of {m['hours']}"])
+    c = load(d / f"{station_id}.csv.gz", source=f"{m['source']}, {m['station']}", tz_offset_h=m["tz_offset_h"],
+             meta=meta)
+    c.station = m
+    return c

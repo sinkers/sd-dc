@@ -1,0 +1,17 @@
+{
+  "_note": "Public weather stations used for the climate comparison. Hourly observations from NOAA's Integrated Surface Database (ISD-Lite), a US Government work in the public domain. Chosen to span the climates data centres are built in; none is a project site.",
+  "years": [2022, 2023, 2024],
+  "stations": [
+    {"id": "singapore", "name": "Singapore Changi", "usaf": "486980", "wban": "99999", "tz_offset_h": 8, "koppen": "Af", "zone": "hot humid"},
+    {"id": "darwin", "name": "Darwin", "usaf": "941200", "wban": "99999", "tz_offset_h": 9.5, "koppen": "Aw", "zone": "hot humid"},
+    {"id": "dubai", "name": "Dubai", "usaf": "411940", "wban": "99999", "tz_offset_h": 4, "koppen": "BWh", "zone": "hot, humid coast"},
+    {"id": "phoenix", "name": "Phoenix", "usaf": "722780", "wban": "23183", "tz_offset_h": -7, "koppen": "BWh", "zone": "hot dry"},
+    {"id": "dallas", "name": "Dallas-Fort Worth", "usaf": "722590", "wban": "03927", "tz_offset_h": -6, "koppen": "Cfa", "zone": "hot summer, humid"},
+    {"id": "ashburn", "name": "Washington Dulles (Ashburn)", "usaf": "724030", "wban": "93738", "tz_offset_h": -5, "koppen": "Cfa", "zone": "humid subtropical"},
+    {"id": "perth", "name": "Perth", "usaf": "946100", "wban": "99999", "tz_offset_h": 8, "koppen": "Csa", "zone": "hot dry summer"},
+    {"id": "sydney", "name": "Sydney", "usaf": "947670", "wban": "99999", "tz_offset_h": 10, "koppen": "Cfa", "zone": "warm temperate"},
+    {"id": "melbourne", "name": "Melbourne", "usaf": "948660", "wban": "99999", "tz_offset_h": 10, "koppen": "Cfb", "zone": "temperate"},
+    {"id": "frankfurt", "name": "Frankfurt", "usaf": "106370", "wban": "99999", "tz_offset_h": 1, "koppen": "Cfb", "zone": "temperate"},
+    {"id": "helsinki", "name": "Helsinki", "usaf": "029740", "wban": "99999", "tz_offset_h": 2, "koppen": "Dfb", "zone": "cold"}
+  ]
+}

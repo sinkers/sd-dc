@@ -10,10 +10,12 @@ Every numeric value is a leaf ``{"v": number|null, "source": str, "grade": H|M|C
     loops[]                   id, role,
                               heat: share_of_it, extra_fraction_of_it?, extra_fraction_of_share?
                               t_supply_c, t_return_c, t_supply_limit_c? (leaves)
-                              units: type (fc_chiller | dry_cooler), formulation (fc_chiller:
+                              units: type (fc_chiller | dry_cooler | air_chiller | water_cooled_chiller |
+                                     evap_fluid_cooler; see units.REGISTRY), formulation (fc_chiller:
                                      approach_band), model (str), rated_kw?, rating_ambient_c?,
                                      derate_per_k?, technology constants (override the site block),
-                                     adiabatic {enabled, strategy E1|E2|off, effectiveness,
+                                     economiser (water_cooled_chiller, true|false),
+                                     adiabatic (air-cooled types only) {enabled, strategy E1|E2|off, effectiveness,
                                                 max_drop_k?, switch_on_db_c (E2), overspray,
                                                 water_basis?}
                                      redundancy {n_plus}
@@ -21,6 +23,7 @@ Every numeric value is a leaf ``{"v": number|null, "source": str, "grade": H|M|C
                               parasitics?: pump_kw_per_kw, terminal_fan_kw_per_kw
     approach_band             site-wide constants for approach_band chillers
     dry_cooler                site-wide constants for dry coolers
+    air_chiller, water_cooled, evap_cooler   site-wide constants for those types
     adiabatic                 site-wide constants for adiabatic pre-cooling (air_dT_design)
     electrical                ups_eff, mech_ups_eff, tx_eff, house_kw
     supply?                   firm_kw, flexible_kw
@@ -32,7 +35,9 @@ supply limit, no maximum pad drop), never a hidden default value.
 
 from __future__ import annotations
 
-UNIT_TYPES = ("fc_chiller", "dry_cooler")
+# Kept equal to units.REGISTRY (a test checks; importing it here would be circular).
+UNIT_TYPES = ("fc_chiller", "dry_cooler", "air_chiller", "water_cooled_chiller", "evap_fluid_cooler")
+WET_TYPES = ("water_cooled_chiller", "evap_fluid_cooler")
 FORMULATIONS = ("approach_band", "ua_crossover")
 STRATEGIES = ("E1", "E2", "off")
 WATER_BASES = ("rejected_heat", "loop_heat_full_airflow")
@@ -102,6 +107,8 @@ def structure_errors(d: dict) -> list[str]:
         if ad is not None:
             if not isinstance(ad.get("enabled"), bool):
                 errs.append(f"{path}.units.adiabatic.enabled: required true or false")
+            if ad.get("enabled") and u.get("type") in WET_TYPES:
+                errs.append(f"{path}.units.adiabatic: pads apply to air-cooled units, not {u.get('type')}")
             if ad.get("enabled"):
                 need_str(ad, "strategy", f"{path}.units.adiabatic", STRATEGIES)
             if "water_basis" in ad:
