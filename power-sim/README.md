@@ -6,11 +6,12 @@ connection. Each component is an IndustroML asset kind, so a simulation is an
 IndustroML model with parameters attached, and the viewer draws it from that
 model.
 
-**Status: two simulations built, 191 tests.** `bess-dr`: grid, BESS and UPS with
+**Status: three simulations built, 203 tests.** `bess-dr`: grid, BESS and UPS with
 price-driven demand response, grid disturbance ride-through and a standby
 generator. `training-grid`: a synchronous GPU training job through rack power
-shelves and a UPS to the grid, at 20 to 100 ms steps. The bidirectional UPS
-replacing the BESS is still to come.
+shelves and a UPS to the grid, at 20 to 100 ms steps. `site-40mw`: a 40 MW
+GB300 site (four RD110 blocks) for a year at recorded Tasmanian prices and
+frequency. The bidirectional UPS replacing the BESS is still to come.
 
 ```bash
 ./serve.sh                       # viewer and API on http://127.0.0.1:8780/
@@ -21,10 +22,12 @@ python3 -m dtpower run bess-dr --scenario nsw-spike --set BESS-1.capacity_kwh=80
 python3 -m dtpower model bess-dr # the IndustroML model, as JSON
 python3 -m dtpower run training-grid --scenario lifecycle
 python3 -m dtpower export training-grid --out viewer/data/training-grid   # static copy
+python3 -m dtpower run site-40mw --scenario base
+python3 tools/fetch_tas_data.py                   # rebuild the Tasmanian price and frequency data
 ```
 
-The training simulation has its own page, `training.html`, linked from the
-main viewer's header.
+The training simulation has its own page, `training.html`, and the 40 MW site
+has `site.html`; both are linked from the main viewer's header.
 
 The standard library only: no numpy, no websockets, nothing to install.
 
@@ -206,6 +209,71 @@ blog on GB300 power smoothing); Vertiv lists 150 J per PSU. GPU power floor up
 to 90 % of TDP on GB200, 65 % used in a microbenchmark (arXiv 2508.14318).
 GB300 rack 132 to 135 kW (HPE, Supermicro, Lenovo). None of these publishes
 smoothing defaults, a capacitor voltage window or idle power.
+
+## Simulation: 40 MW site, a year on the Tasmanian grid
+
+`site-40mw` is top-down. The site is four Schneider Electric RD110 blocks: 192
+GB300 NVL72 racks behind 48 Galaxy VXL 1 MW UPS
+([`reference-sites/rd110-40mw`](../reference-sites/rd110-40mw/README.md)). It is
+run at three timescales:
+
+| Part | Step | What it answers |
+|---|---|---|
+| Year | 5 min, 365 days of TAS1 prices | what the site pays, and what each price response saves and costs |
+| Frequency | 4 s, the 20 largest recorded Tasmanian excursions | what the UPS batteries could do as fast frequency response, and how much battery that uses |
+| Swing | 20 to 100 ms, `training-grid` for one UPS cell × 48 | the training job's own swing at the grid connection |
+
+The year model takes average training power from the `TrainingJob` component
+(one iteration integrated exactly), so it shares physics with the sub-second
+model. One UPS cell is 4 racks on one 1 MW UPS, which is the site's ratio of 192
+racks to 48 UPS. Multiplying a cell is exact while the racks are in lock-step.
+
+Price responses, each run against the same year and the same job interruptions:
+
+| Response | How |
+|---|---|
+| Cap | GPU power cap (default 70 %) while the price is at or above a trigger ($300). Throughput is taken as linear in power above idle, which overstates the loss |
+| Pause | racks idle while the price is at or above a trigger ($1,000) |
+| Shave | Galaxy VXL peak shaving (Modbus registers 57380 to 57383): the UPS carries its load from battery down to a minimum charge (60 %), recharging below the trigger |
+| Combined | all three |
+
+Results for the `base` scenario, 19 Dec 2025 to 19 Dec 2026, at the default
+settings:
+
+| | |
+|---|---|
+| Grid draw while training | 31.0 MW (24.9 MW GPU racks at 91.3 % of maximum with the GPU floor, 1.5 MW support racks, losses, 10 % cooling) |
+| Energy, cost | 260.6 GWh, $19.7 M at TAS1 spot ($75.6/MWh paid against a $75.5 time-weighted mean) |
+| Pause above $1,000/MWh | saves $356 k over 29 intervals for 32,000 GPU-hours ($97 k at $3/GPU-h) |
+| UPS peak shaving above $300/MWh | saves $220 k with no lost work, at 71 equivalent cycles of the usable battery |
+| GPU cap above $300/MWh | saves $172 k but loses more GPU time than that is worth, on the conservative throughput rule |
+| Training swing at the grid, lock-step | 13.6 MW in 5 s and 13.6 MW/s; 0.83 MW and 0.75 MW/s with every smoothing layer on |
+| Failure and restart | 17.8 MW swing unsmoothed; the UPS layer holds the ramp to 0.96 MW/s |
+| Tasmanian frequency | 9,259 minutes below 49.85 Hz, lowest 48.969 Hz. The deepest event needs 20 MW of UPS response for 2.7 % of the batteries' energy |
+
+The frequency response is one-directional: a Galaxy VXL can carry its own load
+from battery, so the most it can take off the grid is the site's IT load. It
+cannot export.
+
+Tasmanian frequency dips below 49.85 Hz on 349 of the 365 days. It falls below
+49.5 Hz on 292 of them, for 8 to 20 s at a time. Those dips are real, not data
+errors:
+
+- 83 % of them fall within one dispatch interval of Basslink starting, stopping
+  or reversing.
+- The Frequency Operating Standard treats that as a load event, with a 48 to
+  52 Hz band for Tasmania.
+- AEMO's quarterly frequency monitoring reports give the same event minima.
+
+A 49.85 Hz trigger would therefore cycle the UPS batteries almost every day;
+the trigger setting is there to study that trade-off. AEMO flags the first
+sample of a transient as bad. With those samples excluded, every event minimum
+here is an upper bound.
+
+Data: `model/dtpower/data/tas/`, rebuilt by `tools/fetch_tas_data.py` (AEMO
+aggregated price and demand CSVs; Tasmanian 4-second frequency from AEMO's
+Frequency Performance Payments data). Provenance is in `provenance.json`, and
+the notes are in `docs/research/tas-price-frequency-data.md`.
 
 ## The viewer
 

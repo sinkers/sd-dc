@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Power Sim: 40 MW site, a year on the Tasmanian grid</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Condensed:wght@500;600&family=JetBrains+Mono:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="ui/theme.css">
+<style>
+  main.tg { max-width: 1280px; margin: 0 auto; padding: 16px; display: grid; gap: 16px; grid-template-columns: 360px minmax(0, 1fr); }
+  @media (max-width: 900px) { main.tg { grid-template-columns: 1fr; } }
+  .tg aside, .tg section.panel { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 12px 14px; }
+  .tg aside h3 { font: 600 13px/1.2 var(--font-label, sans-serif); text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin: 14px 0 6px; }
+  .tg aside h3:first-child { margin-top: 0; }
+  .tg .answer { font-size: 15px; line-height: 1.45; }
+  .tg .answer b { font-family: var(--font-mono, monospace); }
+  .tg table { border-collapse: collapse; width: 100%; font-size: 13px; }
+  .tg th, .tg td { text-align: right; padding: 4px 8px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+  .tg th:first-child, .tg td:first-child { text-align: left; }
+  .tg td { font-family: var(--font-mono, monospace); }
+  .tg th { font-weight: 600; color: var(--muted); white-space: normal; vertical-align: bottom; }
+  .tg .tbl { overflow-x: auto; }
+  .tg tr.cfg td { font-weight: 600; }
+  .tg .plot { width: 100%; }
+  .tg .plot svg { width: 100%; display: block; }
+  .tg .plot text { font: 11px var(--font-mono, monospace); fill: var(--muted); }
+  .tg .plot .gridl { stroke: var(--line); stroke-width: 1; }
+  .tg .legend { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 12px; margin: 2px 0 6px; color: var(--muted); }
+  .tg .legend i { display: inline-block; width: 14px; height: 3px; margin-right: 5px; vertical-align: middle; }
+  .tg h2 { font-size: 16px; margin: 0 0 4px; }
+  .tg p.note { color: var(--muted); font-size: 13px; margin: 4px 0 8px; }
+  .tg .stack { display: grid; gap: 16px; min-width: 0; }
+  .tg .src { font-size: 12px; color: var(--muted); }
+  .tg aside .controls { display: flex; flex-direction: column; gap: 8px; }
+  .tg aside { align-self: start; }
+</style>
+</head>
+<body>
+<header class="bar">
+  <div class="bar-inner">
+    <div class="title">
+      <h1>40 MW site, a year on the Tasmanian grid</h1>
+      <span class="sub" id="current-scenario">Loading…</span>
+    </div>
+    <span class="grow"></span>
+    <label class="field-inline" for="scenario"><span>Scenario</span><select id="scenario"></select></label>
+    <span id="status" class="status"></span>
+    <a href="training.html" class="sub">Training run to grid</a>
+  </div>
+</header>
+<main class="tg">
+  <aside id="tg-settings"></aside>
+  <div class="stack">
+    <section class="panel"><div class="answer" id="answer"></div><p class="note" id="desc"></p></section>
+    <section class="panel">
+      <h2>The site</h2>
+      <p class="note" id="site"></p>
+      <div class="tbl"><table id="site-table"></table></div>
+    </section>
+    <section class="panel">
+      <h2>What each price response saves and costs over the year</h2>
+      <p class="note">Every strategy runs against the same 365 days of TAS1 5-minute prices and the same job interruptions.
+        Saving is against training flat out; lost GPU-hours are valued at the setting on the left.</p>
+      <div class="tbl"><table id="strategies"></table></div>
+    </section>
+    <section class="panel">
+      <h2>Daily cost of power</h2>
+      <p class="note">Each day's spend, training flat out and with every price response on. The spikes are the days
+        the price passed $1,000/MWh.</p>
+      <div class="plot" id="daily"></div>
+    </section>
+    <section class="panel">
+      <h2>TAS1 price duration</h2>
+      <p class="note" id="price-note"></p>
+      <div class="plot" id="duration"></div>
+      <div class="tbl"><table id="monthly"></table></div>
+    </section>
+    <section class="panel">
+      <h2>Tasmanian frequency over the year</h2>
+      <p class="note" id="freq-note"></p>
+      <div class="plot" id="freq-year"></div>
+    </section>
+    <section class="panel">
+      <h2>The largest frequency events, and what the UPS batteries could do</h2>
+      <p class="note">Each recorded event at the data's own resolution. With fast frequency response on, the UPS
+        batteries carry part of the IT load as frequency falls below the trigger, so the site's grid draw drops.
+        The Galaxy VXL is one-directional: it can stop drawing, not export.</p>
+      <div class="tbl"><table id="events"></table></div>
+      <label class="field-inline"><span>Event</span><select id="event"></select></label>
+      <div class="plot" id="event-hz"></div>
+      <div class="plot" id="event-mw"></div>
+    </section>
+    <section class="panel">
+      <h2>The training job's own swing, at site scale</h2>
+      <p class="note" id="swing-note"></p>
+      <div class="tbl"><table id="swing"></table></div>
+    </section>
+    <section class="panel">
+      <h2>Sources and assumptions</h2>
+      <div class="src" id="sources"></div>
+    </section>
+  </div>
+</main>
+<script type="module" src="views/site.js"></script>
+</body>
+</html>
