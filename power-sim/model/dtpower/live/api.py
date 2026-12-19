@@ -1,6 +1,6 @@
 """HTTP routes for the live site, mounted on the power-sim server under /api/live.
 
-    GET  /api/live/topology            the graph: assets, sources, racks (static; fetch once)
+    GET  /api/live/topology            the graph: assets, sources, racks, block layout plan (static; fetch once)
     GET  /api/live/summary             site totals, job, grid, losses, blocks, recent events
     GET  /api/live/assets?sheet=&ids=  per asset [kW, kvar, V, A, % rating, loss kW, status(, SoC %)]
     GET  /api/live/racks               per AI rack [id, DC kW, AC kW, % of max, lowest feed V, state]
@@ -71,7 +71,15 @@ def topology() -> dict:
         "settings": DEFAULTS,
         "commands": ["start", "stop", "checkpoint", "fail", "sag", "freq_event", "trip_tx", "restore_tx"],
         "freq_events": _freq_event_names(),
+        "plan": _plan(),
     }
+
+
+def _plan() -> dict | None:
+    """The schematic block layout built by tools/build_site_plan.py, if there is one."""
+    from .graph import DATA
+    p = DATA.with_name(DATA.stem + ".plan.json")
+    return json.loads(p.read_text()) if p.exists() else None
 
 
 def _freq_event_names() -> list:

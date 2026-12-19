@@ -3,10 +3,11 @@
 // the SLD sheets with live values on them (once the drawings are built, see drawings/README).
 
 import { fix, plot, mmss } from '../ui/plot.js';
+import { sitePlan } from '../ui/siteplan.js';
 
 const $ = (s, r = document) => r.querySelector(s);
 const API = '/api/live';
-const S = { topo: null, frame: null, tab: 'site', sel: { block: null, hall: null, rack: null, gpu: null, asset: null },
+const S = { topo: null, frame: null, tab: 'site', sel: { block: null, hall: null, rack: null, gpu: null, asset: null, at: null }, sp: null,
   hist: [], es: null, esUrl: '', sheet: null, svgIndex: null, sheetsFor: {} };
 
 const heat = (p) => {
@@ -32,7 +33,8 @@ async function post(path, body) {
 // ── stream ───────────────────────────────────────────────────────────────────
 
 function streamUrl() {
-  const q = new URLSearchParams({ hz: '4', racks: '1' });
+  const q = new URLSearchParams({ hz: S.tab === 'layout' ? '2' : '4', racks: '1' });
+  if (S.tab === 'layout' && S.sp) { q.set('assets', '1'); q.set('ids', S.sp.ids().join(',')); }
   if (S.sel.rack) q.set('rack', S.sel.rack);
   if (S.tab === 'sld' && S.sheet) { q.set('assets', '1'); q.set('sheet', sheetOf(S.sheet)?.sheet || ''); }
   if (S.tab === 'assets') q.set('assets', '1');
@@ -66,6 +68,29 @@ function onFrame() {
   if (S.tab === 'rack') renderRack(f.rack);
   if (S.tab === 'sld') paintSld(f.assets || {});
   if (S.tab === 'assets') renderAssets(f.assets || {});
+  if (S.tab === 'layout' && S.sp) S.sp.update({ assets: f.assets || {}, racks: f.racks || [] });
+}
+
+// ── block layout ─────────────────────────────────────────────────────────────
+
+function ensurePlan() {
+  if (S.sp || !S.topo.plan) {
+    if (!S.topo.plan) $('#plan').innerHTML = '<p class="note">No layout plan: run power-sim/tools/build_site_plan.py.</p>';
+    return;
+  }
+  S.sp = sitePlan($('#plan'), S.topo.plan, {
+    actions: [
+      { label: 'Open rack', when: (n) => n.rack, run: (n) => go({ tab: 'rack', rack: n.rack, gpu: null }) },
+      { label: 'Show on SLD', when: (n) => n.asset && S.sheetsFor[n.asset]?.length, run: (n) => showOnSld(n.asset) },
+      { label: 'Racks it feeds', when: (n) => n.asset && S.topo.racks.some((r) => r.feeds.some((f) => f.node === n.asset)),
+        run: (n) => { const r = S.topo.racks.find((x) => x.feeds.some((f) => f.node === n.asset)); go({ tab: 'floor', hall: r.hall, rack: null }); } },
+    ],
+    onPath: (path, sel) => {
+      S.sel.at = sel || path.at(-1);
+      writeHash();
+      connect();
+    },
+  });
 }
 
 // ── header figures and controls ──────────────────────────────────────────────
@@ -126,10 +151,19 @@ function go({ tab, ...sel }) {
   for (const b of document.querySelectorAll('#tabs button')) b.classList.toggle('on', b.dataset.tab === S.tab);
   for (const s of document.querySelectorAll('section.tab')) s.hidden = s.id !== `tab-${S.tab}`;
   if (S.tab === 'sld') openSheet(S.sheet);
-  const h = new URLSearchParams({ tab: S.tab, ...Object.fromEntries(Object.entries(S.sel).filter(([, v]) => v != null)) });
-  history.replaceState(null, '', `#${h}`);
+  if (S.tab === 'layout') {
+    const want = S.sel.at;   // building the plan reports the root; keep where the link pointed
+    ensurePlan();
+    if (S.sp && want && want !== (S.sp.selected || S.sp.path.at(-1))) S.sp.show([want]);
+  }
+  writeHash();
   connect();
   if (S.frame) onFrame();
+}
+
+function writeHash() {
+  const h = new URLSearchParams({ tab: S.tab, ...Object.fromEntries(Object.entries(S.sel).filter(([, v]) => v != null)) });
+  history.replaceState(null, '', `#${h}`);
 }
 
 function renderCrumbs() {
@@ -439,14 +473,14 @@ function renderAssets(assets) {
 function fromHash() {
   const h = new URLSearchParams(location.hash.slice(1));
   const sel = {};
-  for (const k of ['block', 'hall', 'rack', 'asset']) sel[k] = h.get(k) || null;
+  for (const k of ['block', 'hall', 'rack', 'asset', 'at']) sel[k] = h.get(k) || null;
   sel.gpu = h.get('gpu') ? +h.get('gpu') : null;
   return { tab: h.get('tab') || 'site', ...sel };
 }
 
 window.addEventListener('hashchange', () => {
   const want = fromHash();
-  if (want.tab !== S.tab || want.rack !== S.sel.rack || want.gpu !== S.sel.gpu || want.hall !== S.sel.hall) go(want);
+  if (want.tab !== S.tab || want.rack !== S.sel.rack || want.gpu !== S.sel.gpu || want.hall !== S.sel.hall || want.at !== S.sel.at) go(want);
 });
 
 (async function init() {

@@ -59,6 +59,7 @@
     <nav class="crumbs" id="crumbs"></nav>
     <nav class="tabs" id="tabs">
       <button data-tab="site" class="on">Site</button>
+      <button data-tab="layout">Layout</button>
       <button data-tab="floor">Racks</button>
       <button data-tab="rack">Rack</button>
       <button data-tab="sld">SLD</button>
@@ -72,6 +73,12 @@
       <div class="tbl"><table id="blocks"></table></div>
       <h2>Where the power goes</h2>
       <div class="tbl"><table id="losses"></table></div>
+    </section>
+    <section class="panel tab" id="tab-layout" hidden>
+      <h2>Block layout, live</h2>
+      <p class="note">The site, its blocks, and inside each block the power and UPS room, the IT hall and the mechanical
+        plant. Tap an area to open it, a rack or an asset to see its values. Colour is loading against rating.</p>
+      <div id="plan"></div>
     </section>
     <section class="panel tab" id="tab-floor" hidden>
       <h2>Every AI rack, live</h2>
@@ -95,6 +102,6 @@
   </div>
 </main>
 <script type="module" src="views/live.js"></script>
-<script type="module">import { collapsible } from './ui/collapse.js'; collapsible();</script>
+<script type="module">import { collapsible } from './ui/collapse.js'; collapsible(document.body, { narrowFold: 'aside > h3' });</script>
 </body>
 </html>

@@ -3,6 +3,7 @@
 //   import { collapsible } from './ui/collapse.js';
 //   collapsible();                          // every h2 in a section.panel, and aside > h3
 //   collapsible(el, { headings: 'h2' });    // or a chosen root and heading selector
+//   collapsible(document.body, { narrowFold: 'aside > h3' })   // start these folded on a phone
 //
 // Clicking a heading (or Enter/Space on it) folds everything after it up to the
 // next heading of the same level, so it works for a panel with one heading and
@@ -37,8 +38,18 @@ function body(h) {
   return out;
 }
 
+let narrowFold = null;
+const NARROW = '(max-width: 900px)';
+
+// Folded if the reader folded it; otherwise, on a narrow screen, if it is one of narrowFold.
+function isFolded(h) {
+  const v = state[keyOf(h)];
+  if (v != null) return !!v;
+  return !!(narrowFold && h.matches(narrowFold) && window.matchMedia(NARROW).matches);
+}
+
 function paint(h) {
-  const folded = !!state[keyOf(h)];
+  const folded = isFolded(h);
   h.classList.toggle('folded', folded);
   h.setAttribute('aria-expanded', String(!folded));
   for (const el of body(h)) el.classList.toggle('is-folded', folded);
@@ -46,8 +57,8 @@ function paint(h) {
 
 function toggle(h, folded) {
   const k = keyOf(h);
-  folded = folded ?? !state[k];
-  if (folded) state[k] = 1; else delete state[k];
+  folded = folded ?? !isFolded(h);
+  state[k] = folded ? 1 : 0;
   save(state);
   paint(h);
   if (!folded) window.dispatchEvent(new Event('resize'));
@@ -64,7 +75,8 @@ function mark(root, sel) {
   }
 }
 
-export function collapsible(root = document.body, { headings = DEFAULT_HEADINGS } = {}) {
+export function collapsible(root = document.body, { headings = DEFAULT_HEADINGS, narrowFold: nf = null } = {}) {
+  if (nf) narrowFold = nf;
   roots.push({ root, sel: headings });
   root.addEventListener('click', e => {
     const h = e.target.closest('.fold-head');
@@ -86,8 +98,7 @@ export function collapsible(root = document.body, { headings = DEFAULT_HEADINGS 
 
 export function collapseAll(folded) {
   for (const { root, sel } of roots) for (const h of root.querySelectorAll(sel)) {
-    const k = keyOf(h);
-    if (folded) state[k] = 1; else delete state[k];
+    state[keyOf(h)] = folded ? 1 : 0;
     paint(h);
   }
   save(state);
