@@ -61,6 +61,11 @@ RACKS = {
                     "provenance": {"source": "Lenovo: 135 kW TDP, 155 kW peak; HPE/Supermicro 132 kW. GPU up to "
                                              "1.4 kW (NVIDIA). Idle: NVIDIA says racks swing from about 30 % at idle",
                                    "verified": False, "note": "idle_kw = 30 % of max, an estimate"}},
+    "gb300-nvl72-142": {"label": "GB300 NVL72, 142 kW (RD110 design load)", "max_kw": 142.0, "idle_kw": 42.6,
+                        "gpus": 72,
+                        "provenance": {"source": "Schneider Electric RD110 one-line, 'AI racks (142 kW)'; NVIDIA "
+                                                 "Enterprise RA NVL72 AI Factory, 'up to 142 kW per rack'",
+                                       "verified": False, "note": "idle_kw = 30 % of max, an estimate"}},
     "vr200-nvl72-maxq": {"label": "Vera Rubin NVL72, Max-Q", "max_kw": 190.0, "idle_kw": 45.0, "gpus": 72,
                          "provenance": {"source": "Supply-chain estimate ~190 kW per rack", "verified": False,
                                         "note": "idle_kw estimated"}},

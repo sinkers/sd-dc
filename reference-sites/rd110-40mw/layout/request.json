@@ -1,0 +1,15 @@
+{
+  "_note": "dcforge request for one RD110 block (one 10 MW hall). The site is four identical halls; see README.md. Power trains A-D are RD110's four UPS lineups (3 x 1 MW each); every AI rack takes two of its eight power shelves from each lineup's busway, as in RD110 ('each AI rack 8 x 63 A, two from each of busways A-D'). racks_per_row 8 puts one RD110 rack group's eight AI racks on one row with its own four busways.",
+  "arch": "nvidia-dgx-superpod-gb300",
+  "sus": 6,
+  "power": {
+    "trains": ["A", "B", "C", "D"],
+    "topology": "distributed-redundant",
+    "rack_feed": "from-trains",
+    "train_rating_kw": 3000
+  },
+  "hall": {
+    "containment": "hac",
+    "racks_per_row": 8
+  }
+}

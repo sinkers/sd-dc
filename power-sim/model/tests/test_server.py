@@ -29,7 +29,7 @@ def post(url, body):
 
 def test_health_and_listing(base):
     assert get(base + "/healthz")["ok"]
-    assert [s["id"] for s in get(base + "/api/sims")] == ["bess-dr", "training-grid"]
+    assert [s["id"] for s in get(base + "/api/sims")] == ["bess-dr", "training-grid", "site-40mw"]
     comps = get(base + "/api/components")
     assert comps["ups"]["role"] == "conversion" and comps["bess"]["kind_proposed"]
 
