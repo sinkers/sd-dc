@@ -39,9 +39,10 @@ catalogue skip there and must be run locally after
 | [C8](#c8-liquid-cooling-hydraulics-and-plant) | Liquid cooling hydraulics and plant | Python, numpy (`liquid-twin/`) | Darcy–Weisbach, Newton network solve, ε-NTU | Checked; some inputs placeholder |
 | [C9](#c9-power-and-demand-response-simulation) | Grid, BESS, UPS, GPU load, demand response | Python, stdlib (`power-sim/`) | Energy balance per step; DP dispatch | Not on main yet (PR #3) |
 | [C10](#c10-heat-rejection-pue-and-water) | Heat rejection, PUE, water, peak demand, unit sizing | Python, stdlib (`cooling-sim/`) | Hourly 8,760 h; free-cooling band, Carnot-fraction COP, adiabatic evaporation; ASHRAE psychrometrics | Checked |
+| [C11](#c11-construction-sequence-and-servicing-access) | Construction sequence, servicing access | Python, stdlib + PyYAML (`skills/construction-sequence/`) | Working-day CPM schedule; bounding-box support and clearance screens | Checked (screens, not clash detection) |
 
 No commercial solver or power-systems package is used. Only C6 runs on an
-established third-party solver; C1–C5 and C7–C10 are this repository's own code.
+established third-party solver; C1–C5 and C7–C11 are this repository's own code.
 
 ---
 
@@ -324,6 +325,33 @@ part-load data.
 fan specific power), linear derate, pad effectiveness 0.75 and overspray 1.25,
 design air temperature rise 10 K: all grade L until vendor tables (Phase 4).
 Flat IT load. Pump flow increase on dry-cooler over-target hours not modelled.
+
+## C11. Construction sequence and servicing access
+
+**Decides** the order a site is built in, layer by layer, and whether each
+item keeps its service clearance once everything is in.
+
+**Engine.** `skills/construction-sequence/tools/sequence.py`: `schedule`
+(forward and backward pass on a working-day calendar; finish-to-start,
+start-to-start and finish-to-finish with lags; float and critical path),
+`supports` (a part may not start before what it sits on finishes),
+`access_zones` (clearance boxes round each item against every other solid),
+and `crane.check` (crane body, outrigger pads and spread, the route in, between
+set-ups and out, truck parking and idle time, against what stands on the day
+and the fence lines). `build.sh` runs every check before it writes a view and
+stops on any error.
+
+**Inputs.** A plan file per site (private), the model's part table from
+`model-review` and its linework from `extract_overlays.py`. Every duration
+carries a source; a task without one is refused.
+
+**Verification.** `cd skills/construction-sequence && python3 -m pytest tests`
+(21 tests): calendar with holidays, lags, milestones, cycles, refit and
+ground-up variants, the support, access and crane checks, on an invented site.
+
+**Limits.** Axis-aligned bounding boxes, so the support and access checks are
+screens that point at a place to look, not clash detection. No resource
+levelling. Durations are only as good as their source.
 
 ---
 
