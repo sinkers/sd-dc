@@ -22,3 +22,6 @@ where = ["model"]
 
 [tool.pytest.ini_options]
 testpaths = ["model/tests"]
+
+[tool.setuptools.package-data]
+dtcool = ["data/*.json"]

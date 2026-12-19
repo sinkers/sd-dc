@@ -5,6 +5,7 @@
     python3 -m dtcool check   <site>            # validate; list nulls and grade-L values
     python3 -m dtcool climate <site>            # climate QA, repeats, design points from the data
     python3 -m dtcool brief   <x.brief.json> -o <dir>   # write site.json from a brief
+    python3 -m dtcool compare <site> [--options ..] [--climates ..]   # technologies x climates
     python3 -m dtcool golden  [<sites dir>]     # golden cases in a private sites dir ($DTCOOL_SITES_DIR)
 
 <site> is a directory holding site.json, a site JSON file, a brief, or a name
@@ -56,6 +57,12 @@ def main(argv: list[str] | None = None) -> int:
     b = sub.add_parser("brief")
     b.add_argument("brief")
     b.add_argument("-o", "--out", required=True)
+    cp = sub.add_parser("compare", help="every technology option in every climate")
+    cp.add_argument("site")
+    cp.add_argument("--options", help="comma-separated option ids (default all)")
+    cp.add_argument("--climates", help="comma-separated climate ids (default all)")
+    cp.add_argument("--set", action="append", default=[], metavar="PATH=VALUE")
+    cp.add_argument("-o", "--out", default="out/compare")
     g = sub.add_parser("golden")
     g.add_argument("sites_dir", nargs="?")
     a = ap.parse_args(argv)
@@ -74,6 +81,19 @@ def main(argv: list[str] | None = None) -> int:
             print(golden.report(rows))
             fail |= any(r["status"] == "FAIL" for r in rows)
         return 1 if fail else 0
+
+    if a.cmd == "compare":
+        from . import compare
+        sf = params.load_site(a.site, sets=_sets(a.set, ap))
+        split = lambda x: [v.strip() for v in x.split(",")] if x else None  # noqa: E731
+        res = compare.compare(sf.data, sf.dir, split(a.options), split(a.climates),
+                              progress=lambda r: print(f"{r['climate']:10s} {r['option']:8s} PUE {r['pue']:.3f}  "
+                                                       f"WUE {r['wue_l_per_kwh']:.2f} L/kWh", file=sys.stderr))
+        out = Path(a.out)
+        out.mkdir(parents=True, exist_ok=True)
+        (out / "compare.json").write_text(json.dumps(_round(res), indent=1))
+        print(out / "compare.json")
+        return 0
 
     sf = params.load_site(a.site, sets=_sets(a.set, ap), unsets=a.unset)
     if a.cmd == "check":

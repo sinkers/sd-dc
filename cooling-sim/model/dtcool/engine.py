@@ -83,14 +83,14 @@ def _loop_point(h) -> dict:
 
 
 def _breakdown(h: dict) -> dict:
-    return {k: h[k] for k in ("it_kw", "comp_kw", "unit_fan_kw", "pump_kw", "terminal_fan_kw", "ups_loss_kw",
+    return {k: h[k] for k in ("it_kw", "comp_kw", "unit_fan_kw", "unit_aux_kw", "pump_kw", "terminal_fan_kw", "ups_loss_kw",
                               "mech_ups_loss_kw", "house_kw", "tx_loss_kw")}
 
 
 def run_year(s: Site, c: Climate, hourly: bool = False) -> dict:
     n = len(c)
     idx = c.local_index()
-    L = {lp.id: dict(comp_kwh=0.0, fan_kwh=0.0, water_l=0.0, comp_hours=0, free_hours=0, mixed_hours=0,
+    L = {lp.id: dict(comp_kwh=0.0, fan_kwh=0.0, aux_kwh=0.0, water_l=0.0, comp_hours=0, free_hours=0, mixed_hours=0,
                      mechanical_hours=0, pad_hours=0, peak_hour_l=0.0, hours_over_target=0, hours_over_limit=0,
                      t_supply_max_c=-1e9, day_l={}) for lp in s.loops}
     mon = [dict(site_mwh=0.0, water_kl=0.0, comp_hours={lp.id: 0 for lp in s.loops},
@@ -108,7 +108,7 @@ def run_year(s: Site, c: Climate, hourly: bool = False) -> dict:
         # V5: every loop rejects its heat plus the compressor input; the site total is its parts
         for lh in h["loops"]:
             resid = max(resid, abs(lh.unit.heat_rejected_kw - (lh.q_kw + lh.unit.comp_kw)))
-        parts = sum(h[k] for k in ("it_kw", "comp_kw", "unit_fan_kw", "pump_kw", "terminal_fan_kw", "ups_loss_kw",
+        parts = sum(h[k] for k in ("it_kw", "comp_kw", "unit_fan_kw", "unit_aux_kw", "pump_kw", "terminal_fan_kw", "ups_loss_kw",
                                    "mech_ups_loss_kw", "house_kw", "tx_loss_kw"))
         resid = max(resid, abs(h["site_kw"] - parts))
         all_free = True
@@ -116,6 +116,7 @@ def run_year(s: Site, c: Climate, hourly: bool = False) -> dict:
             a, u = L[lp.id], lh.unit
             a["comp_kwh"] += u.comp_kw
             a["fan_kwh"] += u.fan_kw
+            a["aux_kwh"] += u.aux_kw
             a["water_l"] += u.water_l
             a["comp_hours"] += u.comp_kw > 0
             a[f"{u.mode}_hours"] = a.get(f"{u.mode}_hours", 0) + 1
@@ -149,7 +150,7 @@ def run_year(s: Site, c: Climate, hourly: bool = False) -> dict:
                                    for lp, lh in zip(s.loops, h["loops"])}})
     loops = {}
     for lid, a in L.items():
-        loops[lid] = {"comp_mwh": a["comp_kwh"] / 1000, "fan_mwh": a["fan_kwh"] / 1000,
+        loops[lid] = {"comp_mwh": a["comp_kwh"] / 1000, "fan_mwh": a["fan_kwh"] / 1000, "aux_mwh": a["aux_kwh"] / 1000,
                       "comp_hours": a["comp_hours"], "free_hours": a.get("free_hours", 0),
                       "mixed_hours": a.get("mixed_hours", 0), "mechanical_hours": a.get("mechanical_hours", 0),
                       "pad_hours": a["pad_hours"], "water_ml": a["water_l"] / 1e6,

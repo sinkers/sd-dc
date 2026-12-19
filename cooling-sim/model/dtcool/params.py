@@ -91,6 +91,7 @@ CONSTANTS: dict[str, Param] = {
     "cp_air": Param("constants.cp_air", 1.006, "dry air specific heat near 300 K, kJ/kg.K (ASHRAE Fundamentals ch. 1)", "H"),
     "h_fg": Param("constants.h_fg", 2450.0, "latent heat of vaporisation of water near 20 C, kJ/kg (steam tables, rounded)", "H"),
     "kelvin": Param("constants.kelvin", 273.15, "definition", "H"),
+    "cp_water": Param("constants.cp_water", 4.186, "liquid water specific heat near 20 C, kJ/kg.K (steam tables)", "H"),
 }
 
 
@@ -289,6 +290,8 @@ class Node:
             if not isinstance(v, bool):
                 raise SiteFileError([f"{self._p(key)}: expected true or false, got {v!r}"])
             return v
+        if self._fb is not None and self._fb.has(key):
+            return self._fb.flag(key, default)
         if default is None:
             raise MissingParameter(self._p(key))
         return default

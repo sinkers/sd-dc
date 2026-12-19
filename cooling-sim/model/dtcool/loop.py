@@ -23,11 +23,8 @@ import math
 from dataclasses import dataclass
 
 from .params import Node
-from .units import Adiabatic, DryCooler, FreeCoolingChiller, UnitHour
+from .units import REGISTRY, Adiabatic, UnitHour, build
 
-FC_KEYS = ("fc_approach_full", "fc_approach_zero", "eta_carnot", "t_lift_evap", "t_lift_cond", "cop_min",
-           "cop_max", "chiller_fan_spec", "fan_floor", "ua_exp")
-DC_KEYS = ("dc_approach", "dc_fan_spec", "fan_floor", "ua_exp")
 
 
 @dataclass
@@ -56,24 +53,15 @@ class Loop:
 
         self.units_node = units = node.sub("units")
         self.type = units.text("type")
-        if self.type == "fc_chiller":
-            u = node.sub("units", fallback=root.sub("approach_band"))
-            self.inner = FreeCoolingChiller(formulation=units.text("formulation"),
-                                            **{k: u.num(k) for k in FC_KEYS},
-                                            rated_kw=u.num_opt("rated_kw"),
-                                            rating_ambient_c=u.num_opt("rating_ambient_c"),
-                                            derate_per_k=u.num_opt("derate_per_k"))
-        elif self.type == "dry_cooler":
-            u = node.sub("units", fallback=root.sub("dry_cooler"))
-            self.inner = DryCooler(**{k: u.num(k) for k in DC_KEYS}, rated_kw=u.num_opt("rated_kw"))
-        else:
+        if self.type not in REGISTRY:
             raise ValueError(f"loop {self.id}: unknown unit type {self.type!r}")
+        self.inner = build(self.type, node.sub("units", fallback=root.sub(REGISTRY[self.type].block)))
         self.model = units.text("model", self.type)
 
         ad = units.sub("adiabatic", fallback=root.sub("adiabatic"))
         self.unit = self.inner
         self.adiabatic = None
-        if ad.flag("enabled", False) and ad.text("strategy") != "off":
+        if ad.flag("enabled", False) and ad.text("strategy") != "off" and self.inner.basis == "db":
             strategy = ad.text("strategy")
             self.adiabatic = Adiabatic(
                 self.inner, strategy=strategy, effectiveness=ad.num("effectiveness"),
@@ -110,6 +98,8 @@ class Loop:
         return LoopHour(q, uh, self.pump_spec * base, self.tfan_spec * base, over_t, over_l)
 
     def air_on_design(self, t_db: float, t_wb: float) -> tuple[float, bool]:
+        if self.inner.basis == "wb":
+            return t_wb, False
         if self.adiabatic is None:
             return t_db, False
         return self.adiabatic.air_on(t_db, t_wb, self.t_sup, self.t_ret)
