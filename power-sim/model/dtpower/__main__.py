@@ -4,6 +4,7 @@
     python3 -m dtpower run bess-dr --scenario nsw-spike [--set BESS-1.capacity_kwh=800 ...]
     python3 -m dtpower model bess-dr          # the IndustroML model, as JSON
     python3 -m dtpower scenarios bess-dr
+    python3 -m dtpower export training-grid --out DIR   # JSON for a static copy of the viewer
 """
 
 from __future__ import annotations
@@ -36,6 +37,9 @@ def main(argv: list[str] | None = None) -> int:
     r.add_argument("--scenario")
     r.add_argument("--set", action="append", default=[], metavar="ASSET.KEY=VALUE")
     r.add_argument("--rows", action="store_true", help="include every time step, not just the summary")
+    e = sub.add_parser("export", help="write a simulation's description and default runs as JSON")
+    e.add_argument("sim", choices=SIMS)
+    e.add_argument("--out", required=True)
     for name in ("model", "scenarios"):
         sub.add_parser(name).add_argument("sim", choices=SIMS)
     a = ap.parse_args(argv)
@@ -44,6 +48,12 @@ def main(argv: list[str] | None = None) -> int:
         serve(a.host, a.port)
         return 0
     sim = SIMS[a.sim]
+    if a.cmd == "export":
+        if not hasattr(sim, "export"):
+            ap.error(f"{a.sim} has no export")
+        for f in sim.export(a.out):
+            print(f)
+        return 0
     if a.cmd == "model":
         print(json.dumps(sim.model(), indent=1))
     elif a.cmd == "scenarios":
