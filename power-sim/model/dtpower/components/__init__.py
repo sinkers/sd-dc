@@ -7,9 +7,9 @@ Roles, and the step signature each implies:
 
     source      step(net_kw, price, dt, up)      the grid; absorbs the balance
     bus         (none)                           a node where feeders meet
-    conversion  step(out_kw, dt, up) -> in_kw    UPS, and later PDU, transformer
+    conversion  step(out_kw, dt, up) -> in_kw    UPS, rack power shelves; later PDU, transformer
     storage     step(request_kw, dt, up) -> kW   BESS; positive supplies the bus
-    load        step(t, dt, price) -> kW         GPU servers
+    load        step(t, dt, price) -> kW         GPU servers, a training job
     controller  prepare(...), decide(...)        sets a storage asset's power
     generator   control(...), dispatch(...)      alternate supply to a bus, via its transfer switch
 """
@@ -23,12 +23,15 @@ from .generator import Generator
 from .gpu_load import GPUServerLoad
 from .grid import Grid
 from .price import PriceSignal
+from .power_shelf import PowerShelf
+from .training_job import TrainingJob
 from .ups import UPS
 
 # IndustroML asset kind -> component. A model's assets are instantiated
 # through this table, so a new component is usable by every simulation once it
 # is registered here.
-REGISTRY = {c.kind: c for c in (Grid, Busbar, BESS, UPS, GPUServerLoad, PriceController, Generator)}
+REGISTRY = {c.kind: c for c in (Grid, Busbar, BESS, UPS, GPUServerLoad, PriceController, Generator,
+                                    PowerShelf, TrainingJob)}
 
 __all__ = ["Battery", "BESS", "Busbar", "Converter", "Generator", "GPUServerLoad", "Grid", "PriceController",
-           "PriceSignal", "UPS", "REGISTRY"]
+           "PowerShelf", "PriceSignal", "TrainingJob", "UPS", "REGISTRY"]

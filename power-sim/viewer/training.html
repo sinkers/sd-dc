@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Power Sim: training run to grid</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Condensed:wght@500;600&family=JetBrains+Mono:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="ui/theme.css">
+<style>
+  main.tg { max-width: 1280px; margin: 0 auto; padding: 16px; display: grid; gap: 16px; grid-template-columns: 360px minmax(0, 1fr); }
+  @media (max-width: 900px) { main.tg { grid-template-columns: 1fr; } }
+  .tg aside, .tg section.panel { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 12px 14px; }
+  .tg aside h3 { font: 600 13px/1.2 var(--font-label, sans-serif); text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin: 14px 0 6px; }
+  .tg aside h3:first-child { margin-top: 0; }
+  .tg .answer { font-size: 15px; line-height: 1.45; }
+  .tg .answer b { font-family: var(--font-mono, monospace); }
+  .tg table { border-collapse: collapse; width: 100%; font-size: 13px; }
+  .tg th, .tg td { text-align: right; padding: 4px 8px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+  .tg th:first-child, .tg td:first-child { text-align: left; }
+  .tg td { font-family: var(--font-mono, monospace); }
+  .tg th { font-weight: 600; color: var(--muted); white-space: normal; vertical-align: bottom; }
+  .tg .tbl { overflow-x: auto; }
+  .tg tr.cfg td { font-weight: 600; }
+  .tg .plot { width: 100%; }
+  .tg .plot svg { width: 100%; display: block; }
+  .tg .plot text { font: 11px var(--font-mono, monospace); fill: var(--muted); }
+  .tg .plot .gridl { stroke: var(--line); stroke-width: 1; }
+  .tg .legend { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 12px; margin: 2px 0 6px; color: var(--muted); }
+  .tg .legend i { display: inline-block; width: 14px; height: 3px; margin-right: 5px; vertical-align: middle; }
+  .tg h2 { font-size: 16px; margin: 0 0 4px; }
+  .tg p.note { color: var(--muted); font-size: 13px; margin: 4px 0 8px; }
+  .tg .stack { display: grid; gap: 16px; min-width: 0; }
+  .tg .src { font-size: 12px; color: var(--muted); }
+  .tg aside .controls { display: flex; flex-direction: column; gap: 8px; }
+  .tg aside { align-self: start; }
+</style>
+</head>
+<body>
+<header class="bar">
+  <div class="bar-inner">
+    <div class="title">
+      <h1>Training run to grid</h1>
+      <span class="sub" id="current-scenario">Loading…</span>
+    </div>
+    <span class="grow"></span>
+    <label class="field-inline" for="scenario"><span>Scenario</span><select id="scenario"></select></label>
+    <span id="status" class="status"></span>
+    <a href="./" class="sub">Grid, BESS and UPS</a>
+    <a href="site.html" class="sub">40 MW site, a year</a>
+  </div>
+</header>
+<main class="tg">
+  <aside id="tg-settings"></aside>
+  <div class="stack">
+    <section class="panel"><div class="answer" id="answer"></div><p class="note" id="desc"></p></section>
+    <section class="panel">
+      <h2>One stretch of the run, every stage</h2>
+      <p class="note">Full resolution. What the job asks for, what the racks draw after the GPU floor and ramp limits,
+        what the power shelves take from the UPS, and what the grid sees.</p>
+      <div class="plot" id="zoom"></div>
+    </section>
+    <section class="panel">
+      <h2>What each smoothing layer leaves at the grid</h2>
+      <p class="note">The run repeated with the layers switched on one at a time. Figures are over the measurement
+        window; swing is the largest peak-to-peak in any 5 s; ramp is the largest change in any 1 s.</p>
+      <div class="tbl"><table id="layers"></table></div>
+      <div class="plot" id="whole"></div>
+    </section>
+    <section class="panel">
+      <h2>Oscillation at the grid</h2>
+      <p class="note">Amplitude of each frequency in the grid power, as a sinusoid would have it. The training
+        iteration shows as a peak at 1 / iteration time. Grid operators watch roughly 0.1 to 20 Hz; this chart covers
+        0.02 to 5 Hz.</p>
+      <div class="plot" id="spectrum"></div>
+    </section>
+    <section class="panel">
+      <h2>Stored energy</h2>
+      <p class="note">Shelf capacitor store (% of its usable energy) and the UPS battery's state of charge.</p>
+      <div class="plot" id="stores"></div>
+    </section>
+    <section class="panel">
+      <h2>The swing at each stage</h2>
+      <div class="tbl"><table id="stages"></table></div>
+      <p class="src" id="costs"></p>
+    </section>
+  </div>
+</main>
+<script type="module" src="views/training.js"></script>
+</body>
+</html>

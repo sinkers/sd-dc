@@ -24,7 +24,7 @@ dtpower = "dtpower.__main__:main"
 where = ["model"]
 
 [tool.setuptools.package-data]
-dtpower = ["data/*.json"]
+dtpower = ["data/*.json", "data/site/*.json", "data/tas/*.json", "data/tas/*.csv.gz", "data/tas/freq_events/*.csv"]
 
 [tool.pytest.ini_options]
 testpaths = ["model/tests"]

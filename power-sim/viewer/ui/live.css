@@ -1,0 +1,69 @@
+main.lv { max-width: 1440px; margin: 0 auto; padding: 12px 16px 40px; display: grid; gap: 16px; grid-template-columns: 300px minmax(0, 1fr); }
+@media (max-width: 900px) { main.lv { grid-template-columns: 1fr; } }
+.lv aside, .lv section.panel { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 12px 14px; }
+.lv aside { align-self: start; position: sticky; top: 8px; max-height: calc(100vh - 16px); overflow: auto; }
+.lv aside h3 { font: 600 12px/1.2 var(--font-label, sans-serif); text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin: 14px 0 6px; }
+.lv aside h3:first-child { margin-top: 0; }
+.lv .btns { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0; }
+.lv button { font: 500 13px var(--font-ui, sans-serif); padding: 5px 10px; border: 1px solid var(--line); border-radius: 6px; background: var(--bg); color: var(--ink); cursor: pointer; }
+.lv button:hover { border-color: var(--accent); }
+.lv button.on { background: var(--accent); color: #fff; border-color: var(--accent); }
+.lv button.warn { border-color: var(--alarm); }
+.lv .tog { display: flex; gap: 8px; align-items: center; font-size: 13px; margin: 3px 0; }
+.lv .field { display: flex; flex-direction: column; gap: 3px; font-size: 12px; color: var(--muted); margin-top: 6px; }
+.lv .field select, .lv select, .lv input { font: 13px var(--font-ui, sans-serif); padding: 4px 6px; border: 1px solid var(--line); border-radius: 6px; background: var(--bg); color: var(--ink); }
+.lv .events { list-style: none; padding: 0; margin: 0; font-size: 12px; max-height: 260px; overflow: auto; }
+.lv .events li { padding: 3px 0; border-bottom: 1px solid var(--line); }
+.lv .events b { font-family: var(--font-num, monospace); color: var(--muted); font-weight: 500; margin-right: 6px; }
+.lv .stack { display: grid; gap: 12px; min-width: 0; align-content: start; }
+.lv h2 { font-size: 15px; margin: 10px 0 4px; }
+.lv h2:first-child { margin-top: 0; }
+.lv p.note, .lv .note { color: var(--muted); font-size: 12.5px; margin: 2px 0 8px; }
+.lv table { border-collapse: collapse; width: 100%; font-size: 12.5px; }
+.lv th, .lv td { text-align: right; padding: 3px 8px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+.lv th:first-child, .lv td:first-child { text-align: left; }
+.lv td { font-family: var(--font-num, monospace); }
+.lv th { font-weight: 600; color: var(--muted); }
+.lv .tbl { overflow-x: auto; max-height: 70vh; }
+.lv tr.click { cursor: pointer; }
+.lv tr.click:hover td { background: color-mix(in srgb, var(--accent) 8%, transparent); }
+.lv .plot svg { width: 100%; display: block; }
+.lv .plot text { font: 11px var(--font-num, monospace); fill: var(--muted); }
+.lv .plot .gridl { stroke: var(--line); stroke-width: 1; }
+.lv .legend { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 12px; margin: 2px 0 4px; color: var(--muted); }
+.lv .legend i { display: inline-block; width: 14px; height: 3px; margin-right: 5px; vertical-align: middle; }
+.lv-kpis { max-width: 1440px; margin: 10px auto 0; padding: 0 16px; display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 8px; }
+.lv-kpis .k { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px; }
+.lv-kpis .v { font: 600 20px/1.2 var(--font-num, monospace); }
+.lv-kpis .l { font-size: 11.5px; color: var(--muted); }
+.lv-kpis .k.alarm { border-color: var(--alarm); }
+.lv-kpis .k.alarm .v { color: var(--alarm); }
+.lv .tabs { display: flex; gap: 4px; flex-wrap: wrap; }
+.lv .tabs button.on { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+.lv .crumbs { font-size: 13px; color: var(--muted); }
+.lv .crumbs a { color: var(--accent); cursor: pointer; text-decoration: none; }
+.lv .crumbs a:hover { text-decoration: underline; }
+.lv .halls { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 12px; }
+.lv .hall h4 { margin: 0 0 4px; font-size: 13px; }
+.lv .hall svg { width: 100%; display: block; background: var(--bg); border: 1px solid var(--line); border-radius: 6px; }
+.lv .hall rect.rk { cursor: pointer; stroke: var(--line); stroke-width: 20; }
+.lv .hall rect.rk.sel { stroke: var(--ink); stroke-width: 80; }
+.lv .hall rect.rk.failed { stroke: var(--alarm); stroke-width: 120; }
+.lv .gpus { display: grid; grid-template-columns: repeat(18, minmax(0, 1fr)); gap: 3px; margin: 6px 0 10px; }
+.lv .gpu { aspect-ratio: 1; border-radius: 3px; font: 9px/1 var(--font-num, monospace); display: flex; align-items: center; justify-content: center; color: #fff; cursor: pointer; }
+.lv .gpu.sel { outline: 2px solid var(--ink); outline-offset: 1px; }
+.lv .gpu.failed { background: var(--alarm) !important; }
+.lv .cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 14px; }
+.lv .pill { display: inline-block; font: 600 11px var(--font-ui, sans-serif); padding: 1px 7px; border-radius: 999px; background: var(--line); color: var(--ink); }
+.lv .pill.alarm { background: var(--alarm); color: #fff; }
+.lv .pill.ok { background: var(--ok); color: #fff; }
+.lv .sld-bar { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; margin-bottom: 8px; }
+.lv #sld { position: relative; overflow: hidden; border: 1px solid var(--line); border-radius: 6px; background: #fff; height: 72vh; cursor: grab; }
+.lv #sld svg { width: 100%; height: 100%; }
+.lv #sld .live-label { font-family: var(--font-num, monospace); pointer-events: none; }
+.lv #sld .live-label rect { fill: rgba(255, 255, 255, .88); stroke: #bbb; stroke-width: .15; }
+.lv #sld g.asset, .lv #sld g.conn { cursor: pointer; }
+.lv #sld g.hl > :not(text):not(title) { stroke: #e8590c !important; stroke-width: .5 !important; }
+.lv #sld g.hl.sel > :not(text):not(title) { stroke-width: .9 !important; }
+.lv #sld g.hl > text { fill: #c44100; }
+.lv a.lnk { color: var(--accent); cursor: pointer; }
