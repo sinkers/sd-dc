@@ -5,7 +5,11 @@
     GET  /api/sims                     the simulations, by id and title
     GET  /api/sims/<id>                one simulation: its model, asset schemas, scenarios
     POST /api/sims/<id>/run            {"scenario": id | "custom", "custom"?: {...}, "params": {...}} -> a run
+    GET|POST /api/live/...             the 40 MW site, live (see dtpower/live/api.py)
     GET  /*                            static viewer assets
+
+The live site is the exception: one running site shared by every viewer,
+streamed as server-sent events (still the standard library).
 
 Why plain HTTP and not the WebSocket the twins use: the twins hold a running
 model per visitor and stream it. Here a whole day solves in a few milliseconds,
@@ -77,7 +81,10 @@ class Handler(BaseHTTPRequestHandler):
         self._json({"error": message}, status)
 
     def do_GET(self) -> None:
-        path = self.path.split("?", 1)[0]
+        path, _, query = self.path.partition("?")
+        if path.startswith("/api/live"):
+            from .live import api as live
+            return live.get(self, path, query)
         if path == "/healthz":
             return self._json({"ok": True, "version": __version__})
         if path == "/api/components":
@@ -91,6 +98,16 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_POST(self) -> None:
         path = self.path.split("?", 1)[0]
+        if path.startswith("/api/live"):
+            from .live import api as live
+            length = int(self.headers.get("Content-Length") or 0)
+            if length > MAX_BODY:
+                return self._error(413, "request too large")
+            try:
+                body = json.loads(self.rfile.read(length) or b"{}")
+            except ValueError:
+                return self._error(400, "body must be JSON")
+            return live.post(self, path, body if isinstance(body, dict) else {})
         parts = path.strip("/").split("/")
         if len(parts) != 4 or parts[:2] != ["api", "sims"] or parts[3] != "run":
             return self._error(404, "not found")
@@ -132,7 +149,9 @@ class Handler(BaseHTTPRequestHandler):
 
 
 def make_server(host: str = "127.0.0.1", port: int = 8780) -> ThreadingHTTPServer:
-    return ThreadingHTTPServer((host, port), Handler)
+    httpd = ThreadingHTTPServer((host, port), Handler)
+    httpd.daemon_threads = True       # live streams end with the server
+    return httpd
 
 
 def serve(host: str = "127.0.0.1", port: int = 8780) -> None:

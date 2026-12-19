@@ -292,6 +292,52 @@ Click equipment on the diagram to open its settings on Config. Click an event
 in the report to jump to that moment on Simulation. Print works from any tab
 and includes the diagram, the trends and the report.
 
+## Live: the 40 MW site in real time
+
+`live.html` runs one simulated site in real time, shared by everyone viewing
+it: four RD110 blocks, 1,193 electrical assets from the IndustroML model, 192
+GB300 NVL72 racks from the dcforge layout, and one training job across all
+13,824 GPUs. Start it with `./serve.sh` (or `python -m dtpower serve`) and open
+`/live.html`.
+
+| Tab | What is on it |
+|---|---|
+| Site | Grid import, frequency, by-block totals, and where every kW goes (IT, shelves, cables, UPS, transformers, cooling) |
+| Racks | The four halls as laid out, every rack coloured by its power; totals by hall and row |
+| Rack | Inside one rack: 8 AC feeds, 8 power shelves, 18 compute and 9 switch trays, 72 GPUs with volts and amps each |
+| SLD | IndustroML's drawings with live kW, A, V and % loading at each asset; click an asset to trace everything upstream and downstream, and on to the racks it feeds |
+| All assets | Every asset's kW, kvar, V, A, % of rating, loss and state |
+
+The controls on the left drive the job (start, checkpoint, fail a GPU, stop),
+the grid (a voltage sag, a 110/11 kV transformer trip and restore, a recorded
+Tasmanian frequency event replayed in real time) and the smoothing (GPU floor
+and ramp limits, shelf energy storage, UPS input smoothing, UPS frequency
+response). The URL tracks the tab and selection, so a link opens on a rack or
+GPU.
+
+How it works (`model/dtpower/live/`):
+
+- `graph.py`: the site's electrical network, built by `tools/build_site_graph.py`
+  from the IndustroML model and the dcforge rack layout
+  (`data/site/rd110_40mw.json`). Normally open ties and generators are standby
+  sources; A/B-fed plant shares its load between live sources.
+- `electrical.py`: a backward/forward sweep each step. Backward sums P and Q up
+  the tree with cable, busway and transformer losses; forward carries voltage
+  down with cable and transformer drops. The 110/11 kV transformers have
+  on-load tap changers; UPS outputs are regulated.
+- `job.py`, `rack.py`: the training job's state machine and the part split
+  inside a rack (GPU, CPU, NVLink switch, the rest), on a 50 V DC busbar.
+- `runtime.py`: steps at 50 ms (about 15 ms of compute) using the same
+  PowerShelf and UPS components as the other simulations.
+- `api.py`: `GET /api/live/{topology,summary,assets,racks,rack/<id>,rollup/<level>,history}`,
+  `POST /api/live/{command,configure,reset}`, and `GET /api/live/stream`
+  (server-sent events, the views chosen by query string).
+
+The SLD sheets come from IndustroML's `--svg` output, copied in by
+`tools/build_live_drawings.py`. Every number is modelled, not measured: the
+stream is shaped so a site's real telemetry could replace the model asset by
+asset.
+
 ## Scenario timeline and report
 
 Every scenario, preset or not, appears on the **scenario timeline**. It has a
