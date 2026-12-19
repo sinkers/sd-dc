@@ -10,9 +10,8 @@ the cold aisle. The verdict flips exactly where the gap flow crosses zero:
     supply < demand  ->  hot air recirculates into the rack intakes, and intake
                          temperature climbs toward exhaust temperature
 
-AU01's hot aisle is open-topped, so this is not a leak around imperfect
-panels — it is the design's intended return path, and the balance is the whole
-question.
+In an open-top hot aisle this is not a leak around imperfect panels — it is
+the design's intended return path, and the balance is the whole question.
 
 Two refinements over the single-number version:
 

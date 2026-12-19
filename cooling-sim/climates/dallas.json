@@ -1,0 +1,24 @@
+{
+ "id": "dallas",
+ "name": "DALLAS/FT WORTH INTERNATIONAL AP",
+ "station": "722590-03927 DALLAS/FT WORTH INTERNATIONAL AP",
+ "country": "US",
+ "lat": 32.897,
+ "lon": -97.022,
+ "elevation_m": 165.7,
+ "tz_offset_h": -6,
+ "koppen": "Cfa",
+ "zone": "hot summer, humid",
+ "years": [
+  2022,
+  2023,
+  2024
+ ],
+ "source": "NOAA ISD-Lite hourly observations",
+ "licence": "public domain (US Government work)",
+ "gaps_filled_h": 15,
+ "observed_h": 26289,
+ "hours": 26304,
+ "gaps_over_6h": [],
+ "pressure_kpa": 99.35
+}

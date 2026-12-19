@@ -27,12 +27,12 @@ build.
 
 ```json
 {
-  "type": "hello", "schema_v": 1, "hall": "AU01",
+  "type": "hello", "schema_v": 1, "hall": "EXAMPLE",
   "dt": 0.5, "publish_hz": 10.0,
   "racks": [
     {"name": "A01", "row": "A", "position": 0, "design_kw": 0.0,
      "class": "spare", "zone": "cold_A_west"},
-    {"name": "A02", "row": "A", "position": 1, "design_kw": 36.75,
+    {"name": "A02", "row": "A", "position": 1, "design_kw": 40.0,
      "class": "b300", "zone": "cold_A_west"}
   ],
   "modules": [
@@ -40,7 +40,7 @@ build.
   ],
   "zones": ["cold_A_west", "cold_A_east", "cold_B_west", "cold_B_east"],
   "limits": {"allowable_c": 35.0, "recommended_c": 27.0},
-  "design_load_kw": 741.8, "installed_capacity_kw": 950.0
+  "design_load_kw": 747.0, "installed_capacity_kw": 950.0
 }
 ```
 

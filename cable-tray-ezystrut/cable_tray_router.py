@@ -35,7 +35,7 @@ Standards:
     - Support spacing per manufacturer load ratings
 
 Reference:
-    - AU01-2-ELE-xxx: NEMA3 600mm site runs, NEMA3 900mm TX-to-MSB
+    - Reference project electrical drawings: NEMA3 600mm site runs, NEMA3 900mm TX-to-MSB
     - EZYSTRUT CB4-750H cantilever brackets
     - 150x150 and 100x100 mounting posts with 400x400x10 base plates
     - 41x41 channel strut bracing
@@ -70,7 +70,7 @@ class TraySpec:
     finish: str = "G"      # G=pre-galv, H=HDG, SS=stainless
 
 
-# Ezystrut NEMA3 Ladder Tray (as used at AU01-2 and AU04)
+# Ezystrut NEMA3 Ladder Tray (as used on reference projects)
 NEMA3_600 = TraySpec(
     name="NEMA3 Cable Ladder 600mm",
     part_prefix="NEMA3-600",
@@ -79,7 +79,7 @@ NEMA3_600 = TraySpec(
     side_height=100,      # NEMA3 standard rail height
     cable_depth=75,
     thickness=2.0,
-    standard_length=6000, # 6m lengths per AU04 docs (39.6 kg per 6m)
+    standard_length=6000, # 6m standard lengths (39.6 kg per 6m)
     weight_per_m=6.6,     # 39.6 kg / 6m
     bend_radius=600,      # typically equal to width for NEMA
     load_ratings=[
@@ -164,7 +164,7 @@ class SupportSpec:
     description: str
 
 
-# Ezystrut supports from AU01-2 reference drawings
+# Ezystrut supports, example values from reference project drawings
 SUPPORTS = {
     "CB4-750H": SupportSpec(
         name="Cantilever Bracket CB4-750H",
@@ -273,7 +273,7 @@ class CableTrayRoute:
 
     def __init__(self, name: str, cable_load_kg_per_m: float = 30.0):
         self.name = name
-        self.cable_load = cable_load_kg_per_m  # from AU04 reference: 30 kg/m
+        self.cable_load = cable_load_kg_per_m  # default design load: 30 kg/m
         self.tray: Optional[TraySpec] = None
         self.segments: List[RouteSegment] = []
         self.supports: List[SupportPoint] = []
@@ -1172,7 +1172,7 @@ class FreeCADBuilder:
 def example_route():
     """
     Example: Route cable tray from outdoor substation to data hall MSB.
-    Based on AU01-2 George Town reference design.
+    Synthetic example geometry; not any particular site.
     """
     route = CableTrayRoute("TX1_to_MSB1", cable_load_kg_per_m=30)
     route.set_tray(NEMA3_600)

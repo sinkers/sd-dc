@@ -47,7 +47,7 @@ from . import telemetry
 from .params import RomParams
 from .profiles import ProfileConfig
 from .sim import SimEngine
-from .topology import HallSpec, from_cfd_export
+from .topology import HallSpec, load_hall
 
 log = logging.getLogger("dthall.server")
 
@@ -143,8 +143,8 @@ class TwinServer:
         profile_config: ProfileConfig | None = None,
     ):
         self.config = config or ServerConfig()
-        self.spec = spec or from_cfd_export()
-        self.params = params or RomParams.load()
+        self.spec = spec or load_hall()
+        self.params = params or RomParams.for_spec(self.spec)
         self.profile_config = profile_config
         self.sessions: dict[int, Session] = {}
         self._settled_state = None
@@ -307,7 +307,14 @@ class TwinServer:
     def _static(self, path: str):
         rel = "index.html" if path in ("", "/") else path.lstrip("/")
         root = VIEWER_ROOT.resolve()
-        target = (root / rel).resolve()
+        # The geometry bundle belongs to the hall, not the viewer: serve it from
+        # the hall directory when the hall has one.
+        hall_geometry = self.spec.notes.get("geometry")
+        if rel.startswith("geometry/") and hall_geometry:
+            root = Path(hall_geometry).resolve()
+            target = (root / rel[len("geometry/") :]).resolve()
+        else:
+            target = (root / rel).resolve()
         # Refuse anything that escapes the viewer directory.
         if not target.is_relative_to(root) or not target.is_file():
             return self._http(HTTPStatus.NOT_FOUND, b"not found\n")

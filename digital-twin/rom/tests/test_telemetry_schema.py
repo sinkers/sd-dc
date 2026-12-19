@@ -10,7 +10,7 @@ from dthall.sim import SimEngine
 
 @pytest.fixture(scope="module")
 def spec():
-    return topology.from_cfd_export()
+    return topology.load_hall("example")
 
 
 @pytest.fixture
@@ -141,7 +141,7 @@ def test_error_frames_are_serialisable():
 
 
 def test_worst_rack_agrees_with_the_verdict_and_ignores_empty_positions(spec):
-    """AU01's Concept-A schedule has three spare positions at 0 kW. They have a
+    """The example schedule has three spare positions at 0 kW. They have a
     real air temperature but no IT to protect, so the verdict skips them — and
     the headline "worst rack" must skip them too, or the HUD contradicts itself."""
     engine = SimEngine(spec, mode="manual")

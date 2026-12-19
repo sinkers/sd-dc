@@ -1,10 +1,8 @@
 # Liquid twin — two-loop DLC cooling
 
-A real-time model of the AU01 liquid side: DLC cold plates → CDU → dry coolers.
+A real-time model of a data hall's liquid side: DLC cold plates → CDU → dry coolers.
 Companion to [`../digital-twin/`](../digital-twin/), which does the air side of
 the same hall and which this deliberately does not touch.
-
-**Live: <https://au01-twin.dametech.net/loop/>**
 
 **Status: Phases 0–1, plus steady heat exchangers and the chiller plant, and
 the Phase 4 review viewer.** The hydraulic network solve, ε-NTU plate exchangers
@@ -32,8 +30,8 @@ CFD → reduced-model contract the air twin already uses.
 
 **Flow is an output, never an input.**
 
-The air-side CFD prescribes it — `case-au01/0.orig/U` puts a fixed mass flow on
-the fan wall patches. That is right for a steady design-point study and useless
+The air-side CFD prescribes it — it puts a fixed mass flow on the fan wall
+patches. That is right for a steady design-point study and useless
 for asking what a closed valve does, because a prescribed flow cannot
 redistribute. So every flow here is solved for:
 
@@ -122,8 +120,8 @@ the primary scenario rather than a stress case.
 ### Two open items
 
 - **The air/liquid split, still.** RD110 sharpened it rather than closing it: it
-  states 87 % liquid / 13 % air, but for a 142 kW GB300 NVL72, where AU01's
-  68 kW liquid + 36.75 kW air imply 65 % for B300 nodes. Different machines, and
+  states 87 % liquid / 13 % air, but for a 142 kW GB300 NVL72, where the example
+  site's 60 kW liquid + 32 kW air imply 65 % for B300 nodes. Different machines, and
   a 22-point gap is about a factor of three on the air load. RD110's plant is
   recorded under `plant.rd110` so the two can be compared without merging.
 - **Cold plate maximum inlet.** RD110's 40 °C is the design value, not the
@@ -339,8 +337,10 @@ it properly is a deliberate act.
 
 ## Deployment
 
-Published at **<https://au01-twin.dametech.net/loop/>**, sharing a host and a
-certificate with the air twin at `/`. Nothing else is shared: the viewer is
+Published at `/loop/` on the air twin's host, sharing a host and a certificate
+with the air twin at `/`. The host is not in this repo: `deploy/deploy.sh` takes
+`REGION`, `NAME`, `DOMAIN` and `KEYNAME`/`KEYFILE` from the environment or from a
+private env file named by `DEPLOY_ENV`. Nothing else is shared: the viewer is
 entirely static — HTML, one JS module, a 0.6 MB geometry bundle and a manifest
 carrying the solved hydraulics — so there is no service, no port and no Python
 on the server. `deploy/deploy.sh` is an rsync and a Caddy route.

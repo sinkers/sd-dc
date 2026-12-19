@@ -1,0 +1,24 @@
+{
+ "id": "phoenix",
+ "name": "PHOENIX SKY HARBOR INTL AIRPORT",
+ "station": "722780-23183 PHOENIX SKY HARBOR INTL AIRPORT",
+ "country": "US",
+ "lat": 33.428,
+ "lon": -112.004,
+ "elevation_m": 339.2,
+ "tz_offset_h": -7,
+ "koppen": "BWh",
+ "zone": "hot dry",
+ "years": [
+  2022,
+  2023,
+  2024
+ ],
+ "source": "NOAA ISD-Lite hourly observations",
+ "licence": "public domain (US Government work)",
+ "gaps_filled_h": 18,
+ "observed_h": 26286,
+ "hours": 26304,
+ "gaps_over_6h": [],
+ "pressure_kpa": 97.316
+}

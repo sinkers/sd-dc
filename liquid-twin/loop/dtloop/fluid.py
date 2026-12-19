@@ -11,7 +11,7 @@ next to the solver, the way `dthall/constants.py` can get away with for air.
 Provenance: the tables below are typical published values for 25 % PG by volume
 (ASHRAE Handbook - Fundamentals, ch. 31, and the Dow DOWFROST product tables
 agree to within a few percent over this range). They are **generic glycol
-data, not a fluid datasheet for the AU01 fill**, and are marked confidence L in
+data, not a fluid datasheet for any site's fill**, and are marked confidence L in
 loop_params.json for that reason. Replace them with the supplier's figures
 before any pressure-drop number is quoted to a vendor.
 

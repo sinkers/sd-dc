@@ -1,0 +1,229 @@
+{
+ "tolerance": 0,
+ "deck_gap": 600,
+ "grid_mm": 500,
+ "rules": [
+  {
+   "id": "X-01",
+   "kind": "must",
+   "type": "no_overlap",
+   "text": "No two objects occupy the same ground"
+  },
+  {
+   "id": "X-02",
+   "kind": "must",
+   "type": "inside_boundary",
+   "text": "Every plinth inside the fence",
+   "select": {
+    "items": "all",
+    "geom": "plinth"
+   }
+  },
+  {
+   "id": "X-03",
+   "kind": "must",
+   "type": "clearance",
+   "text": "Oil transformer to oil transformer 5,000, or a fire wall between",
+   "a": {
+    "tag": "oil"
+   },
+   "b": {
+    "tag": "oil"
+   },
+   "min": 5000,
+   "unless_walled": true,
+   "walled_min": 900
+  },
+  {
+   "id": "X-04",
+   "kind": "must",
+   "type": "clearance",
+   "text": "Oil transformer to combustible plant 10,000, or a fire wall between",
+   "a": {
+    "tag": "oil"
+   },
+   "b": {
+    "tag": "combustible"
+   },
+   "min": 10000,
+   "unless_walled": true
+  },
+  {
+   "id": "X-05",
+   "kind": "must",
+   "type": "clearance",
+   "text": "Fuel tank to protected place 3,000",
+   "a": {
+    "tag": "fuel"
+   },
+   "b": {
+    "building": "protected_place"
+   },
+   "min": 3000
+  },
+  {
+   "id": "X-06",
+   "kind": "feasibility",
+   "type": "clearance",
+   "text": "Fuel tank to building opening 1,500",
+   "a": {
+    "tag": "fuel"
+   },
+   "b": {
+    "opening_tag": "opening"
+   },
+   "min": 1500
+  },
+  {
+   "id": "X-07",
+   "kind": "feasibility",
+   "type": "clearance",
+   "text": "Tall plant to the fence: own height, 3,000 least",
+   "a": {
+    "tag": "tall"
+   },
+   "b": {
+    "boundary": true
+   },
+   "min_from": "height_of_a",
+   "floor": 3000,
+   "include_stacked": true
+  },
+  {
+   "id": "X-08",
+   "kind": "feasibility",
+   "type": "contained",
+   "text": "Bund 1,500 beyond each oil transformer",
+   "a": {
+    "tag": "oil"
+   },
+   "zone_tag": "bund",
+   "margin": 1500
+  },
+  {
+   "id": "X-09",
+   "kind": "feasibility",
+   "type": "face_zone",
+   "text": "Radiator face 3,000 clear",
+   "a": {
+    "tag": "gen"
+   },
+   "face": "radiator",
+   "depth": 3000,
+   "obstacles": [
+    {
+     "items": "all",
+     "geom": "plinth"
+    },
+    {
+     "fixed": "all"
+    },
+    {
+     "zone_tag": "pad"
+    }
+   ]
+  },
+  {
+   "id": "X-10",
+   "kind": "feasibility",
+   "type": "face_zone",
+   "text": "Chiller coil faces 2,000 clear of plant 2 m tall",
+   "a": {
+    "tag": "chiller"
+   },
+   "face": "coil",
+   "depth": 2000,
+   "obstacles": {
+    "items": "all",
+    "min_height": 2000,
+    "not_tag": "chiller"
+   }
+  },
+  {
+   "id": "X-11",
+   "kind": "feasibility",
+   "type": "clearance",
+   "text": "Service access around unit, generator and chiller 1,000",
+   "a": [
+    {
+     "tag": "unit"
+    },
+    {
+     "tag": "gen"
+    },
+    {
+     "tag": "chiller"
+    }
+   ],
+   "b": [
+    {
+     "items": "all",
+     "geom": "plinth"
+    },
+    {
+     "fixed": "all"
+    },
+    {
+     "zone_tag": "pad"
+    }
+   ],
+   "min": 1000
+  },
+  {
+   "id": "X-12",
+   "kind": "must",
+   "type": "route",
+   "text": "Loading route gate to door 4,000",
+   "from": [
+    "gate"
+   ],
+   "to": [
+    "door"
+   ],
+   "width": 4000
+  },
+  {
+   "id": "X-13",
+   "kind": "feasibility",
+   "type": "access_side",
+   "text": "Pad access strip 3,500",
+   "zone_tag": "pad",
+   "width": 3500
+  },
+  {
+   "id": "X-14",
+   "kind": "feasibility",
+   "type": "crane",
+   "text": "Installation order with a crane standing for every lift",
+   "base": [
+    8000,
+    7500
+   ],
+   "travel_width": 3500,
+   "overhead_clear": 3000,
+   "gates": [
+    "gate"
+   ],
+   "default_radius": 20000
+  },
+  {
+   "id": "X-15",
+   "kind": "must",
+   "type": "links_routed",
+   "text": "A tray route for every feeder"
+  },
+  {
+   "id": "X-16",
+   "kind": "feasibility",
+   "type": "stack",
+   "text": "Nothing is stacked",
+   "allow": []
+  },
+  {
+   "id": "X-17",
+   "kind": "must",
+   "type": "ontology",
+   "text": "Every relation of the ontology holds at its multiplicity"
+  }
+ ]
+}

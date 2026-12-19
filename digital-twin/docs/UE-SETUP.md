@@ -32,7 +32,7 @@ the README's quickstart. This is the presentation layer.
 ## 2. Create the project
 
 **[you]** *Games → Blank*, **Blueprint**, no starter content, project name
-`AU01Twin`, location `digital-twin/ue/`.
+`HallTwin`, location `digital-twin/ue/`.
 
 Then:
 
@@ -41,7 +41,7 @@ Then:
    - **WebSocket Networking** (built in) — the telemetry transport
    - **Niagara** (on by default) — airflow VFX
    - **JSON Blueprint Utilities** (built in) — parse frames in Blueprints
-2. Add a `.gitignore` at `digital-twin/ue/AU01Twin/`:
+2. Add a `.gitignore` at `digital-twin/ue/HallTwin/`:
    ```
    Binaries/
    Intermediate/
@@ -70,8 +70,8 @@ The CFD's STLs are unnamed triangle soup — no object names, no hierarchy. The
 whole binding strategy depends on names, so geometry is re-exported from the
 source FreeCAD model as glTF, which preserves them.
 
-Bring up the FreeCAD VM (see `vm-setup/`), open
-`DAME_AU01_Building.FCStd`, and run through the MCP bridge:
+Bring up the FreeCAD VM (see `vm-setup/`), open the hall's building model
+(`.FCStd`), and run through the MCP bridge:
 
 ```python
 exec(open('/path/to/digital-twin/ue-export/export_gltf.py').read())
@@ -175,7 +175,7 @@ disagrees — not a difference of opinion about the physics.
 
 1. Auto mode, training run at full B300 load. Hall is green, gap flow spilling
    cold air into the hot aisle (blue).
-2. Trip **W1**, then **W2**. Installed capacity falls to 475 kW against 742 kW of
+2. Trip **W1**, then **W2**. Installed capacity falls to 475 kW against ~750 kW of
    IT — there is no steady state.
 3. Watch the west cold zones go negative, the recirculation VFX reverse over the
    containment, and the west racks heat while the east racks stay comfortable.

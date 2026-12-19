@@ -37,11 +37,12 @@ catalogue skip there and must be run locally after
 | [C6](#c6-air-cooling-cfd) | Air cooling CFD | OpenFOAM v2406 (Docker) | RANS, k-ω SST, buoyant; ASHRAE TC9.9 | Checked; no mesh independence |
 | [C7](#c7-hall-thermal-digital-twin) | Hall thermal reduced-order model | Python, numpy; scipy to calibrate (`digital-twin/`) | 58-state lumped model, RK2 | Calibrated to C6 at one point |
 | [C8](#c8-liquid-cooling-hydraulics-and-plant) | Liquid cooling hydraulics and plant | Python, numpy (`liquid-twin/`) | Darcy–Weisbach, Newton network solve, ε-NTU | Checked; some inputs placeholder |
-| [C10](#c10-construction-sequence-and-servicing-access) | Construction sequence, servicing access | Python, stdlib + PyYAML (`skills/construction-sequence/`) | Working-day CPM schedule; bounding-box support and clearance screens | Checked (screens, not clash detection) |
 | [C9](#c9-power-and-demand-response-simulation) | Grid, BESS, UPS, GPU load, demand response | Python, stdlib (`power-sim/`) | Energy balance per step; DP dispatch | Not on main yet (PR #3) |
+| [C10](#c10-heat-rejection-pue-and-water) | Heat rejection, PUE, water, peak demand, unit sizing | Python, stdlib (`cooling-sim/`) | Hourly 8,760 h; free-cooling band, Carnot-fraction COP, adiabatic evaporation; ASHRAE psychrometrics | Checked |
+| [C11](#c11-construction-sequence-and-servicing-access) | Construction sequence, servicing access | Python, stdlib + PyYAML (`skills/construction-sequence/`) | Working-day CPM schedule; bounding-box support and clearance screens | Checked (screens, not clash detection) |
 
 No commercial solver or power-systems package is used. Only C6 runs on an
-established third-party solver; C1–C5 and C7–C9 are this repository's own code.
+established third-party solver; C1–C5 and C7–C11 are this repository's own code.
 
 ---
 
@@ -54,9 +55,9 @@ circuit that passes every check, and records why.
 `select_conductor.select()`. Example: `cable-sizing/example_cable_sizing.py`.
 
 **Method.** `cable-sizing/METHODOLOGY.md` (Rev A), with Section 3 and Section 4
-at Rev B (`METHODOLOGY-S3-RevB.md`, `METHODOLOGY-S4-RevB.md`). Every figure in
+at Rev B (project revisions, kept in the private config repo). Every figure in
 Section 4 is marked with its source class (table value, clause rule, published
-answer, DAME convention, third-party cross-check). The order of checks is
+answer, house convention, third-party cross-check). The order of checks is
 Section 2 of the methodology: design current, device, rating factors,
 capacity, voltage drop, short circuit, earth fault loop, PE, neutral.
 
@@ -85,9 +86,10 @@ reports what is transcribed. Synthetic stand-ins in `cable-sizing/tests/fixtures
 - AS/NZS 3000 Table 5.1 (minimum PE size) and the maximum Zs tables are not
   transcribed, so the earth-fault step stops at an `OpenItem`.
 - mV/A·m tables not transcribed (independent cross-check only).
-- `spec-exchange/ASK-003` (transcribe the Section 3 base rating tables) is
-  recorded as OPEN, but the tables are present in the licensed `data/` and the
-  Appendix A and B cases that depend on them pass. Close the record, or say
+- The spec-exchange question asking for the Section 3 base rating tables
+  to be transcribed is recorded as OPEN in the
+  private config repo, but the tables are present in the licensed `data/` and
+  the Appendix A and B cases that depend on them pass. Close the record, or say
   what is still missing.
 - Not yet behind the service; see C2.
 
@@ -139,7 +141,7 @@ service should be checked against C1 until the service moves onto it.
 `board_design_current`, `true_power_factor`, `distortion_factor`,
 `triplen_neutral_current`, `unbalance_neutral_current`, `neutral_current`.
 
-**Method.** Methodology Section 3 Rev B (`cable-sizing/METHODOLOGY-S3-RevB.md`):
+**Method.** Methodology Section 3 Rev B (kept privately):
 displacement and distortion power factor, triplen harmonics adding in the
 neutral, AS/NZS 3000 cl. 3.5.2 "substantial harmonics" at 40 %.
 
@@ -164,7 +166,7 @@ clearances, span choice, and the sizing hand-off. No comparison with a vendor
 span table under test.
 
 **Open item.** `cable-tray-ezystrut/cable_tray_router.py`, the earlier
-hand-scripted router, hard-codes span and load ratings from the AU01-2 drawing
+hand-scripted router, hard-codes span and load ratings from a project drawing
 set. `trays/` replaces it for calculation; the old file is kept for its FreeCAD
 geometry. Those hard-coded ratings are vendor figures in a tracked file.
 
@@ -192,17 +194,18 @@ standard the project specifies.
 ## C6. Air cooling CFD
 
 **Decides** whether the supply air keeps rack intakes inside ASHRAE limits, for
-one cabinet slice (`case`), the AU01 hall (`case-hall`) and the AU01 single
-room (`case-au01`).
+one cabinet slice (`case`) and a 1 MW hall (`case-hall`). A customer project's
+single-room case is kept, with its findings, in the private config repo.
 
 **Engine.** OpenFOAM v2406 in Docker (`opencfd/openfoam-default:2406`,
 `cfd-cabinet-cooling/run.sh`). `buoyantSimpleFoam` (steady) for `case` and
-`case-hall`; `buoyantPimpleFoam` (transient) for `case-au01`, which did not
-converge steady. k-ω SST, blockMesh and snappyHexMesh, air as an ideal gas
+`case-hall`; `buoyantPimpleFoam` (transient) where a case does not converge
+steady. k-ω SST, blockMesh and snappyHexMesh, air as an ideal gas
 (cp 1005 J/kg·K, Pr 0.71). Post-processing in Python and matplotlib.
 
-**Method and limits.** `cfd-cabinet-cooling/README.md`, `FINDINGS-AU01.md`
-(assumptions register with confidence grading), `MODEL-REVIEW.md`. ASHRAE
+**Method and limits.** `cfd-cabinet-cooling/README.md`,
+`MODEL-REVIEW.md`; the project case's assumptions register (with confidence
+grading) is kept privately. ASHRAE
 TC9.9 A1 limits in `plot_metrics.py`; A1–A4 in `plot_hall.py`.
 
 **Verification.**
@@ -213,8 +216,8 @@ TC9.9 A1 limits in `plot_metrics.py`; A1–A4 in `plot_hall.py`.
   the adiabatic energy balance); the run that produced the original was
   overwritten.
 
-**Open items.** No mesh independence study (50 mm cells). AU01 peak
-temperatures are not grid converged; means are (`FINDINGS-AU01.md`). Fan walls
+**Open items.** No mesh independence study (50 mm cells). Hall peak
+temperatures are not grid converged; means are. Fan walls
 are boundary conditions, not machines; surfaces adiabatic, dry air. No tests
 run the solver; solved output (2.3 GB) is in S3, not git.
 
@@ -232,7 +235,7 @@ hot-aisle entrainment; exhaust from a quasi-steady UA balance), `model.HallModel
 **Calibration.** `calibrate.fit` (least squares) to the case-hall CFD (C6);
 parameters in `params_calibrated.json`. Method and scope: `digital-twin/docs/ROM.md`.
 
-**Verification.** `cd digital-twin && python3 -m pytest rom/tests` (119
+**Verification.** `cd digital-twin && python3 -m pytest rom/tests` (124
 tests). The validation gate (`rom/tests/test_validation_gate.py`) holds every
 rack's mean intake within 0.21 K of the CFD, flows within 0.0 %, energy
 closing to 0.00 %. It reads the CFD probes from a committed extract
@@ -284,7 +287,46 @@ GPU load over a day; battery dispatch by perfect-foresight dynamic programming;
 AEMO prices. Standard library only, no load flow, fault level or dynamics.
 To be added here when it merges.
 
-## C10. Construction sequence and servicing access
+## C10. Heat rejection, PUE and water
+
+**Decides** heat-rejection units per loop at the design point (with
+redundancy), site peak demand at the design point and in the worst hour of the
+climate year, annual energy and PUE, and water use of adiabatic pre-cooling
+(annual, monthly, peak day, peak hour).
+
+**Engine.** `cooling-sim/model/dtcool/`, standard library only. Entry points
+`engine.run`, `engine.size`; CLI `python3 -m dtcool run|size`.
+
+| Element | Where |
+|---|---|
+| Free-cooling chiller, `approach_band`: free fraction between supply − 5 K and return − 2 K; COP = η_Carnot Te/(Tc − Te) clamped; fan cube law with floor | `units/fc_chiller.FreeCoolingChiller` |
+| Dry cooler: fixed approach, floating supply, hours over target and limit | `units/dry_cooler.DryCooler` |
+| Adiabatic pads: t_on = t_db − ε(t_db − t_wb) limited by max drop; water = ṁ_air cp Δt / h_fg × overspray; strategies E1/E2 | `units/adiabatic.Adiabatic` |
+| Capacity derate above rating ambient; sizing: peak duty = heat × (1 + ride-through/recharge), duty = ⌈peak/capacity⌉, + n | `units/base.derated`, `loop.Loop.size` |
+| Site hour: UPS, mechanical UPS and transformer losses, house load | `site.Site.hour` |
+| Psychrometrics (ASHRAE Fundamentals 2017 ch. 1: Hyland–Wexler, wet bulb eq. 33/35) | `psychro` |
+| Climate QA, design points from data, multi-year spread | `climate.qa`, `climate.design_points`, `engine.run` |
+
+**Inputs.** A site file per site, every value with source and grade; nulls
+refuse when used (`params.py`). Public tests use the synthetic reference sites
+(`reference-sites/`) through `brief.convert` and `synthclimate.generate`; the
+converter's L-grade defaults are one table, `brief.DEFAULTS`. Project site
+files and climates are in the private config repo.
+
+**Verification.** `cd cooling-sim && PYTHONPATH=model python3 -m pytest model/tests`.
+Unit models and sizing worked by hand; V5 energy balance (heat rejected = loop
+heat + compressor input, site kW = sum of its parts, within 1 W) every hour on
+every reference site. The port reproduces the reference options model and a
+project's water, compressor and sizing figures within 0.7 % (V1–V4, run with
+`DTCOOL_SITES_DIR` set; they skip in CI). Checked, not verified against vendor
+part-load data.
+
+**Placeholders.** Unit formulation constants (approach band, Carnot fraction,
+fan specific power), linear derate, pad effectiveness 0.75 and overspray 1.25,
+design air temperature rise 10 K: all grade L until vendor tables (Phase 4).
+Flat IT load. Pump flow increase on dry-cooler over-target hours not modelled.
+
+## C11. Construction sequence and servicing access
 
 **Decides** the order a site is built in, layer by layer, and whether each
 item keeps its service clearance once everything is in.
@@ -330,6 +372,7 @@ and dry cooler figures C8 cites), `site/`, `vm-setup/`.
 | Ezystrut tray catalogue | C4 | `tools/data_pull_vendor.sh` |
 | Solved CFD cases | C6 (C7 uses the committed extract) | `cfd-cabinet-cooling/README.md` |
 | Rev B piping benchmark | C5 | project data, `piping/private/` |
+| Project site files, climates and golden figures | C10 | private config repo, `cooling-sim/`; set `DTCOOL_SITES_DIR` |
 
 The standards are Standards Australia copyright and the catalogues are vendor
 data; the code that reads them is open, the tables are not.

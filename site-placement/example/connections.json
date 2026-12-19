@@ -1,0 +1,18 @@
+{
+ "tray_z": 5000,
+ "standoff": 600,
+ "avoid": "plinth",
+ "kinds": {
+  "feeder": {
+   "cores": 12,
+   "csa_mm2": 500,
+   "kg_per_mm2_m": 0.00896,
+   "cost_per_kg": 10
+  },
+  "pipe": {
+   "route": "direct",
+   "cost_per_m": 300,
+   "count": 2
+  }
+ }
+}

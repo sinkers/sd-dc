@@ -1,0 +1,369 @@
+{
+ "meta": {
+  "format": "IndustroML-Ontology",
+  "version": "0.2",
+  "name": "50 MW AI hall, yard plant",
+  "note": "Synthetic. Classes of plant and what each connects to. Multiplicity reads from : to. A relation with routed: false is recorded and checked but not drawn as a link or costed. 'kind' is a link kind in connections.json; 'kinds' of a class are IndustroML asset kinds, matched to the catalogue's 'kind'."
+ },
+ "classes": [
+  {
+   "id": "utility",
+   "name": "Utility connection",
+   "where": "external",
+   "points": [
+    "UTILITY-A",
+    "UTILITY-B"
+   ],
+   "min": 2
+  },
+  {
+   "id": "mv-switchboard",
+   "name": "MV switchboard",
+   "where": "yard",
+   "kinds": [
+    "switchboard"
+   ],
+   "labels": [
+    "hv"
+   ]
+  },
+  {
+   "id": "transformer",
+   "name": "Transformer",
+   "where": "yard",
+   "kinds": [
+    "transformer"
+   ]
+  },
+  {
+   "id": "generator",
+   "name": "Generator",
+   "where": "yard",
+   "kinds": [
+    "generator"
+   ]
+  },
+  {
+   "id": "power-train",
+   "name": "Power train",
+   "where": "yard",
+   "kinds": [
+    "ups"
+   ],
+   "note": "UPS and LV switchboard module"
+  },
+  {
+   "id": "hall-inlet",
+   "name": "Hall busway inlet",
+   "where": "hall",
+   "points": [
+    "INLET-N1",
+    "INLET-N2",
+    "INLET-N3",
+    "INLET-N4",
+    "INLET-N5",
+    "INLET-N6",
+    "INLET-N7",
+    "INLET-N8",
+    "INLET-N9",
+    "INLET-N10",
+    "INLET-N11",
+    "INLET-N12",
+    "INLET-S1",
+    "INLET-S2",
+    "INLET-S3",
+    "INLET-S4",
+    "INLET-S5",
+    "INLET-S6",
+    "INLET-S7",
+    "INLET-S8",
+    "INLET-S9",
+    "INLET-S10",
+    "INLET-S11",
+    "INLET-S12"
+   ]
+  },
+  {
+   "id": "dry-cooler",
+   "name": "Dry cooler",
+   "where": "yard",
+   "kinds": [
+    "dry_cooler"
+   ]
+  },
+  {
+   "id": "fw-pumps",
+   "name": "Facility water pump plant",
+   "where": "yard",
+   "kinds": [
+    "pump"
+   ],
+   "labels": [
+    "facility-water"
+   ]
+  },
+  {
+   "id": "fw-entry",
+   "name": "Facility water entry",
+   "where": "hall",
+   "points": [
+    "FW-E1",
+    "FW-E2",
+    "FW-E3",
+    "FW-W1",
+    "FW-W2",
+    "FW-W3"
+   ],
+   "note": "CDU row header"
+  },
+  {
+   "id": "chiller",
+   "name": "Chiller",
+   "where": "yard",
+   "kinds": [
+    "chiller"
+   ]
+  },
+  {
+   "id": "chw-pumps",
+   "name": "Chilled water pump plant",
+   "where": "yard",
+   "kinds": [
+    "pump"
+   ],
+   "labels": [
+    "chilled-water"
+   ]
+  },
+  {
+   "id": "chw-entry",
+   "name": "Chilled water entry",
+   "where": "hall",
+   "points": [
+    "CHW-W",
+    "CHW-E"
+   ],
+   "note": "air handling for the 10 % of heat left in air"
+  },
+  {
+   "id": "fuel-tank",
+   "name": "Bulk fuel tank",
+   "where": "yard",
+   "kinds": [
+    "tank"
+   ]
+  },
+  {
+   "id": "carrier",
+   "name": "Carrier network",
+   "where": "external",
+   "points": [
+    "CARRIER-1",
+    "CARRIER-2"
+   ],
+   "min": 2
+  },
+  {
+   "id": "mmr",
+   "name": "Meet-me room",
+   "where": "hall",
+   "points": [
+    "MMR-1",
+    "MMR-2"
+   ],
+   "min": 2
+  }
+ ],
+ "relations": [
+  {
+   "id": "mv-incomer",
+   "domain": "electrical",
+   "from": "utility",
+   "to": "mv-switchboard",
+   "multiplicity": "1:1",
+   "type": "cable",
+   "medium": "ac_hv_3ph",
+   "connector": "high_voltage",
+   "kind": "MV",
+   "service": "MV incomer",
+   "to_port": "in",
+   "to_role": "in"
+  },
+  {
+   "id": "mv-feeder",
+   "domain": "electrical",
+   "from": "mv-switchboard",
+   "to": "transformer",
+   "multiplicity": "1:N",
+   "type": "cable",
+   "medium": "ac_hv_3ph",
+   "connector": "high_voltage",
+   "kind": "MV",
+   "service": "MV feeder",
+   "from_port": "out",
+   "to_port": "mv",
+   "from_role": "out",
+   "to_role": "in"
+  },
+  {
+   "id": "tx-lv",
+   "domain": "electrical",
+   "from": "transformer",
+   "to": "power-train",
+   "multiplicity": "1:1",
+   "type": "cable",
+   "medium": "ac_lv_3ph",
+   "connector": "low_voltage",
+   "kind": "LV-5000A",
+   "service": "LV 5,000 A",
+   "from_port": "lv",
+   "to_port": "tx",
+   "from_role": "out",
+   "to_role": "in"
+  },
+  {
+   "id": "gen-lv",
+   "domain": "electrical",
+   "from": "generator",
+   "to": "power-train",
+   "multiplicity": "1:1",
+   "type": "cable",
+   "medium": "ac_lv_3ph",
+   "connector": "low_voltage",
+   "kind": "LV-5000A",
+   "service": "LV 5,000 A standby",
+   "from_port": "lv",
+   "to_port": "gen",
+   "from_role": "out",
+   "to_role": "in"
+  },
+  {
+   "id": "pt-inlet",
+   "domain": "electrical",
+   "from": "power-train",
+   "to": "hall-inlet",
+   "multiplicity": "1:1",
+   "type": "cable",
+   "medium": "ac_lv_3ph",
+   "connector": "low_voltage",
+   "kind": "LV-4000A",
+   "service": "LV 4,000 A",
+   "from_port": "out",
+   "from_role": "out"
+  },
+  {
+   "id": "pt-fw-pumps",
+   "domain": "electrical",
+   "from": "power-train",
+   "to": "fw-pumps",
+   "multiplicity": "N:M",
+   "type": "cable",
+   "medium": "ac_lv_3ph",
+   "connector": "low_voltage",
+   "service": "LV mechanical supply",
+   "routed": false,
+   "note": "not routed in this example"
+  },
+  {
+   "id": "pt-chw-pumps",
+   "domain": "electrical",
+   "from": "power-train",
+   "to": "chw-pumps",
+   "multiplicity": "N:M",
+   "type": "cable",
+   "medium": "ac_lv_3ph",
+   "connector": "low_voltage",
+   "service": "LV mechanical supply",
+   "routed": false,
+   "note": "not routed in this example"
+  },
+  {
+   "id": "fw-cooler",
+   "domain": "mechanical",
+   "from": "dry-cooler",
+   "to": "fw-pumps",
+   "multiplicity": "N:1",
+   "assign": "balanced",
+   "type": "pipe",
+   "medium": "pipe_welded",
+   "connector": "fluid",
+   "kind": "FW-DN150",
+   "service": "Facility water",
+   "size": "DN150",
+   "from_port": "pipe",
+   "to_port": "coolers"
+  },
+  {
+   "id": "fw-hall",
+   "domain": "mechanical",
+   "from": "fw-pumps",
+   "to": "fw-entry",
+   "multiplicity": "1:1",
+   "type": "pipe",
+   "medium": "pipe_welded",
+   "connector": "fluid",
+   "kind": "FW-DN350",
+   "service": "Facility water",
+   "size": "DN350",
+   "from_port": "out"
+  },
+  {
+   "id": "chw-chiller",
+   "domain": "mechanical",
+   "from": "chiller",
+   "to": "chw-pumps",
+   "multiplicity": "N:1",
+   "assign": "balanced",
+   "type": "pipe",
+   "medium": "pipe_welded",
+   "connector": "fluid",
+   "kind": "CHW-DN250",
+   "service": "Chilled water",
+   "size": "DN250",
+   "from_port": "pipe",
+   "to_port": "chillers"
+  },
+  {
+   "id": "chw-hall",
+   "domain": "mechanical",
+   "from": "chw-pumps",
+   "to": "chw-entry",
+   "multiplicity": "1:1",
+   "type": "pipe",
+   "medium": "pipe_welded",
+   "connector": "fluid",
+   "kind": "CHW-DN400",
+   "service": "Chilled water",
+   "size": "DN400",
+   "from_port": "out"
+  },
+  {
+   "id": "diesel",
+   "domain": "mechanical",
+   "from": "fuel-tank",
+   "to": "generator",
+   "multiplicity": "1:N",
+   "type": "pipe",
+   "medium": "pipe_welded",
+   "connector": "fluid",
+   "kind": "FUEL-DN50",
+   "service": "Diesel",
+   "size": "DN50",
+   "from_port": "out",
+   "to_port": "fuel"
+  },
+  {
+   "id": "carrier-fibre",
+   "domain": "data",
+   "from": "carrier",
+   "to": "mmr",
+   "multiplicity": "1:1",
+   "type": "data_link",
+   "medium": "ethernet_fiber",
+   "connector": "data",
+   "kind": "FIBRE",
+   "service": "Carrier fibre",
+   "note": "two diverse entries"
+  }
+ ]
+}

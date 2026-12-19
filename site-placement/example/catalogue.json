@@ -1,0 +1,124 @@
+{
+ "types": {
+  "TX": {
+   "body": [
+    2000,
+    2500
+   ],
+   "plinth": [
+    3500,
+    2500
+   ],
+   "height": 2500,
+   "tags": [
+    "hv",
+    "oil"
+   ],
+   "lift": {
+    "radius": 18000
+   },
+   "ports": {
+    "lv": [
+     0,
+     0,
+     2000
+    ]
+   },
+   "verified": false,
+   "note": "invented"
+  },
+  "UNIT": {
+   "body": [
+    12000,
+    3000
+   ],
+   "plinth": [
+    12600,
+    3600
+   ],
+   "height": 4000,
+   "tags": [
+    "unit",
+    "tall",
+    "combustible"
+   ],
+   "lift": {
+    "radius": 14000
+   },
+   "ports": {
+    "in": [
+     -5000,
+     1000,
+     4000
+    ],
+    "out": [
+     4000,
+     1000,
+     4000
+    ]
+   },
+   "verified": false,
+   "note": "invented"
+  },
+  "GEN": {
+   "body": [
+    8000,
+    3000
+   ],
+   "plinth": [
+    8600,
+    3600
+   ],
+   "height": 4000,
+   "tags": [
+    "gen",
+    "tall",
+    "combustible",
+    "fuel"
+   ],
+   "lift": {
+    "radius": 12000
+   },
+   "ports": {
+    "lv": [
+     3500,
+     0,
+     4000
+    ]
+   },
+   "faces": {
+    "radiator": "-x"
+   },
+   "verified": false,
+   "note": "invented"
+  },
+  "CHILLER": {
+   "body": [
+    5000,
+    2200
+   ],
+   "height": 2500,
+   "tags": [
+    "chiller"
+   ],
+   "lift": {
+    "radius": 20000
+   },
+   "ports": {
+    "pipe": [
+     2500,
+     0,
+     1000
+    ]
+   },
+   "faces": {
+    "coil": [
+     "+y",
+     "-y"
+    ]
+   },
+   "verified": false,
+   "note": "invented"
+  }
+ }
+}

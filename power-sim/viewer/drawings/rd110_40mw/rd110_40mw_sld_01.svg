@@ -1,0 +1,817 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="841mm" height="594mm" viewBox="0 0 841 594" data-kind="sld" data-sheet="1" data-title="ELECTRICAL SINGLE LINE DIAGRAM - 110/11 kV INTAKE" data-number="RD110-40MW-IML-01">
+<title>ELECTRICAL SINGLE LINE DIAGRAM - 110/11 kV INTAKE</title>
+<style>.sheet{fill:none;stroke-linecap:round;stroke-linejoin:round}text{font-family:Arial,Helvetica,sans-serif;white-space:pre}.L-0{stroke:#000000;stroke-width:0.088}text.L-0,.fill.L-0{fill:#000000;stroke:none}.L-E-BUSBAR{stroke:#000000;stroke-width:0.353}text.L-E-BUSBAR,.fill.L-E-BUSBAR{fill:#000000;stroke:none}.L-E-CABLE-TEXT{stroke:#0000ff;stroke-width:0.063}text.L-E-CABLE-TEXT,.fill.L-E-CABLE-TEXT{fill:#0000ff;stroke:none}.L-E-DEVICE{stroke:#000000;stroke-width:0.088}text.L-E-DEVICE,.fill.L-E-DEVICE{fill:#000000;stroke:none}.L-E-ENCL{stroke:#808080;stroke-width:0.063;stroke-dasharray:3.5 1.5;stroke-linecap:butt}text.L-E-ENCL,.fill.L-E-ENCL{fill:#808080;stroke:none}.L-E-EQUIP{stroke:#000000;stroke-width:0.088}text.L-E-EQUIP,.fill.L-E-EQUIP{fill:#000000;stroke:none}.L-E-HV{stroke:#ff0000;stroke-width:0.123}text.L-E-HV,.fill.L-E-HV{fill:#ff0000;stroke:none}.L-E-LV{stroke:#000000;stroke-width:0.123}text.L-E-LV,.fill.L-E-LV{fill:#000000;stroke:none}.L-E-TAG{stroke:#000000;stroke-width:0.088}text.L-E-TAG,.fill.L-E-TAG{fill:#000000;stroke:none}.L-E-TEXT{stroke:#000000;stroke-width:0.063}text.L-E-TEXT,.fill.L-E-TEXT{fill:#000000;stroke:none}.L-P-EQUIP{stroke:#000000;stroke-width:0.176}text.L-P-EQUIP,.fill.L-P-EQUIP{fill:#000000;stroke:none}.L-P-INST{stroke:#000000;stroke-width:0.088}text.L-P-INST,.fill.L-P-INST{fill:#000000;stroke:none}.L-P-LINE{stroke:#000000;stroke-width:0.176}text.L-P-LINE,.fill.L-P-LINE{fill:#000000;stroke:none}.L-P-LINE-TEXT{stroke:#000000;stroke-width:0.063}text.L-P-LINE-TEXT,.fill.L-P-LINE-TEXT{fill:#000000;stroke:none}.L-P-SIGNAL{stroke:#000000;stroke-width:0.063;stroke-dasharray:3.5 1.5;stroke-linecap:butt}text.L-P-SIGNAL,.fill.L-P-SIGNAL{fill:#000000;stroke:none}.L-P-TAG{stroke:#000000;stroke-width:0.088}text.L-P-TAG,.fill.L-P-TAG{fill:#000000;stroke:none}.L-P-TEXT{stroke:#000000;stroke-width:0.063}text.L-P-TEXT,.fill.L-P-TEXT{fill:#000000;stroke:none}.L-P-VALVE{stroke:#000000;stroke-width:0.088}text.L-P-VALVE,.fill.L-P-VALVE{fill:#000000;stroke:none}.L-SHEET-BORDER{stroke:#000000;stroke-width:0.088}text.L-SHEET-BORDER,.fill.L-SHEET-BORDER{fill:#000000;stroke:none}.L-SHEET-TEXT{stroke:#000000;stroke-width:0.063}text.L-SHEET-TEXT,.fill.L-SHEET-TEXT{fill:#000000;stroke:none}.L-SHEET-TITLE{stroke:#000000;stroke-width:0.123}text.L-SHEET-TITLE,.fill.L-SHEET-TITLE{fill:#000000;stroke:none}</style>
+<rect class="paper" width="841" height="594" fill="#fff"/>
+<g class="sheet">
+<g class="sheet-border">
+<polygon points="0,594 841,594 841,0 0,0" class="L-SHEET-BORDER"/>
+<polygon points="20,584 831,584 831,10 20,10" class="L-SHEET-BORDER" style="stroke-width:0.7"/>
+<line x1="20" y1="10" x2="20" y2="0" class="L-SHEET-BORDER"/>
+<line x1="20" y1="584" x2="20" y2="594" class="L-SHEET-BORDER"/>
+<text x="45.34" y="5" font-size="4.19" text-anchor="middle" class="L-SHEET-TEXT"><tspan dy="1.5">1</tspan></text>
+<text x="45.34" y="589" font-size="4.19" text-anchor="middle" class="L-SHEET-TEXT"><tspan dy="1.5">1</tspan></text>
+<line x1="70.69" y1="10" x2="70.69" y2="0" class="L-SHEET-BORDER"/>
+<line x1="70.69" y1="584" x2="70.69" y2="594" class="L-SHEET-BORDER"/>
+<text x="96.03" y="5" font-size="4.19" text-anchor="middle" class="L-SHEET-TEXT"><tspan dy="1.5">2</tspan></text>
+<text x="96.03" y="589" font-size="4.19" text-anchor="middle" class="L-SHEET-TEXT"><tspan dy="1.5">2</tspan></text>
+<line x1="121.38" y1="10" x2="121.38" y2="0" class="L-SHEET-BORDER"/>
+<line x1="121.38" y1="584" x2="121.38" y2="594" class="L-SHEET-BORDER"/>
+<text x="146.72" y="5" font-size="4.19" text-anchor="middle" class="L-SHEET-TEXT"><tspan dy="1.5">3</tspan></text>
+<text x="146.72" y="589" font-size="4.19" text-anchor="middle" class="L-SHEET-TEXT"><tspan dy="1.5">3</tspan></text>
+<line x1="172.06" y1="10" x2="172.06" y2="0" class="L-SHEET-BORDER"/>
+<line x1="172.06" y1="584" x2="172.06" y2="594" class="L-SHEET-BORDER"/>
+<text x="197.41" y="5" font-size="4.19" text-anchor="middle" class="L-SHEET-TEXT"><tspan dy="1.5">4</tspan></text>
+<text x="197.41" y="589" font-size="4.19" text-anchor="middle" class="L-SHEET-TEXT"><tspan dy="1.5">4</tspan></text>
+<line x1="222.75" y1="10" x2="222.75" y2="0" class="L-SHEET-BORDER"/>
+<line x1="222.75" y1="584" x2="222.75" y2="594" class="L-SHEET-BORDER"/>
+<text x="248.09" y="5" font-size="4.19" text-anchor="middle" class="L-SHEET-TEXT"><tspan dy="1.5">5</tspan></text>
+<text x="248.09" y="589" font-size="4.19" text-anchor="middle" class="L-SHEET-TEXT"><tspan dy="1.5">5</tspan></text>
+<line x1="273.44" y1="10" x2="273.44" y2="0" class="L-SHEET-BORDER"/>
+<line x1="273.44" y1="584" x2="273.44" y2="594" class="L-SHEET-BORDER"/>
+<text x="298.78" y="5" font-size="4.19" text-anchor="middle" class="L-SHEET-TEXT"><tspan dy="1.5">6</tspan></text>
+<text x="298.78" y="589" font-size="4.19" text-anchor="middle" class="L-SHEET-TEXT"><tspan dy="1.5">6</tspan></text>
+<line x1="324.12" y1="10" x2="324.12" y2="0" class="L-SHEET-BORDER"/>
+<line x1="324.12" y1="584" x2="324.12" y2="594" class="L-SHEET-BORDER"/>
+<text x="349.47" y="5" font-size="4.19" text-anchor="middle" class="L-SHEET-TEXT"><tspan dy="1.5">7</tspan></text>
+<text x="349.47" y="589" font-size="4.19" text-anchor="middle" class="L-SHEET-TEXT"><tspan dy="1.5">7</tspan></text>
+<line x1="374.81" y1="10" x2="374.81" y2="0" class="L-SHEET-BORDER"/>
+<line x1="374.81" y1="584" x2="374.81" y2="594" class="L-SHEET-BORDER"/>
+<text x="400.16" y="5" font-size="4.19" text-anchor="middle" class="L-SHEET-TEXT"><tspan dy="1.5">8</tspan></text>
+<text x="400.16" y="589" font-size="4.19" text-anchor="middle" class="L-SHEET-TEXT"><tspan dy="1.5">8</tspan></text>
+<line x1="425.5" y1="10" x2="425.5" y2="0" class="L-SHEET-BORDER"/>
+<line x1="425.5" y1="584" x2="425.5" y2="594" class="L-SHEET-BORDER"/>
+<text x="450.84" y="5" font-size="4.19" text-anchor="middle" class="L-SHEET-TEXT"><tspan dy="1.5">9</tspan></text>
+<text x="450.84" y="589" font-size="4.19" text-anchor="middle" class="L-SHEET-TEXT"><tspan dy="1.5">9</tspan></text>
+<line x1="476.19" y1="10" x2="476.19" y2="0" class="L-SHEET-BORDER"/>
+<line x1="476.19" y1="584" x2="476.19" y2="594" class="L-SHEET-BORDER"/>
+<text x="501.53" y="5" font-size="4.19" text-anchor="middle" class="L-SHEET-TEXT"><tspan dy="1.5">10</tspan></text>
+<text x="501.53" y="589" font-size="4.19" text-anchor="middle" class="L-SHEET-TEXT"><tspan dy="1.5">10</tspan></text>
+<line x1="526.88" y1="10" x2="526.88" y2="0" class="L-SHEET-BORDER"/>
+<line x1="526.88" y1="584" x2="526.88" y2="594" class="L-SHEET-BORDER"/>
+<text x="552.22" y="5" font-size="4.19" text-anchor="middle" class="L-SHEET-TEXT"><tspan dy="1.5">11</tspan></text>
+<text x="552.22" y="589" font-size="4.19" text-anchor="middle" class="L-SHEET-TEXT"><tspan dy="1.5">11</tspan></text>
+<line x1="577.56" y1="10" x2="577.56" y2="0" class="L-SHEET-BORDER"/>
+<line x1="577.56" y1="584" x2="577.56" y2="594" class="L-SHEET-BORDER"/>
+<text x="602.91" y="5" font-size="4.19" text-anchor="middle" class="L-SHEET-TEXT"><tspan dy="1.5">12</tspan></text>
+<text x="602.91" y="589" font-size="4.19" text-anchor="middle" class="L-SHEET-TEXT"><tspan dy="1.5">12</tspan></text>
+<line x1="628.25" y1="10" x2="628.25" y2="0" class="L-SHEET-BORDER"/>
+<line x1="628.25" y1="584" x2="628.25" y2="594" class="L-SHEET-BORDER"/>
+<text x="653.59" y="5" font-size="4.19" text-anchor="middle" class="L-SHEET-TEXT"><tspan dy="1.5">13</tspan></text>
+<text x="653.59" y="589" font-size="4.19" text-anchor="middle" class="L-SHEET-TEXT"><tspan dy="1.5">13</tspan></text>
+<line x1="678.94" y1="10" x2="678.94" y2="0" class="L-SHEET-BORDER"/>
+<line x1="678.94" y1="584" x2="678.94" y2="594" class="L-SHEET-BORDER"/>
+<text x="704.28" y="5" font-size="4.19" text-anchor="middle" class="L-SHEET-TEXT"><tspan dy="1.5">14</tspan></text>
+<text x="704.28" y="589" font-size="4.19" text-anchor="middle" class="L-SHEET-TEXT"><tspan dy="1.5">14</tspan></text>
+<line x1="729.62" y1="10" x2="729.62" y2="0" class="L-SHEET-BORDER"/>
+<line x1="729.62" y1="584" x2="729.62" y2="594" class="L-SHEET-BORDER"/>
+<text x="754.97" y="5" font-size="4.19" text-anchor="middle" class="L-SHEET-TEXT"><tspan dy="1.5">15</tspan></text>
+<text x="754.97" y="589" font-size="4.19" text-anchor="middle" class="L-SHEET-TEXT"><tspan dy="1.5">15</tspan></text>
+<line x1="780.31" y1="10" x2="780.31" y2="0" class="L-SHEET-BORDER"/>
+<line x1="780.31" y1="584" x2="780.31" y2="594" class="L-SHEET-BORDER"/>
+<text x="805.66" y="5" font-size="4.19" text-anchor="middle" class="L-SHEET-TEXT"><tspan dy="1.5">16</tspan></text>
+<text x="805.66" y="589" font-size="4.19" text-anchor="middle" class="L-SHEET-TEXT"><tspan dy="1.5">16</tspan></text>
+<line x1="831" y1="10" x2="831" y2="0" class="L-SHEET-BORDER"/>
+<line x1="831" y1="584" x2="831" y2="594" class="L-SHEET-BORDER"/>
+<line x1="20" y1="10" x2="10" y2="10" class="L-SHEET-BORDER"/>
+<line x1="831" y1="10" x2="841" y2="10" class="L-SHEET-BORDER"/>
+<text x="15" y="33.92" font-size="4.19" text-anchor="middle" class="L-SHEET-TEXT"><tspan dy="1.5">A</tspan></text>
+<text x="836" y="33.92" font-size="4.19" text-anchor="middle" class="L-SHEET-TEXT"><tspan dy="1.5">A</tspan></text>
+<line x1="20" y1="57.83" x2="10" y2="57.83" class="L-SHEET-BORDER"/>
+<line x1="831" y1="57.83" x2="841" y2="57.83" class="L-SHEET-BORDER"/>
+<text x="15" y="81.75" font-size="4.19" text-anchor="middle" class="L-SHEET-TEXT"><tspan dy="1.5">B</tspan></text>
+<text x="836" y="81.75" font-size="4.19" text-anchor="middle" class="L-SHEET-TEXT"><tspan dy="1.5">B</tspan></text>
+<line x1="20" y1="105.67" x2="10" y2="105.67" class="L-SHEET-BORDER"/>
+<line x1="831" y1="105.67" x2="841" y2="105.67" class="L-SHEET-BORDER"/>
+<text x="15" y="129.58" font-size="4.19" text-anchor="middle" class="L-SHEET-TEXT"><tspan dy="1.5">C</tspan></text>
+<text x="836" y="129.58" font-size="4.19" text-anchor="middle" class="L-SHEET-TEXT"><tspan dy="1.5">C</tspan></text>
+<line x1="20" y1="153.5" x2="10" y2="153.5" class="L-SHEET-BORDER"/>
+<line x1="831" y1="153.5" x2="841" y2="153.5" class="L-SHEET-BORDER"/>
+<text x="15" y="177.42" font-size="4.19" text-anchor="middle" class="L-SHEET-TEXT"><tspan dy="1.5">D</tspan></text>
+<text x="836" y="177.42" font-size="4.19" text-anchor="middle" class="L-SHEET-TEXT"><tspan dy="1.5">D</tspan></text>
+<line x1="20" y1="201.33" x2="10" y2="201.33" class="L-SHEET-BORDER"/>
+<line x1="831" y1="201.33" x2="841" y2="201.33" class="L-SHEET-BORDER"/>
+<text x="15" y="225.25" font-size="4.19" text-anchor="middle" class="L-SHEET-TEXT"><tspan dy="1.5">E</tspan></text>
+<text x="836" y="225.25" font-size="4.19" text-anchor="middle" class="L-SHEET-TEXT"><tspan dy="1.5">E</tspan></text>
+<line x1="20" y1="249.17" x2="10" y2="249.17" class="L-SHEET-BORDER"/>
+<line x1="831" y1="249.17" x2="841" y2="249.17" class="L-SHEET-BORDER"/>
+<text x="15" y="273.08" font-size="4.19" text-anchor="middle" class="L-SHEET-TEXT"><tspan dy="1.5">F</tspan></text>
+<text x="836" y="273.08" font-size="4.19" text-anchor="middle" class="L-SHEET-TEXT"><tspan dy="1.5">F</tspan></text>
+<line x1="20" y1="297" x2="10" y2="297" class="L-SHEET-BORDER"/>
+<line x1="831" y1="297" x2="841" y2="297" class="L-SHEET-BORDER"/>
+<text x="15" y="320.92" font-size="4.19" text-anchor="middle" class="L-SHEET-TEXT"><tspan dy="1.5">G</tspan></text>
+<text x="836" y="320.92" font-size="4.19" text-anchor="middle" class="L-SHEET-TEXT"><tspan dy="1.5">G</tspan></text>
+<line x1="20" y1="344.83" x2="10" y2="344.83" class="L-SHEET-BORDER"/>
+<line x1="831" y1="344.83" x2="841" y2="344.83" class="L-SHEET-BORDER"/>
+<text x="15" y="368.75" font-size="4.19" text-anchor="middle" class="L-SHEET-TEXT"><tspan dy="1.5">H</tspan></text>
+<text x="836" y="368.75" font-size="4.19" text-anchor="middle" class="L-SHEET-TEXT"><tspan dy="1.5">H</tspan></text>
+<line x1="20" y1="392.67" x2="10" y2="392.67" class="L-SHEET-BORDER"/>
+<line x1="831" y1="392.67" x2="841" y2="392.67" class="L-SHEET-BORDER"/>
+<text x="15" y="416.58" font-size="4.19" text-anchor="middle" class="L-SHEET-TEXT"><tspan dy="1.5">J</tspan></text>
+<text x="836" y="416.58" font-size="4.19" text-anchor="middle" class="L-SHEET-TEXT"><tspan dy="1.5">J</tspan></text>
+<line x1="20" y1="440.5" x2="10" y2="440.5" class="L-SHEET-BORDER"/>
+<line x1="831" y1="440.5" x2="841" y2="440.5" class="L-SHEET-BORDER"/>
+<text x="15" y="464.42" font-size="4.19" text-anchor="middle" class="L-SHEET-TEXT"><tspan dy="1.5">K</tspan></text>
+<text x="836" y="464.42" font-size="4.19" text-anchor="middle" class="L-SHEET-TEXT"><tspan dy="1.5">K</tspan></text>
+<line x1="20" y1="488.33" x2="10" y2="488.33" class="L-SHEET-BORDER"/>
+<line x1="831" y1="488.33" x2="841" y2="488.33" class="L-SHEET-BORDER"/>
+<text x="15" y="512.25" font-size="4.19" text-anchor="middle" class="L-SHEET-TEXT"><tspan dy="1.5">L</tspan></text>
+<text x="836" y="512.25" font-size="4.19" text-anchor="middle" class="L-SHEET-TEXT"><tspan dy="1.5">L</tspan></text>
+<line x1="20" y1="536.17" x2="10" y2="536.17" class="L-SHEET-BORDER"/>
+<line x1="831" y1="536.17" x2="841" y2="536.17" class="L-SHEET-BORDER"/>
+<text x="15" y="560.08" font-size="4.19" text-anchor="middle" class="L-SHEET-TEXT"><tspan dy="1.5">M</tspan></text>
+<text x="836" y="560.08" font-size="4.19" text-anchor="middle" class="L-SHEET-TEXT"><tspan dy="1.5">M</tspan></text>
+<line x1="20" y1="584" x2="10" y2="584" class="L-SHEET-BORDER"/>
+<line x1="831" y1="584" x2="841" y2="584" class="L-SHEET-BORDER"/>
+<line x1="420.5" y1="594" x2="420.5" y2="584" class="L-SHEET-BORDER" style="stroke-width:0.5"/>
+<line x1="420.5" y1="0" x2="420.5" y2="10" class="L-SHEET-BORDER" style="stroke-width:0.5"/>
+<line x1="0" y1="297" x2="20" y2="297" class="L-SHEET-BORDER" style="stroke-width:0.5"/>
+<line x1="841" y1="297" x2="831" y2="297" class="L-SHEET-BORDER" style="stroke-width:0.5"/>
+</g>
+<g class="sheet-title-block">
+<polygon points="661,584 831,584 831,520 661,520" class="L-SHEET-BORDER" style="stroke-width:0.5"/>
+<polygon points="661,534 831,534 831,520 661,520" class="L-SHEET-BORDER"/>
+<text x="664" y="527" font-size="6.98" class="L-SHEET-TITLE"><tspan dy="2.5">ILLUSTRATIVE</tspan></text>
+<text x="828" y="527" font-size="2.46" text-anchor="end" class="L-SHEET-TITLE"><tspan dy="0.88">FROM PUBLIC RD110 - FOR REVIEW, NOT FOR CONSTRUCTION</tspan></text>
+<polygon points="661,554 831,554 831,534 661,534" class="L-SHEET-BORDER"/>
+<text x="662.2" y="535.2" font-size="2.23" class="L-SHEET-TEXT"><tspan dy="1.6">TITLE</tspan></text>
+<text x="664" y="543.5" font-size="6.28" class="L-SHEET-TITLE"><tspan dy="-1.35">40 MW GB300 SITE (4 X RD110)</tspan></text>
+<text x="664" y="550" font-size="4.47" class="L-SHEET-TITLE"><tspan dy="-0.96">ELECTRICAL SINGLE LINE DIAGRAM - 110/11 KV INTAKE</tspan></text>
+<polygon points="661,567 689,567 689,554 661,554" class="L-SHEET-BORDER"/>
+<text x="662.2" y="555.2" font-size="2.23" class="L-SHEET-TEXT"><tspan dy="1.6">DRAWN</tspan></text>
+<text x="662.8" y="565.2" font-size="3.91" class="L-SHEET-TITLE"><tspan dy="-0.84">IndustroML</tspan></text>
+<polygon points="689,567 717,567 717,554 689,554" class="L-SHEET-BORDER"/>
+<text x="690.2" y="555.2" font-size="2.23" class="L-SHEET-TEXT"><tspan dy="1.6">CHECKED</tspan></text>
+<polygon points="717,567 745,567 745,554 717,554" class="L-SHEET-BORDER"/>
+<text x="718.2" y="555.2" font-size="2.23" class="L-SHEET-TEXT"><tspan dy="1.6">APPROVED</tspan></text>
+<polygon points="745,567 775,567 775,554 745,554" class="L-SHEET-BORDER"/>
+<text x="746.2" y="555.2" font-size="2.23" class="L-SHEET-TEXT"><tspan dy="1.6">DATE</tspan></text>
+<text x="746.8" y="565.2" font-size="3.91" class="L-SHEET-TITLE"><tspan dy="-0.84">2026-12-19</tspan></text>
+<polygon points="775,567 831,567 831,554 775,554" class="L-SHEET-BORDER"/>
+<text x="776.2" y="555.2" font-size="2.23" class="L-SHEET-TEXT"><tspan dy="1.6">PROJECT</tspan></text>
+<text x="776.8" y="565.2" font-size="3.91" class="L-SHEET-TITLE"><tspan dy="-0.84">40 MW GB300 (4 x RD110)</tspan></text>
+<polygon points="661,584 739,584 739,567 661,567" class="L-SHEET-BORDER"/>
+<text x="662.2" y="568.2" font-size="2.23" class="L-SHEET-TEXT"><tspan dy="1.6">DRAWING NUMBER</tspan></text>
+<text x="662.8" y="582.2" font-size="5.59" class="L-SHEET-TITLE"><tspan dy="-1.2">RD110-40MW-IML-01</tspan></text>
+<polygon points="739,584 757,584 757,567 739,567" class="L-SHEET-BORDER"/>
+<text x="740.2" y="568.2" font-size="2.23" class="L-SHEET-TEXT"><tspan dy="1.6">REV</tspan></text>
+<text x="740.8" y="582.2" font-size="4.47" class="L-SHEET-TITLE"><tspan dy="-0.96">A</tspan></text>
+<polygon points="757,584 783,584 783,567 757,567" class="L-SHEET-BORDER"/>
+<text x="758.2" y="568.2" font-size="2.23" class="L-SHEET-TEXT"><tspan dy="1.6">SHEET</tspan></text>
+<text x="758.8" y="582.2" font-size="4.47" class="L-SHEET-TITLE"><tspan dy="-0.96">1 OF 9</tspan></text>
+<polygon points="783,584 803,584 803,567 783,567" class="L-SHEET-BORDER"/>
+<text x="784.2" y="568.2" font-size="2.23" class="L-SHEET-TEXT"><tspan dy="1.6">SIZE</tspan></text>
+<text x="784.8" y="582.2" font-size="4.47" class="L-SHEET-TITLE"><tspan dy="-0.96">A1</tspan></text>
+<polygon points="803,584 831,584 831,567 803,567" class="L-SHEET-BORDER"/>
+<text x="804.2" y="568.2" font-size="2.23" class="L-SHEET-TEXT"><tspan dy="1.6">SCALE</tspan></text>
+<text x="804.8" y="582.2" font-size="4.47" class="L-SHEET-TITLE"><tspan dy="-0.96">NTS</tspan></text>
+</g>
+<g class="sheet-revisions">
+<polygon points="565,584 661,584 661,520 565,520" class="L-SHEET-BORDER" style="stroke-width:0.5"/>
+<polygon points="565,584 575,584 575,578.5 565,578.5" class="L-SHEET-BORDER"/>
+<text x="570" y="581.25" font-size="2.51" text-anchor="middle" class="L-SHEET-TEXT"><tspan dy="0.9">REV</tspan></text>
+<polygon points="575,584 593,584 593,578.5 575,578.5" class="L-SHEET-BORDER"/>
+<text x="584" y="581.25" font-size="2.51" text-anchor="middle" class="L-SHEET-TEXT"><tspan dy="0.9">DATE</tspan></text>
+<polygon points="593,584 641,584 641,578.5 593,578.5" class="L-SHEET-BORDER"/>
+<text x="617" y="581.25" font-size="2.51" text-anchor="middle" class="L-SHEET-TEXT"><tspan dy="0.9">DESCRIPTION</tspan></text>
+<polygon points="641,584 651,584 651,578.5 641,578.5" class="L-SHEET-BORDER"/>
+<text x="646" y="581.25" font-size="2.51" text-anchor="middle" class="L-SHEET-TEXT"><tspan dy="0.9">BY</tspan></text>
+<polygon points="651,584 661,584 661,578.5 651,578.5" class="L-SHEET-BORDER"/>
+<text x="656" y="581.25" font-size="2.51" text-anchor="middle" class="L-SHEET-TEXT"><tspan dy="0.9">CHK</tspan></text>
+<polygon points="565,578.5 575,578.5 575,573 565,573" class="L-SHEET-BORDER"/>
+<text x="566.2" y="575.75" font-size="2.79" class="L-SHEET-TEXT"><tspan dy="1">A</tspan></text>
+<polygon points="575,578.5 593,578.5 593,573 575,573" class="L-SHEET-BORDER"/>
+<text x="576.2" y="575.75" font-size="2.79" class="L-SHEET-TEXT"><tspan dy="1">2026-12-19</tspan></text>
+<polygon points="593,578.5 641,578.5 641,573 593,573" class="L-SHEET-BORDER"/>
+<text x="594.2" y="575.75" font-size="2.79" class="L-SHEET-TEXT"><tspan dy="1">First issue for review</tspan></text>
+<polygon points="641,578.5 651,578.5 651,573 641,573" class="L-SHEET-BORDER"/>
+<text x="642.2" y="575.75" font-size="2.79" class="L-SHEET-TEXT"><tspan dy="1">IML</tspan></text>
+<polygon points="651,578.5 661,578.5 661,573 651,573" class="L-SHEET-BORDER"/>
+</g>
+<g class="sheet-notes">
+<polygon points="20,584 565,584 565,520 20,520" class="L-SHEET-BORDER" style="stroke-width:0.5"/>
+<text x="22" y="522" font-size="3.49" class="L-SHEET-TITLE"><tspan dy="2.5">NOTES</tspan></text>
+<text x="22" y="527.5" font-size="2.79" class="L-SHEET-TEXT"><tspan dy="2">1.</tspan></text>
+<text x="27" y="527.5" font-size="2.79" class="L-SHEET-TEXT"><tspan dy="2">Symbols to IEC 60617 (AS/NZS 1102). Single line representation: one line is a three phase circuit.</tspan></text>
+<text x="22" y="530.6" font-size="2.79" class="L-SHEET-TEXT"><tspan dy="2">2.</tspan></text>
+<text x="27" y="530.6" font-size="2.79" class="L-SHEET-TEXT"><tspan dy="2">Protective devices at boards are drawn from each port's device and rating attributes in the model.</tspan></text>
+<text x="22" y="533.7" font-size="2.79" class="L-SHEET-TEXT"><tspan dy="2">3.</tspan></text>
+<text x="27" y="533.7" font-size="2.79" class="L-SHEET-TEXT"><tspan dy="2">Cable text: connection id, construction and route length.</tspan></text>
+<text x="22" y="536.8" font-size="2.79" class="L-SHEET-TEXT"><tspan dy="2">4.</tspan></text>
+<text x="27" y="536.8" font-size="2.79" class="L-SHEET-TEXT"><tspan dy="2">Generated from rd110_40mw.yaml (sha256 d9ae94157647) by industroml drawings 0.1.0. Edit the model and regenerate rather than editing this drawing.</tspan></text>
+</g>
+<g class="sheet-legend">
+<polygon points="765,76 831,76 831,10 765,10" class="L-SHEET-BORDER" style="stroke-width:0.5"/>
+<text x="767" y="12" font-size="3.49" class="L-SHEET-TITLE"><tspan dy="2.5">LEGEND</tspan></text>
+<line x1="773" y1="18.5" x2="773" y2="20.5" class="L-E-DEVICE"/>
+<line x1="773" y1="25.5" x2="773" y2="23.5" class="L-E-DEVICE"/>
+<line x1="773" y1="23.5" x2="771.4" y2="20.3" class="L-E-DEVICE"/>
+<line x1="772.4" y1="21.1" x2="773.6" y2="19.9" class="L-E-DEVICE"/>
+<line x1="772.4" y1="19.9" x2="773.6" y2="21.1" class="L-E-DEVICE"/>
+<text x="781" y="22" font-size="2.79" class="L-SHEET-TEXT"><tspan dy="1">Circuit breaker</tspan></text>
+<line x1="773" y1="26.5" x2="773" y2="26.82" class="L-E-DEVICE"/>
+<circle cx="773" cy="28.66" r="1.91" class="L-E-DEVICE"/>
+<circle cx="773" cy="31.34" r="1.91" class="L-E-DEVICE"/>
+<line x1="773" y1="33.25" x2="773" y2="33.5" class="L-E-DEVICE"/>
+<text x="781" y="30" font-size="2.79" class="L-SHEET-TEXT"><tspan dy="1">Transformer, two winding</tspan></text>
+<line x1="773" y1="34.11" x2="773" y2="38" class="L-E-DEVICE"/>
+<polygon points="771.06,38 774.94,38 773,41.11" class="L-E-DEVICE fill"/>
+<text x="781" y="38" font-size="2.79" class="L-SHEET-TEXT"><tspan dy="1">Load</tspan></text>
+<line x1="773" y1="42.5" x2="773" y2="49.5" class="L-E-DEVICE"/>
+<polygon points="771.9,45.5 774.1,45.5 773,47.5" class="L-E-DEVICE fill"/>
+<text x="781" y="46" font-size="2.79" class="L-SHEET-TEXT"><tspan dy="1">Incoming supply</tspan></text>
+<line x1="768" y1="54" x2="778" y2="54" class="L-E-BUSBAR" style="stroke-width:1"/>
+<text x="781" y="54" font-size="2.79" class="L-SHEET-TEXT"><tspan dy="1">Busbar</tspan></text>
+<line x1="768" y1="62" x2="778" y2="62" class="L-E-HV"/>
+<text x="781" y="62" font-size="2.79" class="L-SHEET-TEXT"><tspan dy="1">HV cable</tspan></text>
+<line x1="768" y1="70" x2="778" y2="70" class="L-E-ENCL" style="stroke-dasharray:3.5 1.5;stroke-linecap:butt"/>
+<text x="781" y="70" font-size="2.79" class="L-SHEET-TEXT"><tspan dy="1">Switchboard enclosure</tspan></text>
+</g>
+<g class="asset" data-asset="MV-SWBD-A" data-kind="switchboard" data-anchor="134.8,264.35" data-label="above">
+<title>MV-SWBD-A</title>
+<polyline points="136.8,273.81 376.2,273.81" class="L-E-BUSBAR" style="stroke-width:0.6"/>
+<text x="376.2" y="272.61" font-size="2.51" text-anchor="end" class="L-E-TAG"><tspan dy="-0.54">11 KV MV SWITCHBOARD A</tspan></text>
+<text x="376.2" y="270.41" font-size="1.61" text-anchor="end" class="L-E-TEXT"><tspan dy="-0.34">3150A, 11000V, resistance earthed, 31.5kA</tspan></text>
+<polygon points="134.8,282.23 378.2,282.23 378.2,265.15 134.8,265.15" class="L-E-ENCL"/>
+</g>
+<g class="asset" data-asset="GRID-A" data-kind="utility_supply" data-anchor="171.61,237.27" data-label="right">
+<title>GRID-A</title>
+<line x1="152.76" y1="234.61" x2="152.76" y2="239.93" class="L-E-EQUIP"/>
+<polygon points="151.92,236.89 153.6,236.89 152.76,238.41" class="L-E-EQUIP fill"/>
+<text x="155.28" y="234.61" font-size="1.61" class="L-E-TEXT"><tspan dy="1.15">110 KV SUPPLY A</tspan></text>
+</g>
+<g class="asset" data-asset="TX-HV-A" data-kind="transformer" data-anchor="177.57,251.58" data-label="right">
+<title>TX-HV-A</title>
+<line x1="152.76" y1="245.63" x2="152.76" y2="246.17" class="L-E-EQUIP"/>
+<circle cx="152.76" cy="249.31" r="3.24" class="L-E-EQUIP"/>
+<circle cx="152.76" cy="253.85" r="3.24" class="L-E-EQUIP"/>
+<line x1="152.76" y1="257.09" x2="152.76" y2="257.53" class="L-E-EQUIP"/>
+<text x="160.21" y="245.63" font-size="2.09" class="L-E-TAG"><tspan dy="1.5">TX-HV-A</tspan></text>
+<text x="160.21" y="247.43" font-size="1.61" class="L-E-TEXT"><tspan dy="1.15">60000 kVA</tspan></text>
+<text x="160.21" y="249.23" font-size="1.61" class="L-E-TEXT"><tspan dy="1.15">110 kV / 11000 V</tspan></text>
+<text x="160.21" y="251.03" font-size="1.61" class="L-E-TEXT"><tspan dy="1.15">Dyn1 12.0% Z</tspan></text>
+</g>
+<g class="asset" data-asset="CB-MV-INC-A" data-kind="breaker" data-anchor="159.99,268.98" data-label="right">
+<title>CB-MV-INC-A</title>
+<line x1="152.76" y1="267.15" x2="152.76" y2="268.2" class="L-E-DEVICE"/>
+<line x1="152.76" y1="270.81" x2="152.76" y2="269.76" class="L-E-DEVICE"/>
+<line x1="152.76" y1="269.76" x2="151.92" y2="268.09" class="L-E-DEVICE"/>
+<line x1="152.45" y1="268.51" x2="153.07" y2="267.88" class="L-E-DEVICE"/>
+<line x1="152.45" y1="267.88" x2="153.07" y2="268.51" class="L-E-DEVICE"/>
+<text x="153.76" y="267.15" font-size="1.69" class="L-E-TAG"><tspan dy="1.21">INC-A</tspan></text>
+</g>
+<g class="asset" data-asset="CB-MV-FA01" data-kind="breaker" data-anchor="174.87,280.2" data-label="right">
+<title>CB-MV-FA01</title>
+<line x1="168.72" y1="276.57" x2="168.72" y2="277.61" class="L-E-DEVICE"/>
+<line x1="168.72" y1="280.23" x2="168.72" y2="279.18" class="L-E-DEVICE"/>
+<line x1="168.72" y1="279.18" x2="167.88" y2="277.51" class="L-E-DEVICE"/>
+<line x1="168.41" y1="277.93" x2="169.03" y2="277.3" class="L-E-DEVICE"/>
+<line x1="168.41" y1="277.3" x2="169.03" y2="277.93" class="L-E-DEVICE"/>
+<text x="169.72" y="276.57" font-size="1.69" class="L-E-TAG"><tspan dy="1.21">FA01</tspan></text>
+</g>
+<g class="asset" data-asset="CB-MV-FA02" data-kind="breaker" data-anchor="190.83,280.2" data-label="right">
+<title>CB-MV-FA02</title>
+<line x1="184.68" y1="276.57" x2="184.68" y2="277.61" class="L-E-DEVICE"/>
+<line x1="184.68" y1="280.23" x2="184.68" y2="279.18" class="L-E-DEVICE"/>
+<line x1="184.68" y1="279.18" x2="183.84" y2="277.51" class="L-E-DEVICE"/>
+<line x1="184.37" y1="277.93" x2="184.99" y2="277.3" class="L-E-DEVICE"/>
+<line x1="184.37" y1="277.3" x2="184.99" y2="277.93" class="L-E-DEVICE"/>
+<text x="185.68" y="276.57" font-size="1.69" class="L-E-TAG"><tspan dy="1.21">FA02</tspan></text>
+</g>
+<g class="asset" data-asset="CB-MV-FA03" data-kind="breaker" data-anchor="206.79,280.2" data-label="right">
+<title>CB-MV-FA03</title>
+<line x1="200.64" y1="276.57" x2="200.64" y2="277.61" class="L-E-DEVICE"/>
+<line x1="200.64" y1="280.23" x2="200.64" y2="279.18" class="L-E-DEVICE"/>
+<line x1="200.64" y1="279.18" x2="199.8" y2="277.51" class="L-E-DEVICE"/>
+<line x1="200.33" y1="277.93" x2="200.95" y2="277.3" class="L-E-DEVICE"/>
+<line x1="200.33" y1="277.3" x2="200.95" y2="277.93" class="L-E-DEVICE"/>
+<text x="201.64" y="276.57" font-size="1.69" class="L-E-TAG"><tspan dy="1.21">FA03</tspan></text>
+</g>
+<g class="asset" data-asset="CB-MV-FA04" data-kind="breaker" data-anchor="222.75,280.2" data-label="right">
+<title>CB-MV-FA04</title>
+<line x1="216.6" y1="276.57" x2="216.6" y2="277.61" class="L-E-DEVICE"/>
+<line x1="216.6" y1="280.23" x2="216.6" y2="279.18" class="L-E-DEVICE"/>
+<line x1="216.6" y1="279.18" x2="215.76" y2="277.51" class="L-E-DEVICE"/>
+<line x1="216.29" y1="277.93" x2="216.91" y2="277.3" class="L-E-DEVICE"/>
+<line x1="216.29" y1="277.3" x2="216.91" y2="277.93" class="L-E-DEVICE"/>
+<text x="217.6" y="276.57" font-size="1.69" class="L-E-TAG"><tspan dy="1.21">FA04</tspan></text>
+</g>
+<g class="asset" data-asset="CB-MV-FA05" data-kind="breaker" data-anchor="238.71,280.2" data-label="right">
+<title>CB-MV-FA05</title>
+<line x1="232.56" y1="276.57" x2="232.56" y2="277.61" class="L-E-DEVICE"/>
+<line x1="232.56" y1="280.23" x2="232.56" y2="279.18" class="L-E-DEVICE"/>
+<line x1="232.56" y1="279.18" x2="231.72" y2="277.51" class="L-E-DEVICE"/>
+<line x1="232.25" y1="277.93" x2="232.87" y2="277.3" class="L-E-DEVICE"/>
+<line x1="232.25" y1="277.3" x2="232.87" y2="277.93" class="L-E-DEVICE"/>
+<text x="233.56" y="276.57" font-size="1.69" class="L-E-TAG"><tspan dy="1.21">FA05</tspan></text>
+</g>
+<g class="asset" data-asset="CB-MV-FA06" data-kind="breaker" data-anchor="254.67,280.2" data-label="right">
+<title>CB-MV-FA06</title>
+<line x1="248.52" y1="276.57" x2="248.52" y2="277.61" class="L-E-DEVICE"/>
+<line x1="248.52" y1="280.23" x2="248.52" y2="279.18" class="L-E-DEVICE"/>
+<line x1="248.52" y1="279.18" x2="247.68" y2="277.51" class="L-E-DEVICE"/>
+<line x1="248.21" y1="277.93" x2="248.83" y2="277.3" class="L-E-DEVICE"/>
+<line x1="248.21" y1="277.3" x2="248.83" y2="277.93" class="L-E-DEVICE"/>
+<text x="249.52" y="276.57" font-size="1.69" class="L-E-TAG"><tspan dy="1.21">FA06</tspan></text>
+</g>
+<g class="asset" data-asset="CB-MV-FA07" data-kind="breaker" data-anchor="270.63,280.2" data-label="right">
+<title>CB-MV-FA07</title>
+<line x1="264.48" y1="276.57" x2="264.48" y2="277.61" class="L-E-DEVICE"/>
+<line x1="264.48" y1="280.23" x2="264.48" y2="279.18" class="L-E-DEVICE"/>
+<line x1="264.48" y1="279.18" x2="263.64" y2="277.51" class="L-E-DEVICE"/>
+<line x1="264.17" y1="277.93" x2="264.79" y2="277.3" class="L-E-DEVICE"/>
+<line x1="264.17" y1="277.3" x2="264.79" y2="277.93" class="L-E-DEVICE"/>
+<text x="265.48" y="276.57" font-size="1.69" class="L-E-TAG"><tspan dy="1.21">FA07</tspan></text>
+</g>
+<g class="asset" data-asset="CB-MV-FA08" data-kind="breaker" data-anchor="286.59,280.2" data-label="right">
+<title>CB-MV-FA08</title>
+<line x1="280.44" y1="276.57" x2="280.44" y2="277.61" class="L-E-DEVICE"/>
+<line x1="280.44" y1="280.23" x2="280.44" y2="279.18" class="L-E-DEVICE"/>
+<line x1="280.44" y1="279.18" x2="279.6" y2="277.51" class="L-E-DEVICE"/>
+<line x1="280.13" y1="277.93" x2="280.75" y2="277.3" class="L-E-DEVICE"/>
+<line x1="280.13" y1="277.3" x2="280.75" y2="277.93" class="L-E-DEVICE"/>
+<text x="281.44" y="276.57" font-size="1.69" class="L-E-TAG"><tspan dy="1.21">FA08</tspan></text>
+</g>
+<g class="asset" data-asset="CB-MV-FA09" data-kind="breaker" data-anchor="302.55,280.2" data-label="right">
+<title>CB-MV-FA09</title>
+<line x1="296.4" y1="276.57" x2="296.4" y2="277.61" class="L-E-DEVICE"/>
+<line x1="296.4" y1="280.23" x2="296.4" y2="279.18" class="L-E-DEVICE"/>
+<line x1="296.4" y1="279.18" x2="295.56" y2="277.51" class="L-E-DEVICE"/>
+<line x1="296.09" y1="277.93" x2="296.71" y2="277.3" class="L-E-DEVICE"/>
+<line x1="296.09" y1="277.3" x2="296.71" y2="277.93" class="L-E-DEVICE"/>
+<text x="297.4" y="276.57" font-size="1.69" class="L-E-TAG"><tspan dy="1.21">FA09</tspan></text>
+</g>
+<g class="asset" data-asset="CB-MV-FA10" data-kind="breaker" data-anchor="318.51,280.2" data-label="right">
+<title>CB-MV-FA10</title>
+<line x1="312.36" y1="276.57" x2="312.36" y2="277.61" class="L-E-DEVICE"/>
+<line x1="312.36" y1="280.23" x2="312.36" y2="279.18" class="L-E-DEVICE"/>
+<line x1="312.36" y1="279.18" x2="311.52" y2="277.51" class="L-E-DEVICE"/>
+<line x1="312.05" y1="277.93" x2="312.67" y2="277.3" class="L-E-DEVICE"/>
+<line x1="312.05" y1="277.3" x2="312.67" y2="277.93" class="L-E-DEVICE"/>
+<text x="313.36" y="276.57" font-size="1.69" class="L-E-TAG"><tspan dy="1.21">FA10</tspan></text>
+</g>
+<g class="asset" data-asset="CB-MV-FA11" data-kind="breaker" data-anchor="334.47,280.2" data-label="right">
+<title>CB-MV-FA11</title>
+<line x1="328.32" y1="276.57" x2="328.32" y2="277.61" class="L-E-DEVICE"/>
+<line x1="328.32" y1="280.23" x2="328.32" y2="279.18" class="L-E-DEVICE"/>
+<line x1="328.32" y1="279.18" x2="327.48" y2="277.51" class="L-E-DEVICE"/>
+<line x1="328.01" y1="277.93" x2="328.63" y2="277.3" class="L-E-DEVICE"/>
+<line x1="328.01" y1="277.3" x2="328.63" y2="277.93" class="L-E-DEVICE"/>
+<text x="329.32" y="276.57" font-size="1.69" class="L-E-TAG"><tspan dy="1.21">FA11</tspan></text>
+</g>
+<g class="asset" data-asset="CB-MV-FA12" data-kind="breaker" data-anchor="350.43,278.4" data-label="right">
+<title>CB-MV-FA12</title>
+<line x1="344.28" y1="276.57" x2="344.28" y2="277.61" class="L-E-DEVICE"/>
+<line x1="344.28" y1="280.23" x2="344.28" y2="279.18" class="L-E-DEVICE"/>
+<line x1="344.28" y1="279.18" x2="343.44" y2="277.51" class="L-E-DEVICE"/>
+<line x1="343.97" y1="277.93" x2="344.59" y2="277.3" class="L-E-DEVICE"/>
+<line x1="343.97" y1="277.3" x2="344.59" y2="277.93" class="L-E-DEVICE"/>
+<text x="345.28" y="276.57" font-size="1.69" class="L-E-TAG"><tspan dy="1.21">FA12</tspan></text>
+</g>
+<g class="asset" data-asset="MV-SWBD-B" data-kind="switchboard" data-anchor="400.8,264.35" data-label="above">
+<title>MV-SWBD-B</title>
+<polyline points="402.8,273.81 642.2,273.81" class="L-E-BUSBAR" style="stroke-width:0.6"/>
+<text x="642.2" y="272.61" font-size="2.51" text-anchor="end" class="L-E-TAG"><tspan dy="-0.54">11 KV MV SWITCHBOARD B</tspan></text>
+<text x="642.2" y="270.41" font-size="1.61" text-anchor="end" class="L-E-TEXT"><tspan dy="-0.34">3150A, 11000V, resistance earthed, 31.5kA</tspan></text>
+<polygon points="400.8,282.23 644.2,282.23 644.2,265.15 400.8,265.15" class="L-E-ENCL"/>
+</g>
+<g class="asset" data-asset="GRID-B" data-kind="utility_supply" data-anchor="437.6,237.27" data-label="right">
+<title>GRID-B</title>
+<line x1="418.76" y1="234.61" x2="418.76" y2="239.93" class="L-E-EQUIP"/>
+<polygon points="417.92,236.89 419.6,236.89 418.76,238.41" class="L-E-EQUIP fill"/>
+<text x="421.28" y="234.61" font-size="1.61" class="L-E-TEXT"><tspan dy="1.15">110 KV SUPPLY B</tspan></text>
+</g>
+<g class="asset" data-asset="TX-HV-B" data-kind="transformer" data-anchor="443.57,251.58" data-label="right">
+<title>TX-HV-B</title>
+<line x1="418.76" y1="245.63" x2="418.76" y2="246.17" class="L-E-EQUIP"/>
+<circle cx="418.76" cy="249.31" r="3.24" class="L-E-EQUIP"/>
+<circle cx="418.76" cy="253.85" r="3.24" class="L-E-EQUIP"/>
+<line x1="418.76" y1="257.09" x2="418.76" y2="257.53" class="L-E-EQUIP"/>
+<text x="426.21" y="245.63" font-size="2.09" class="L-E-TAG"><tspan dy="1.5">TX-HV-B</tspan></text>
+<text x="426.21" y="247.43" font-size="1.61" class="L-E-TEXT"><tspan dy="1.15">60000 kVA</tspan></text>
+<text x="426.21" y="249.23" font-size="1.61" class="L-E-TEXT"><tspan dy="1.15">110 kV / 11000 V</tspan></text>
+<text x="426.21" y="251.03" font-size="1.61" class="L-E-TEXT"><tspan dy="1.15">Dyn1 12.0% Z</tspan></text>
+</g>
+<g class="asset" data-asset="CB-MV-INC-B" data-kind="breaker" data-anchor="425.99,268.98" data-label="right">
+<title>CB-MV-INC-B</title>
+<line x1="418.76" y1="267.15" x2="418.76" y2="268.2" class="L-E-DEVICE"/>
+<line x1="418.76" y1="270.81" x2="418.76" y2="269.76" class="L-E-DEVICE"/>
+<line x1="418.76" y1="269.76" x2="417.92" y2="268.09" class="L-E-DEVICE"/>
+<line x1="418.45" y1="268.51" x2="419.07" y2="267.88" class="L-E-DEVICE"/>
+<line x1="418.45" y1="267.88" x2="419.07" y2="268.51" class="L-E-DEVICE"/>
+<text x="419.76" y="267.15" font-size="1.69" class="L-E-TAG"><tspan dy="1.21">INC-B</tspan></text>
+</g>
+<g class="asset" data-asset="CB-MV-FB01" data-kind="breaker" data-anchor="440.87,280.2" data-label="right">
+<title>CB-MV-FB01</title>
+<line x1="434.72" y1="276.57" x2="434.72" y2="277.61" class="L-E-DEVICE"/>
+<line x1="434.72" y1="280.23" x2="434.72" y2="279.18" class="L-E-DEVICE"/>
+<line x1="434.72" y1="279.18" x2="433.88" y2="277.51" class="L-E-DEVICE"/>
+<line x1="434.41" y1="277.93" x2="435.03" y2="277.3" class="L-E-DEVICE"/>
+<line x1="434.41" y1="277.3" x2="435.03" y2="277.93" class="L-E-DEVICE"/>
+<text x="435.72" y="276.57" font-size="1.69" class="L-E-TAG"><tspan dy="1.21">FB01</tspan></text>
+</g>
+<g class="asset" data-asset="CB-MV-FB02" data-kind="breaker" data-anchor="456.83,280.2" data-label="right">
+<title>CB-MV-FB02</title>
+<line x1="450.68" y1="276.57" x2="450.68" y2="277.61" class="L-E-DEVICE"/>
+<line x1="450.68" y1="280.23" x2="450.68" y2="279.18" class="L-E-DEVICE"/>
+<line x1="450.68" y1="279.18" x2="449.84" y2="277.51" class="L-E-DEVICE"/>
+<line x1="450.37" y1="277.93" x2="450.99" y2="277.3" class="L-E-DEVICE"/>
+<line x1="450.37" y1="277.3" x2="450.99" y2="277.93" class="L-E-DEVICE"/>
+<text x="451.68" y="276.57" font-size="1.69" class="L-E-TAG"><tspan dy="1.21">FB02</tspan></text>
+</g>
+<g class="asset" data-asset="CB-MV-FB03" data-kind="breaker" data-anchor="472.79,280.2" data-label="right">
+<title>CB-MV-FB03</title>
+<line x1="466.64" y1="276.57" x2="466.64" y2="277.61" class="L-E-DEVICE"/>
+<line x1="466.64" y1="280.23" x2="466.64" y2="279.18" class="L-E-DEVICE"/>
+<line x1="466.64" y1="279.18" x2="465.8" y2="277.51" class="L-E-DEVICE"/>
+<line x1="466.33" y1="277.93" x2="466.95" y2="277.3" class="L-E-DEVICE"/>
+<line x1="466.33" y1="277.3" x2="466.95" y2="277.93" class="L-E-DEVICE"/>
+<text x="467.64" y="276.57" font-size="1.69" class="L-E-TAG"><tspan dy="1.21">FB03</tspan></text>
+</g>
+<g class="asset" data-asset="CB-MV-FB04" data-kind="breaker" data-anchor="488.75,280.2" data-label="right">
+<title>CB-MV-FB04</title>
+<line x1="482.6" y1="276.57" x2="482.6" y2="277.61" class="L-E-DEVICE"/>
+<line x1="482.6" y1="280.23" x2="482.6" y2="279.18" class="L-E-DEVICE"/>
+<line x1="482.6" y1="279.18" x2="481.76" y2="277.51" class="L-E-DEVICE"/>
+<line x1="482.29" y1="277.93" x2="482.91" y2="277.3" class="L-E-DEVICE"/>
+<line x1="482.29" y1="277.3" x2="482.91" y2="277.93" class="L-E-DEVICE"/>
+<text x="483.6" y="276.57" font-size="1.69" class="L-E-TAG"><tspan dy="1.21">FB04</tspan></text>
+</g>
+<g class="asset" data-asset="CB-MV-FB05" data-kind="breaker" data-anchor="504.71,280.2" data-label="right">
+<title>CB-MV-FB05</title>
+<line x1="498.56" y1="276.57" x2="498.56" y2="277.61" class="L-E-DEVICE"/>
+<line x1="498.56" y1="280.23" x2="498.56" y2="279.18" class="L-E-DEVICE"/>
+<line x1="498.56" y1="279.18" x2="497.72" y2="277.51" class="L-E-DEVICE"/>
+<line x1="498.25" y1="277.93" x2="498.87" y2="277.3" class="L-E-DEVICE"/>
+<line x1="498.25" y1="277.3" x2="498.87" y2="277.93" class="L-E-DEVICE"/>
+<text x="499.56" y="276.57" font-size="1.69" class="L-E-TAG"><tspan dy="1.21">FB05</tspan></text>
+</g>
+<g class="asset" data-asset="CB-MV-FB06" data-kind="breaker" data-anchor="520.67,280.2" data-label="right">
+<title>CB-MV-FB06</title>
+<line x1="514.52" y1="276.57" x2="514.52" y2="277.61" class="L-E-DEVICE"/>
+<line x1="514.52" y1="280.23" x2="514.52" y2="279.18" class="L-E-DEVICE"/>
+<line x1="514.52" y1="279.18" x2="513.68" y2="277.51" class="L-E-DEVICE"/>
+<line x1="514.21" y1="277.93" x2="514.83" y2="277.3" class="L-E-DEVICE"/>
+<line x1="514.21" y1="277.3" x2="514.83" y2="277.93" class="L-E-DEVICE"/>
+<text x="515.52" y="276.57" font-size="1.69" class="L-E-TAG"><tspan dy="1.21">FB06</tspan></text>
+</g>
+<g class="asset" data-asset="CB-MV-FB07" data-kind="breaker" data-anchor="536.63,280.2" data-label="right">
+<title>CB-MV-FB07</title>
+<line x1="530.48" y1="276.57" x2="530.48" y2="277.61" class="L-E-DEVICE"/>
+<line x1="530.48" y1="280.23" x2="530.48" y2="279.18" class="L-E-DEVICE"/>
+<line x1="530.48" y1="279.18" x2="529.64" y2="277.51" class="L-E-DEVICE"/>
+<line x1="530.17" y1="277.93" x2="530.79" y2="277.3" class="L-E-DEVICE"/>
+<line x1="530.17" y1="277.3" x2="530.79" y2="277.93" class="L-E-DEVICE"/>
+<text x="531.48" y="276.57" font-size="1.69" class="L-E-TAG"><tspan dy="1.21">FB07</tspan></text>
+</g>
+<g class="asset" data-asset="CB-MV-FB08" data-kind="breaker" data-anchor="552.59,280.2" data-label="right">
+<title>CB-MV-FB08</title>
+<line x1="546.44" y1="276.57" x2="546.44" y2="277.61" class="L-E-DEVICE"/>
+<line x1="546.44" y1="280.23" x2="546.44" y2="279.18" class="L-E-DEVICE"/>
+<line x1="546.44" y1="279.18" x2="545.6" y2="277.51" class="L-E-DEVICE"/>
+<line x1="546.13" y1="277.93" x2="546.75" y2="277.3" class="L-E-DEVICE"/>
+<line x1="546.13" y1="277.3" x2="546.75" y2="277.93" class="L-E-DEVICE"/>
+<text x="547.44" y="276.57" font-size="1.69" class="L-E-TAG"><tspan dy="1.21">FB08</tspan></text>
+</g>
+<g class="asset" data-asset="CB-MV-FB09" data-kind="breaker" data-anchor="568.55,280.2" data-label="right">
+<title>CB-MV-FB09</title>
+<line x1="562.4" y1="276.57" x2="562.4" y2="277.61" class="L-E-DEVICE"/>
+<line x1="562.4" y1="280.23" x2="562.4" y2="279.18" class="L-E-DEVICE"/>
+<line x1="562.4" y1="279.18" x2="561.56" y2="277.51" class="L-E-DEVICE"/>
+<line x1="562.09" y1="277.93" x2="562.71" y2="277.3" class="L-E-DEVICE"/>
+<line x1="562.09" y1="277.3" x2="562.71" y2="277.93" class="L-E-DEVICE"/>
+<text x="563.4" y="276.57" font-size="1.69" class="L-E-TAG"><tspan dy="1.21">FB09</tspan></text>
+</g>
+<g class="asset" data-asset="CB-MV-FB10" data-kind="breaker" data-anchor="584.51,280.2" data-label="right">
+<title>CB-MV-FB10</title>
+<line x1="578.36" y1="276.57" x2="578.36" y2="277.61" class="L-E-DEVICE"/>
+<line x1="578.36" y1="280.23" x2="578.36" y2="279.18" class="L-E-DEVICE"/>
+<line x1="578.36" y1="279.18" x2="577.52" y2="277.51" class="L-E-DEVICE"/>
+<line x1="578.05" y1="277.93" x2="578.67" y2="277.3" class="L-E-DEVICE"/>
+<line x1="578.05" y1="277.3" x2="578.67" y2="277.93" class="L-E-DEVICE"/>
+<text x="579.36" y="276.57" font-size="1.69" class="L-E-TAG"><tspan dy="1.21">FB10</tspan></text>
+</g>
+<g class="asset" data-asset="CB-MV-FB11" data-kind="breaker" data-anchor="600.47,280.2" data-label="right">
+<title>CB-MV-FB11</title>
+<line x1="594.32" y1="276.57" x2="594.32" y2="277.61" class="L-E-DEVICE"/>
+<line x1="594.32" y1="280.23" x2="594.32" y2="279.18" class="L-E-DEVICE"/>
+<line x1="594.32" y1="279.18" x2="593.48" y2="277.51" class="L-E-DEVICE"/>
+<line x1="594.01" y1="277.93" x2="594.63" y2="277.3" class="L-E-DEVICE"/>
+<line x1="594.01" y1="277.3" x2="594.63" y2="277.93" class="L-E-DEVICE"/>
+<text x="595.32" y="276.57" font-size="1.69" class="L-E-TAG"><tspan dy="1.21">FB11</tspan></text>
+</g>
+<g class="asset" data-asset="CB-MV-FB12" data-kind="breaker" data-anchor="616.43,278.4" data-label="right">
+<title>CB-MV-FB12</title>
+<line x1="610.28" y1="276.57" x2="610.28" y2="277.61" class="L-E-DEVICE"/>
+<line x1="610.28" y1="280.23" x2="610.28" y2="279.18" class="L-E-DEVICE"/>
+<line x1="610.28" y1="279.18" x2="609.44" y2="277.51" class="L-E-DEVICE"/>
+<line x1="609.97" y1="277.93" x2="610.59" y2="277.3" class="L-E-DEVICE"/>
+<line x1="609.97" y1="277.3" x2="610.59" y2="277.93" class="L-E-DEVICE"/>
+<text x="611.28" y="276.57" font-size="1.69" class="L-E-TAG"><tspan dy="1.21">FB12</tspan></text>
+</g>
+<g class="asset" data-asset="CB-MV-TIE" data-kind="breaker" data-anchor="378.71,268.98" data-label="right">
+<title>CB-MV-TIE</title>
+<line x1="368.22" y1="267.15" x2="368.22" y2="268.2" class="L-E-DEVICE"/>
+<line x1="368.22" y1="270.81" x2="368.22" y2="269.76" class="L-E-DEVICE"/>
+<line x1="368.22" y1="269.76" x2="367.38" y2="268.09" class="L-E-DEVICE"/>
+<line x1="367.91" y1="268.51" x2="368.53" y2="267.88" class="L-E-DEVICE"/>
+<line x1="367.91" y1="267.88" x2="368.53" y2="268.51" class="L-E-DEVICE"/>
+<text x="369.22" y="267.15" font-size="1.69" class="L-E-TAG"><tspan dy="1.21">BC (N/O)</tspan></text>
+</g>
+<g class="conn" data-conn="C-110-A" data-type="cable" data-from="GRID-A" data-to="TX-HV-A" data-anchor="152.76,242.78" data-label="mid">
+<title>C-110-A</title>
+<polyline points="152.76,239.93 152.76,245.63" class="L-E-HV"/>
+</g>
+<g class="conn" data-conn="C-TXHV-A" data-type="cable" data-from="TX-HV-A" data-to="CB-MV-INC-A" data-anchor="152.76,262.35" data-label="mid">
+<title>C-TXHV-A</title>
+<polyline points="152.76,257.54 152.76,267.15" class="L-E-HV"/>
+</g>
+<g class="conn" data-conn="C-INC-A" data-type="cable" data-from="CB-MV-INC-A" data-to="MV-SWBD-A" data-anchor="152.76,272.32" data-label="mid">
+<title>C-INC-A</title>
+<polyline points="152.76,270.81 152.76,273.83" class="L-E-HV"/>
+</g>
+<g class="conn" data-conn="C-MV-FA01-BUS" data-type="cable" data-from="MV-SWBD-A" data-to="CB-MV-FA01" data-anchor="168.72,275.2" data-label="mid">
+<title>C-MV-FA01-BUS</title>
+<polyline points="168.72,273.83 168.72,276.57" class="L-E-HV"/>
+</g>
+<g class="conn" data-conn="C-MV-FA01" data-type="cable" data-from="CB-MV-FA01" data-to="B1-MECH-TX-A" data-anchor="168.72,286.71" data-label="mid">
+<title>C-MV-FA01</title>
+<polyline points="168.72,280.22 168.72,293.19" class="L-E-HV"/>
+<line x1="168.72" y1="291.44" x2="168.72" y2="293.19" class="L-E-EQUIP"/>
+<polygon points="167.85,293.19 169.6,293.19 168.72,294.59" class="L-E-EQUIP fill"/>
+<text x="169.32" y="295.39" font-size="1.45" class="L-E-TEXT" transform="rotate(-90 169.32 295.39)"><tspan dy="1.03">TO B1-MECH-TX-A</tspan></text>
+</g>
+<g class="conn" data-conn="C-MV-FA02-BUS" data-type="cable" data-from="MV-SWBD-A" data-to="CB-MV-FA02" data-anchor="184.68,275.2" data-label="mid">
+<title>C-MV-FA02-BUS</title>
+<polyline points="184.68,273.83 184.68,276.57" class="L-E-HV"/>
+</g>
+<g class="conn" data-conn="C-MV-FA02" data-type="cable" data-from="CB-MV-FA02" data-to="B1-TX-A" data-anchor="184.68,286.71" data-label="mid">
+<title>C-MV-FA02</title>
+<polyline points="184.68,280.22 184.68,293.19" class="L-E-HV"/>
+<line x1="184.68" y1="291.44" x2="184.68" y2="293.19" class="L-E-EQUIP"/>
+<polygon points="183.81,293.19 185.56,293.19 184.68,294.59" class="L-E-EQUIP fill"/>
+<text x="185.28" y="295.39" font-size="1.45" class="L-E-TEXT" transform="rotate(-90 185.28 295.39)"><tspan dy="1.03">TO B1-TX-A</tspan></text>
+</g>
+<g class="conn" data-conn="C-MV-FA03-BUS" data-type="cable" data-from="MV-SWBD-A" data-to="CB-MV-FA03" data-anchor="200.64,275.2" data-label="mid">
+<title>C-MV-FA03-BUS</title>
+<polyline points="200.64,273.83 200.64,276.57" class="L-E-HV"/>
+</g>
+<g class="conn" data-conn="C-MV-FA03" data-type="cable" data-from="CB-MV-FA03" data-to="B1-TX-C" data-anchor="200.64,286.71" data-label="mid">
+<title>C-MV-FA03</title>
+<polyline points="200.64,280.22 200.64,293.19" class="L-E-HV"/>
+<line x1="200.64" y1="291.44" x2="200.64" y2="293.19" class="L-E-EQUIP"/>
+<polygon points="199.77,293.19 201.52,293.19 200.64,294.59" class="L-E-EQUIP fill"/>
+<text x="201.24" y="295.39" font-size="1.45" class="L-E-TEXT" transform="rotate(-90 201.24 295.39)"><tspan dy="1.03">TO B1-TX-C</tspan></text>
+</g>
+<g class="conn" data-conn="C-MV-FA04-BUS" data-type="cable" data-from="MV-SWBD-A" data-to="CB-MV-FA04" data-anchor="216.6,275.2" data-label="mid">
+<title>C-MV-FA04-BUS</title>
+<polyline points="216.6,273.83 216.6,276.57" class="L-E-HV"/>
+</g>
+<g class="conn" data-conn="C-MV-FA04" data-type="cable" data-from="CB-MV-FA04" data-to="B2-MECH-TX-A" data-anchor="216.6,286.71" data-label="mid">
+<title>C-MV-FA04</title>
+<polyline points="216.6,280.22 216.6,293.19" class="L-E-HV"/>
+<line x1="216.6" y1="291.44" x2="216.6" y2="293.19" class="L-E-EQUIP"/>
+<polygon points="215.73,293.19 217.48,293.19 216.6,294.59" class="L-E-EQUIP fill"/>
+<text x="217.2" y="295.39" font-size="1.45" class="L-E-TEXT" transform="rotate(-90 217.2 295.39)"><tspan dy="1.03">TO B2-MECH-TX-A</tspan></text>
+</g>
+<g class="conn" data-conn="C-MV-FA05-BUS" data-type="cable" data-from="MV-SWBD-A" data-to="CB-MV-FA05" data-anchor="232.56,275.2" data-label="mid">
+<title>C-MV-FA05-BUS</title>
+<polyline points="232.56,273.83 232.56,276.57" class="L-E-HV"/>
+</g>
+<g class="conn" data-conn="C-MV-FA05" data-type="cable" data-from="CB-MV-FA05" data-to="B2-TX-A" data-anchor="232.56,286.71" data-label="mid">
+<title>C-MV-FA05</title>
+<polyline points="232.56,280.22 232.56,293.19" class="L-E-HV"/>
+<line x1="232.56" y1="291.44" x2="232.56" y2="293.19" class="L-E-EQUIP"/>
+<polygon points="231.69,293.19 233.44,293.19 232.56,294.59" class="L-E-EQUIP fill"/>
+<text x="233.16" y="295.39" font-size="1.45" class="L-E-TEXT" transform="rotate(-90 233.16 295.39)"><tspan dy="1.03">TO B2-TX-A</tspan></text>
+</g>
+<g class="conn" data-conn="C-MV-FA06-BUS" data-type="cable" data-from="MV-SWBD-A" data-to="CB-MV-FA06" data-anchor="248.52,275.2" data-label="mid">
+<title>C-MV-FA06-BUS</title>
+<polyline points="248.52,273.83 248.52,276.57" class="L-E-HV"/>
+</g>
+<g class="conn" data-conn="C-MV-FA06" data-type="cable" data-from="CB-MV-FA06" data-to="B2-TX-C" data-anchor="248.52,286.71" data-label="mid">
+<title>C-MV-FA06</title>
+<polyline points="248.52,280.22 248.52,293.19" class="L-E-HV"/>
+<line x1="248.52" y1="291.44" x2="248.52" y2="293.19" class="L-E-EQUIP"/>
+<polygon points="247.65,293.19 249.4,293.19 248.52,294.59" class="L-E-EQUIP fill"/>
+<text x="249.12" y="295.39" font-size="1.45" class="L-E-TEXT" transform="rotate(-90 249.12 295.39)"><tspan dy="1.03">TO B2-TX-C</tspan></text>
+</g>
+<g class="conn" data-conn="C-MV-FA07-BUS" data-type="cable" data-from="MV-SWBD-A" data-to="CB-MV-FA07" data-anchor="264.48,275.2" data-label="mid">
+<title>C-MV-FA07-BUS</title>
+<polyline points="264.48,273.83 264.48,276.57" class="L-E-HV"/>
+</g>
+<g class="conn" data-conn="C-MV-FA07" data-type="cable" data-from="CB-MV-FA07" data-to="B3-MECH-TX-A" data-anchor="264.48,286.71" data-label="mid">
+<title>C-MV-FA07</title>
+<polyline points="264.48,280.22 264.48,293.19" class="L-E-HV"/>
+<line x1="264.48" y1="291.44" x2="264.48" y2="293.19" class="L-E-EQUIP"/>
+<polygon points="263.61,293.19 265.36,293.19 264.48,294.59" class="L-E-EQUIP fill"/>
+<text x="265.08" y="295.39" font-size="1.45" class="L-E-TEXT" transform="rotate(-90 265.08 295.39)"><tspan dy="1.03">TO B3-MECH-TX-A</tspan></text>
+</g>
+<g class="conn" data-conn="C-MV-FA08-BUS" data-type="cable" data-from="MV-SWBD-A" data-to="CB-MV-FA08" data-anchor="280.44,275.2" data-label="mid">
+<title>C-MV-FA08-BUS</title>
+<polyline points="280.44,273.83 280.44,276.57" class="L-E-HV"/>
+</g>
+<g class="conn" data-conn="C-MV-FA08" data-type="cable" data-from="CB-MV-FA08" data-to="B3-TX-A" data-anchor="280.44,286.71" data-label="mid">
+<title>C-MV-FA08</title>
+<polyline points="280.44,280.22 280.44,293.19" class="L-E-HV"/>
+<line x1="280.44" y1="291.44" x2="280.44" y2="293.19" class="L-E-EQUIP"/>
+<polygon points="279.57,293.19 281.32,293.19 280.44,294.59" class="L-E-EQUIP fill"/>
+<text x="281.04" y="295.39" font-size="1.45" class="L-E-TEXT" transform="rotate(-90 281.04 295.39)"><tspan dy="1.03">TO B3-TX-A</tspan></text>
+</g>
+<g class="conn" data-conn="C-MV-FA09-BUS" data-type="cable" data-from="MV-SWBD-A" data-to="CB-MV-FA09" data-anchor="296.4,275.2" data-label="mid">
+<title>C-MV-FA09-BUS</title>
+<polyline points="296.4,273.83 296.4,276.57" class="L-E-HV"/>
+</g>
+<g class="conn" data-conn="C-MV-FA09" data-type="cable" data-from="CB-MV-FA09" data-to="B3-TX-C" data-anchor="296.4,286.71" data-label="mid">
+<title>C-MV-FA09</title>
+<polyline points="296.4,280.22 296.4,293.19" class="L-E-HV"/>
+<line x1="296.4" y1="291.44" x2="296.4" y2="293.19" class="L-E-EQUIP"/>
+<polygon points="295.53,293.19 297.28,293.19 296.4,294.59" class="L-E-EQUIP fill"/>
+<text x="297" y="295.39" font-size="1.45" class="L-E-TEXT" transform="rotate(-90 297 295.39)"><tspan dy="1.03">TO B3-TX-C</tspan></text>
+</g>
+<g class="conn" data-conn="C-MV-FA10-BUS" data-type="cable" data-from="MV-SWBD-A" data-to="CB-MV-FA10" data-anchor="312.36,275.2" data-label="mid">
+<title>C-MV-FA10-BUS</title>
+<polyline points="312.36,273.83 312.36,276.57" class="L-E-HV"/>
+</g>
+<g class="conn" data-conn="C-MV-FA10" data-type="cable" data-from="CB-MV-FA10" data-to="B4-MECH-TX-A" data-anchor="312.36,286.71" data-label="mid">
+<title>C-MV-FA10</title>
+<polyline points="312.36,280.22 312.36,293.19" class="L-E-HV"/>
+<line x1="312.36" y1="291.44" x2="312.36" y2="293.19" class="L-E-EQUIP"/>
+<polygon points="311.49,293.19 313.24,293.19 312.36,294.59" class="L-E-EQUIP fill"/>
+<text x="312.96" y="295.39" font-size="1.45" class="L-E-TEXT" transform="rotate(-90 312.96 295.39)"><tspan dy="1.03">TO B4-MECH-TX-A</tspan></text>
+</g>
+<g class="conn" data-conn="C-MV-FA11-BUS" data-type="cable" data-from="MV-SWBD-A" data-to="CB-MV-FA11" data-anchor="328.32,275.2" data-label="mid">
+<title>C-MV-FA11-BUS</title>
+<polyline points="328.32,273.83 328.32,276.57" class="L-E-HV"/>
+</g>
+<g class="conn" data-conn="C-MV-FA11" data-type="cable" data-from="CB-MV-FA11" data-to="B4-TX-A" data-anchor="328.32,286.71" data-label="mid">
+<title>C-MV-FA11</title>
+<polyline points="328.32,280.22 328.32,293.19" class="L-E-HV"/>
+<line x1="328.32" y1="291.44" x2="328.32" y2="293.19" class="L-E-EQUIP"/>
+<polygon points="327.45,293.19 329.2,293.19 328.32,294.59" class="L-E-EQUIP fill"/>
+<text x="328.92" y="295.39" font-size="1.45" class="L-E-TEXT" transform="rotate(-90 328.92 295.39)"><tspan dy="1.03">TO B4-TX-A</tspan></text>
+</g>
+<g class="conn" data-conn="C-MV-FA12-BUS" data-type="cable" data-from="MV-SWBD-A" data-to="CB-MV-FA12" data-anchor="344.28,275.2" data-label="mid">
+<title>C-MV-FA12-BUS</title>
+<polyline points="344.28,273.83 344.28,276.57" class="L-E-HV"/>
+</g>
+<g class="conn" data-conn="C-MV-FA12" data-type="cable" data-from="CB-MV-FA12" data-to="B4-TX-C" data-anchor="344.28,286.71" data-label="mid">
+<title>C-MV-FA12</title>
+<polyline points="344.28,280.22 344.28,293.19" class="L-E-HV"/>
+<line x1="344.28" y1="291.44" x2="344.28" y2="293.19" class="L-E-EQUIP"/>
+<polygon points="343.41,293.19 345.16,293.19 344.28,294.59" class="L-E-EQUIP fill"/>
+<text x="344.88" y="295.39" font-size="1.45" class="L-E-TEXT" transform="rotate(-90 344.88 295.39)"><tspan dy="1.03">TO B4-TX-C</tspan></text>
+</g>
+<g class="conn" data-conn="C-110-B" data-type="cable" data-from="GRID-B" data-to="TX-HV-B" data-anchor="418.76,242.78" data-label="mid">
+<title>C-110-B</title>
+<polyline points="418.76,239.93 418.76,245.63" class="L-E-HV"/>
+</g>
+<g class="conn" data-conn="C-TXHV-B" data-type="cable" data-from="TX-HV-B" data-to="CB-MV-INC-B" data-anchor="418.76,262.35" data-label="mid">
+<title>C-TXHV-B</title>
+<polyline points="418.76,257.54 418.76,267.15" class="L-E-HV"/>
+</g>
+<g class="conn" data-conn="C-INC-B" data-type="cable" data-from="CB-MV-INC-B" data-to="MV-SWBD-B" data-anchor="418.76,272.32" data-label="mid">
+<title>C-INC-B</title>
+<polyline points="418.76,270.81 418.76,273.83" class="L-E-HV"/>
+</g>
+<g class="conn" data-conn="C-MV-FB01-BUS" data-type="cable" data-from="MV-SWBD-B" data-to="CB-MV-FB01" data-anchor="434.72,275.2" data-label="mid">
+<title>C-MV-FB01-BUS</title>
+<polyline points="434.72,273.83 434.72,276.57" class="L-E-HV"/>
+</g>
+<g class="conn" data-conn="C-MV-FB01" data-type="cable" data-from="CB-MV-FB01" data-to="B1-MECH-TX-B" data-anchor="434.72,286.71" data-label="mid">
+<title>C-MV-FB01</title>
+<polyline points="434.72,280.22 434.72,293.19" class="L-E-HV"/>
+<line x1="434.72" y1="291.44" x2="434.72" y2="293.19" class="L-E-EQUIP"/>
+<polygon points="433.85,293.19 435.6,293.19 434.72,294.59" class="L-E-EQUIP fill"/>
+<text x="435.32" y="295.39" font-size="1.45" class="L-E-TEXT" transform="rotate(-90 435.32 295.39)"><tspan dy="1.03">TO B1-MECH-TX-B</tspan></text>
+</g>
+<g class="conn" data-conn="C-MV-FB02-BUS" data-type="cable" data-from="MV-SWBD-B" data-to="CB-MV-FB02" data-anchor="450.68,275.2" data-label="mid">
+<title>C-MV-FB02-BUS</title>
+<polyline points="450.68,273.83 450.68,276.57" class="L-E-HV"/>
+</g>
+<g class="conn" data-conn="C-MV-FB02" data-type="cable" data-from="CB-MV-FB02" data-to="B1-TX-B" data-anchor="450.68,286.71" data-label="mid">
+<title>C-MV-FB02</title>
+<polyline points="450.68,280.22 450.68,293.19" class="L-E-HV"/>
+<line x1="450.68" y1="291.44" x2="450.68" y2="293.19" class="L-E-EQUIP"/>
+<polygon points="449.81,293.19 451.56,293.19 450.68,294.59" class="L-E-EQUIP fill"/>
+<text x="451.28" y="295.39" font-size="1.45" class="L-E-TEXT" transform="rotate(-90 451.28 295.39)"><tspan dy="1.03">TO B1-TX-B</tspan></text>
+</g>
+<g class="conn" data-conn="C-MV-FB03-BUS" data-type="cable" data-from="MV-SWBD-B" data-to="CB-MV-FB03" data-anchor="466.64,275.2" data-label="mid">
+<title>C-MV-FB03-BUS</title>
+<polyline points="466.64,273.83 466.64,276.57" class="L-E-HV"/>
+</g>
+<g class="conn" data-conn="C-MV-FB03" data-type="cable" data-from="CB-MV-FB03" data-to="B1-TX-D" data-anchor="466.64,286.71" data-label="mid">
+<title>C-MV-FB03</title>
+<polyline points="466.64,280.22 466.64,293.19" class="L-E-HV"/>
+<line x1="466.64" y1="291.44" x2="466.64" y2="293.19" class="L-E-EQUIP"/>
+<polygon points="465.76,293.19 467.51,293.19 466.64,294.59" class="L-E-EQUIP fill"/>
+<text x="467.24" y="295.39" font-size="1.45" class="L-E-TEXT" transform="rotate(-90 467.24 295.39)"><tspan dy="1.03">TO B1-TX-D</tspan></text>
+</g>
+<g class="conn" data-conn="C-MV-FB04-BUS" data-type="cable" data-from="MV-SWBD-B" data-to="CB-MV-FB04" data-anchor="482.6,275.2" data-label="mid">
+<title>C-MV-FB04-BUS</title>
+<polyline points="482.6,273.83 482.6,276.57" class="L-E-HV"/>
+</g>
+<g class="conn" data-conn="C-MV-FB04" data-type="cable" data-from="CB-MV-FB04" data-to="B2-MECH-TX-B" data-anchor="482.6,286.71" data-label="mid">
+<title>C-MV-FB04</title>
+<polyline points="482.6,280.22 482.6,293.19" class="L-E-HV"/>
+<line x1="482.6" y1="291.44" x2="482.6" y2="293.19" class="L-E-EQUIP"/>
+<polygon points="481.73,293.19 483.48,293.19 482.6,294.59" class="L-E-EQUIP fill"/>
+<text x="483.2" y="295.39" font-size="1.45" class="L-E-TEXT" transform="rotate(-90 483.2 295.39)"><tspan dy="1.03">TO B2-MECH-TX-B</tspan></text>
+</g>
+<g class="conn" data-conn="C-MV-FB05-BUS" data-type="cable" data-from="MV-SWBD-B" data-to="CB-MV-FB05" data-anchor="498.56,275.2" data-label="mid">
+<title>C-MV-FB05-BUS</title>
+<polyline points="498.56,273.83 498.56,276.57" class="L-E-HV"/>
+</g>
+<g class="conn" data-conn="C-MV-FB05" data-type="cable" data-from="CB-MV-FB05" data-to="B2-TX-B" data-anchor="498.56,286.71" data-label="mid">
+<title>C-MV-FB05</title>
+<polyline points="498.56,280.22 498.56,293.19" class="L-E-HV"/>
+<line x1="498.56" y1="291.44" x2="498.56" y2="293.19" class="L-E-EQUIP"/>
+<polygon points="497.69,293.19 499.44,293.19 498.56,294.59" class="L-E-EQUIP fill"/>
+<text x="499.16" y="295.39" font-size="1.45" class="L-E-TEXT" transform="rotate(-90 499.16 295.39)"><tspan dy="1.03">TO B2-TX-B</tspan></text>
+</g>
+<g class="conn" data-conn="C-MV-FB06-BUS" data-type="cable" data-from="MV-SWBD-B" data-to="CB-MV-FB06" data-anchor="514.52,275.2" data-label="mid">
+<title>C-MV-FB06-BUS</title>
+<polyline points="514.52,273.83 514.52,276.57" class="L-E-HV"/>
+</g>
+<g class="conn" data-conn="C-MV-FB06" data-type="cable" data-from="CB-MV-FB06" data-to="B2-TX-D" data-anchor="514.52,286.71" data-label="mid">
+<title>C-MV-FB06</title>
+<polyline points="514.52,280.22 514.52,293.19" class="L-E-HV"/>
+<line x1="514.52" y1="291.44" x2="514.52" y2="293.19" class="L-E-EQUIP"/>
+<polygon points="513.64,293.19 515.39,293.19 514.52,294.59" class="L-E-EQUIP fill"/>
+<text x="515.12" y="295.39" font-size="1.45" class="L-E-TEXT" transform="rotate(-90 515.12 295.39)"><tspan dy="1.03">TO B2-TX-D</tspan></text>
+</g>
+<g class="conn" data-conn="C-MV-FB07-BUS" data-type="cable" data-from="MV-SWBD-B" data-to="CB-MV-FB07" data-anchor="530.48,275.2" data-label="mid">
+<title>C-MV-FB07-BUS</title>
+<polyline points="530.48,273.83 530.48,276.57" class="L-E-HV"/>
+</g>
+<g class="conn" data-conn="C-MV-FB07" data-type="cable" data-from="CB-MV-FB07" data-to="B3-MECH-TX-B" data-anchor="530.48,286.71" data-label="mid">
+<title>C-MV-FB07</title>
+<polyline points="530.48,280.22 530.48,293.19" class="L-E-HV"/>
+<line x1="530.48" y1="291.44" x2="530.48" y2="293.19" class="L-E-EQUIP"/>
+<polygon points="529.61,293.19 531.36,293.19 530.48,294.59" class="L-E-EQUIP fill"/>
+<text x="531.08" y="295.39" font-size="1.45" class="L-E-TEXT" transform="rotate(-90 531.08 295.39)"><tspan dy="1.03">TO B3-MECH-TX-B</tspan></text>
+</g>
+<g class="conn" data-conn="C-MV-FB08-BUS" data-type="cable" data-from="MV-SWBD-B" data-to="CB-MV-FB08" data-anchor="546.44,275.2" data-label="mid">
+<title>C-MV-FB08-BUS</title>
+<polyline points="546.44,273.83 546.44,276.57" class="L-E-HV"/>
+</g>
+<g class="conn" data-conn="C-MV-FB08" data-type="cable" data-from="CB-MV-FB08" data-to="B3-TX-B" data-anchor="546.44,286.71" data-label="mid">
+<title>C-MV-FB08</title>
+<polyline points="546.44,280.22 546.44,293.19" class="L-E-HV"/>
+<line x1="546.44" y1="291.44" x2="546.44" y2="293.19" class="L-E-EQUIP"/>
+<polygon points="545.57,293.19 547.32,293.19 546.44,294.59" class="L-E-EQUIP fill"/>
+<text x="547.04" y="295.39" font-size="1.45" class="L-E-TEXT" transform="rotate(-90 547.04 295.39)"><tspan dy="1.03">TO B3-TX-B</tspan></text>
+</g>
+<g class="conn" data-conn="C-MV-FB09-BUS" data-type="cable" data-from="MV-SWBD-B" data-to="CB-MV-FB09" data-anchor="562.4,275.2" data-label="mid">
+<title>C-MV-FB09-BUS</title>
+<polyline points="562.4,273.83 562.4,276.57" class="L-E-HV"/>
+</g>
+<g class="conn" data-conn="C-MV-FB09" data-type="cable" data-from="CB-MV-FB09" data-to="B3-TX-D" data-anchor="562.4,286.71" data-label="mid">
+<title>C-MV-FB09</title>
+<polyline points="562.4,280.22 562.4,293.19" class="L-E-HV"/>
+<line x1="562.4" y1="291.44" x2="562.4" y2="293.19" class="L-E-EQUIP"/>
+<polygon points="561.52,293.19 563.27,293.19 562.4,294.59" class="L-E-EQUIP fill"/>
+<text x="563" y="295.39" font-size="1.45" class="L-E-TEXT" transform="rotate(-90 563 295.39)"><tspan dy="1.03">TO B3-TX-D</tspan></text>
+</g>
+<g class="conn" data-conn="C-MV-FB10-BUS" data-type="cable" data-from="MV-SWBD-B" data-to="CB-MV-FB10" data-anchor="578.36,275.2" data-label="mid">
+<title>C-MV-FB10-BUS</title>
+<polyline points="578.36,273.83 578.36,276.57" class="L-E-HV"/>
+</g>
+<g class="conn" data-conn="C-MV-FB10" data-type="cable" data-from="CB-MV-FB10" data-to="B4-MECH-TX-B" data-anchor="578.36,286.71" data-label="mid">
+<title>C-MV-FB10</title>
+<polyline points="578.36,280.22 578.36,293.19" class="L-E-HV"/>
+<line x1="578.36" y1="291.44" x2="578.36" y2="293.19" class="L-E-EQUIP"/>
+<polygon points="577.49,293.19 579.24,293.19 578.36,294.59" class="L-E-EQUIP fill"/>
+<text x="578.96" y="295.39" font-size="1.45" class="L-E-TEXT" transform="rotate(-90 578.96 295.39)"><tspan dy="1.03">TO B4-MECH-TX-B</tspan></text>
+</g>
+<g class="conn" data-conn="C-MV-FB11-BUS" data-type="cable" data-from="MV-SWBD-B" data-to="CB-MV-FB11" data-anchor="594.32,275.2" data-label="mid">
+<title>C-MV-FB11-BUS</title>
+<polyline points="594.32,273.83 594.32,276.57" class="L-E-HV"/>
+</g>
+<g class="conn" data-conn="C-MV-FB11" data-type="cable" data-from="CB-MV-FB11" data-to="B4-TX-B" data-anchor="594.32,286.71" data-label="mid">
+<title>C-MV-FB11</title>
+<polyline points="594.32,280.22 594.32,293.19" class="L-E-HV"/>
+<line x1="594.32" y1="291.44" x2="594.32" y2="293.19" class="L-E-EQUIP"/>
+<polygon points="593.45,293.19 595.2,293.19 594.32,294.59" class="L-E-EQUIP fill"/>
+<text x="594.92" y="295.39" font-size="1.45" class="L-E-TEXT" transform="rotate(-90 594.92 295.39)"><tspan dy="1.03">TO B4-TX-B</tspan></text>
+</g>
+<g class="conn" data-conn="C-MV-FB12-BUS" data-type="cable" data-from="MV-SWBD-B" data-to="CB-MV-FB12" data-anchor="610.28,275.2" data-label="mid">
+<title>C-MV-FB12-BUS</title>
+<polyline points="610.28,273.83 610.28,276.57" class="L-E-HV"/>
+</g>
+<g class="conn" data-conn="C-MV-FB12" data-type="cable" data-from="CB-MV-FB12" data-to="B4-TX-D" data-anchor="610.28,286.71" data-label="mid">
+<title>C-MV-FB12</title>
+<polyline points="610.28,280.22 610.28,293.19" class="L-E-HV"/>
+<line x1="610.28" y1="291.44" x2="610.28" y2="293.19" class="L-E-EQUIP"/>
+<polygon points="609.4,293.19 611.15,293.19 610.28,294.59" class="L-E-EQUIP fill"/>
+<text x="610.88" y="295.39" font-size="1.45" class="L-E-TEXT" transform="rotate(-90 610.88 295.39)"><tspan dy="1.03">TO B4-TX-D</tspan></text>
+</g>
+<g class="conn" data-conn="C-MV-TIE-A" data-type="cable" data-from="MV-SWBD-A" data-to="CB-MV-TIE" data-anchor="368.22,272.32" data-label="mid">
+<title>C-MV-TIE-A</title>
+<polyline points="368.22,273.83 368.22,270.81" class="L-E-HV"/>
+</g>
+<g class="conn" data-conn="C-MV-TIE-B" data-type="cable" data-from="CB-MV-TIE" data-to="MV-SWBD-B" data-anchor="390.75,263.55" data-label="mid">
+<title>C-MV-TIE-B</title>
+<polyline points="368.22,267.15 368.22,263.55 406.6,263.55 406.6,273.83" class="L-E-HV"/>
+</g>
+</g></svg>

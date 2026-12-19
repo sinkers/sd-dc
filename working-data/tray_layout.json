@@ -1,7 +1,7 @@
 {
-  "_README": "WORKING ASSUMPTION, not a design basis. Resolves M4 Rev B OI-4.5 for the purpose of letting the grouping factor resolve. Replace with the real AU04 layout before any issued design.",
+  "_README": "WORKING ASSUMPTION, not a design basis. Resolves rating-factor methodology open item OI-4.5 (Table 3.34 axis semantics) for the purpose of letting the grouping factor resolve. Replace with the real project tray layout before any issued design.",
   "_why_it_matters": "AS/NZS 3008.1.1:2025 Table 3.34 has separate axes for 'number of rows or tiers' and 'number of circuits per tier or row'. Three circuits read as one row of three takes 0.87; read as three rows of one it takes 0.93. A 7 % swing on every grouped feeder.",
-  "reference": "METHODOLOGY-S4-RevB.md OI-4.5",
+  "reference": "Rating-factor methodology (M4) open item OI-4.5",
   "assumption": {
     "reading": "one row per tray, circuits counted across the row",
     "rows": 1,

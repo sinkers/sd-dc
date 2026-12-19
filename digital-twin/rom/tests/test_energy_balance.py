@@ -12,13 +12,9 @@ from dthall import topology
 from dthall.model import HallModel, Inputs
 
 
-@pytest.fixture(params=["au01", "case-hall"])
+@pytest.fixture(params=["example", "case-hall"])
 def model(request):
-    spec = (
-        topology.from_cfd_export()
-        if request.param == "au01"
-        else topology.from_hall_parameters()
-    )
+    spec = topology.load_hall(request.param)
     return HallModel(spec)
 
 
@@ -65,7 +61,7 @@ def test_energy_closes_with_a_module_offline(model):
 
 
 def test_a_module_offline_at_full_load_has_no_steady_state(model):
-    """Design load exceeds N-1 capacity (864 or 742 kW against 712.5 kW), so the
+    """Design load exceeds N-1 capacity (864 or 747 kW against 712.5 kW), so the
     coils saturate and the hall heats until something trips. The model must show
     that rather than silently reporting a settled state."""
     inputs = Inputs.design(model.spec).with_units_off(

@@ -1,0 +1,81 @@
+{
+ "_note": "Synthetic. Classes of plant and what each connects to; the engine generates the layout's links from this.",
+ "classes": {
+  "Transformer": {
+   "where": "yard",
+   "types": [
+    "TX"
+   ]
+  },
+  "Generator": {
+   "where": "yard",
+   "types": [
+    "GEN"
+   ]
+  },
+  "Power unit": {
+   "where": "yard",
+   "types": [
+    "UNIT"
+   ]
+  },
+  "Chiller": {
+   "where": "yard",
+   "types": [
+    "CHILLER"
+   ]
+  },
+  "Pump skid": {
+   "where": "yard",
+   "fixed": [
+    "pump skid"
+   ]
+  },
+  "Hall inlet": {
+   "where": "hall",
+   "points": [
+    "inlet"
+   ]
+  }
+ },
+ "relations": [
+  {
+   "view": "electrical",
+   "from": "Transformer",
+   "to": "Power unit",
+   "multiplicity": "1:1",
+   "service": "feeder",
+   "kind": "feeder",
+   "from_port": "lv",
+   "to_port": "in"
+  },
+  {
+   "view": "electrical",
+   "from": "Generator",
+   "to": "Power unit",
+   "multiplicity": "1:1",
+   "service": "standby feeder",
+   "kind": "feeder",
+   "from_port": "lv",
+   "to_port": "in"
+  },
+  {
+   "view": "electrical",
+   "from": "Power unit",
+   "to": "Hall inlet",
+   "multiplicity": "1:1",
+   "service": "feeder",
+   "kind": "feeder",
+   "from_port": "out"
+  },
+  {
+   "view": "mechanical",
+   "from": "Chiller",
+   "to": "Pump skid",
+   "multiplicity": "N:1",
+   "service": "chilled water",
+   "kind": "pipe",
+   "from_port": "pipe"
+  }
+ ]
+}

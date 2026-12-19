@@ -1,11 +1,14 @@
 #!/usr/bin/env python3
-"""Pack the AU01 STL export into one binary bundle the browser viewer can fetch.
+"""Pack a hall's STL export into one binary bundle the browser viewer can fetch.
 
-Reads `cfd-cabinet-cooling/geometry/CFD_Export_RevE/*.stl` (ASCII, metres) and
-writes:
+Reads `EXPORT_DIR/*.stl` (ASCII, metres) plus `EXPORT_DIR/cfd_export_params.json`
+and writes:
 
-    viewer/geometry/geometry.bin     concatenated float32 triangle positions
-    viewer/geometry/manifest.json    part table, rack bindings, airflow emitters
+    OUT_DIR/geometry.bin     concatenated float32 triangle positions
+    OUT_DIR/manifest.json    part table, rack bindings, airflow emitters
+
+OUT_DIR is normally the hall directory's `geometry/`, which the service serves
+at /geometry/ (see dthall.topology, "Hall directories").
 
 Three things this does that a plain STL-per-file approach would not:
 
@@ -22,7 +25,7 @@ Three things this does that a plain STL-per-file approach would not:
    particle emitters sit exactly where the CFD's own inlet/outlet face zones sit,
    with the correct outward normal. No hand-placed guesses.
 
-Usage:  ./prepare_geometry.py
+Usage:  ./prepare_geometry.py EXPORT_DIR OUT_DIR
 """
 
 from __future__ import annotations
@@ -30,13 +33,12 @@ from __future__ import annotations
 import json
 import re
 import struct
+import sys
 from dataclasses import dataclass, field
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 REPO = HERE.parents[1]
-EXPORT = REPO / "cfd-cabinet-cooling" / "geometry" / "CFD_Export_RevE"
-OUT = HERE / "geometry"
 
 # Which STL files to pack, and the render group each belongs to. Groups drive
 # material choice and visibility toggles in the viewer.
@@ -162,7 +164,11 @@ def telemetry_key(solid_name: str) -> str | None:
     return tag.split("-")[0]
 
 
-def main() -> int:
+def main(argv: list[str] | None = None) -> int:
+    argv = sys.argv[1:] if argv is None else argv
+    if len(argv) != 2:
+        raise SystemExit("usage: prepare_geometry.py EXPORT_DIR OUT_DIR")
+    EXPORT, OUT = Path(argv[0]).resolve(), Path(argv[1]).resolve()
     if not EXPORT.is_dir():
         raise SystemExit(f"geometry export not found at {EXPORT}")
     OUT.mkdir(parents=True, exist_ok=True)
@@ -267,15 +273,17 @@ def main() -> int:
         bodies[end] = bbox(s.positions)
 
     params_path = EXPORT / "cfd_export_params.json"
-    params = json.loads(params_path.read_text()) if params_path.exists() else {}
+    if not params_path.exists():
+        raise SystemExit(f"{params_path} not found: the room and hot aisle come from it")
+    params = json.loads(params_path.read_text())
     scale = params.get("scale", 0.001)
-    room = params.get("room", {})
-    hac = params.get("hac", {})
+    room = params["room"]
+    hac = params["hac"]
 
     manifest = {
         "units": "m",
         "up_axis": "z",
-        "source": str(EXPORT.relative_to(REPO)),
+        "source": EXPORT.name,
         "binary": "geometry.bin",
         "total_triangles": sum(p["triangles"] for p in parts),
         "parts": parts,
@@ -283,15 +291,15 @@ def main() -> int:
         "modules": modules,
         "fanwall_bodies": bodies,
         "room": {
-            "x": [v * scale for v in room.get("x", [0, 24.13])],
-            "y": [v * scale for v in room.get("y", [0, 8.2])],
-            "eave": room.get("eave", 4090) * scale,
-            "apex": room.get("apex", 4786) * scale,
+            "x": [v * scale for v in room["x"]],
+            "y": [v * scale for v in room["y"]],
+            "eave": room["eave"] * scale,
+            "apex": room.get("apex", room["eave"]) * scale,
         },
         "hot_aisle": {
-            "x": [v * scale for v in hac.get("x", [8435, 15755])],
-            "y": [v * scale for v in hac.get("y", [3200, 5000])],
-            "baffle_z": [v * scale for v in hac.get("baffle_z", [2000, 3960])],
+            "x": [v * scale for v in hac["x"]],
+            "y": [v * scale for v in hac["y"]],
+            "baffle_z": [v * scale for v in hac["baffle_z"]],
             "open_top": True,
         },
     }

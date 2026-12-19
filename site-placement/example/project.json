@@ -1,0 +1,10 @@
+{
+ "site": "site.json",
+ "catalogue": "catalogue.json",
+ "rules": "rules.json",
+ "connections": "connections.json",
+ "ontology": "ontology.json",
+ "layout": "layout.json",
+ "search": "search.json",
+ "out": "out"
+}

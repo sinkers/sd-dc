@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="en-AU">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GPU Server Options Compared</title>
+<meta name="description" content="What GPU server and in-rack equipment each vendor sells for current NVIDIA platforms, how their published specifications compare, and where data is missing.">
+<style>
+:root {
+  --bg: #fbfbfa; --surface: #ffffff; --sunken: #f3f3f1; --ink: #1d1f23; --ink-2: #4a4f57; --ink-3: #737a84;
+  --line: #e3e3df; --accent: #1168bd; --accent-ink: #0b4884; --accent-soft: #e8f1fb;
+  --ok: #1f7a4d; --ok-soft: #e6f4ec; --warn: #9a6200; --warn-soft: #fdf3e1; --bad: #b42318; --bad-soft: #fdecea;
+  --der: #0f766e; --der-soft: #e0f2ef;
+  --font: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+  --radius: 10px; color-scheme: light;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #121417; --surface: #1a1d21; --sunken: #15181b; --ink: #e8e9eb; --ink-2: #b7bcc4; --ink-3: #8a919b;
+  --line: #2c3036; --accent: #6aa9ec; --accent-ink: #9cc6f3; --accent-soft: #16263a;
+  --ok: #57c28b; --ok-soft: #13291f; --warn: #e0a64a; --warn-soft: #2d2412; --bad: #f07a70; --bad-soft: #321816;
+  --der: #4fd1c5; --der-soft: #10302d; color-scheme: dark; } }
+:root[data-theme="dark"] {
+  --bg: #121417; --surface: #1a1d21; --sunken: #15181b; --ink: #e8e9eb; --ink-2: #b7bcc4; --ink-3: #8a919b;
+  --line: #2c3036; --accent: #6aa9ec; --accent-ink: #9cc6f3; --accent-soft: #16263a;
+  --ok: #57c28b; --ok-soft: #13291f; --warn: #e0a64a; --warn-soft: #2d2412; --bad: #f07a70; --bad-soft: #321816;
+  --der: #4fd1c5; --der-soft: #10302d; color-scheme: dark; }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.55 var(--font); }
+main { max-width: 1400px; margin: 0 auto; padding: 32px 16px 80px; }
+h1 { font-size: clamp(1.6rem, 4vw, 2.2rem); margin: 0 0 6px; line-height: 1.2; }
+h2 { font-size: 1.3rem; margin: 40px 0 10px; padding-top: 10px; border-top: 1px solid var(--line); }
+a { color: var(--accent); }
+code { font-family: var(--mono); font-size: .88em; background: var(--sunken); padding: 1px 5px; border-radius: 5px; }
+.eyebrow { font-size: .78rem; font-weight: 650; letter-spacing: .08em; text-transform: uppercase; color: var(--accent); margin: 0 0 6px; }
+.meta { color: var(--ink-3); font-size: .88rem; margin: 0 0 20px; }
+.bluf { background: var(--surface); border: 1px solid var(--line); border-left: 4px solid var(--accent); border-radius: var(--radius); padding: 16px 20px; margin: 0 0 20px; max-width: 80ch; }
+.bluf h2 { margin: 0 0 6px; padding: 0; border: 0; font-size: .8rem; letter-spacing: .08em; text-transform: uppercase; color: var(--accent); }
+.bluf ul { margin: 6px 0 0; padding-left: 20px; }
+.kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin: 0 0 20px; }
+.kpi { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 12px 14px; }
+.kpi .v { font-size: 1.6rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+.kpi .l { font-size: .85rem; color: var(--ink-2); }
+.filters { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 12px 14px; margin: 0 0 14px; position: sticky; top: 0; z-index: 5; }
+.filters label { font-size: .85rem; color: var(--ink-2); display: inline-flex; gap: 6px; align-items: center; }
+select, input[type=search] { font: inherit; font-size: .88rem; padding: 4px 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--bg); color: var(--ink); max-width: 100%; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip { font-size: .8rem; padding: 3px 10px; border-radius: 999px; border: 1px solid var(--line); background: var(--sunken); color: var(--ink-2); cursor: pointer; user-select: none; }
+.chip.on { background: var(--accent-soft); color: var(--accent-ink); border-color: var(--accent); }
+.tabs { display: flex; gap: 6px; margin: 0 0 10px; }
+.tabs button { font: inherit; font-size: .88rem; padding: 5px 14px; border-radius: 6px; border: 1px solid var(--line); background: var(--surface); color: var(--ink-2); cursor: pointer; }
+.tabs button.on { background: var(--accent); color: #fff; border-color: var(--accent); }
+.table-wrap { overflow: auto; max-height: 78vh; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); }
+table { border-collapse: separate; border-spacing: 0; font-size: .82rem; }
+th, td { padding: 5px 8px; border-bottom: 1px solid var(--line); border-right: 1px solid var(--line); vertical-align: top; text-align: left; }
+thead th { position: sticky; top: 0; background: var(--sunken); z-index: 2; font-weight: 650; color: var(--ink-2); }
+th.attr, td.attr { position: sticky; left: 0; background: var(--sunken); z-index: 1; min-width: 150px; max-width: 170px; font-weight: 600; color: var(--ink-2); }
+thead th.attr { z-index: 3; }
+tr.grp td { background: var(--accent-soft); color: var(--accent-ink); font-weight: 700; font-size: .75rem; letter-spacing: .06em; text-transform: uppercase; position: sticky; left: 0; }
+td.v { min-width: 120px; max-width: 220px; }
+th.mh { min-width: 120px; max-width: 220px; cursor: pointer; }
+th.mh .p { display: block; font-size: .7rem; font-weight: 600; color: var(--accent); text-transform: uppercase; letter-spacing: .04em; }
+.c { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 4px; vertical-align: 1px; }
+.c-published { background: var(--ok); } .c-quoted, .c-distributor { background: var(--accent); }
+.c-derived { background: var(--der); } .c-estimate, .c-allowance { background: var(--warn); } .c-not_published { background: var(--ink-3); }
+td.np { color: var(--ink-3); font-style: italic; }
+td.empty { background: repeating-linear-gradient(135deg, transparent 0 6px, var(--sunken) 6px 8px); }
+.legend { font-size: .8rem; color: var(--ink-2); display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 6px 0 12px; }
+#detail { position: fixed; inset: 0 0 0 auto; width: min(560px, 100vw); background: var(--surface); border-left: 1px solid var(--line); box-shadow: -8px 0 24px rgba(0,0,0,.12); overflow: auto; padding: 18px 20px; transform: translateX(100%); transition: transform .2s; z-index: 10; }
+#detail.open { transform: none; }
+#detail h3 { margin: 0 0 4px; }
+#detail table { width: 100%; font-size: .84rem; }
+#detail td { border-right: 0; }
+#detail .x { float: right; font: inherit; border: 1px solid var(--line); background: var(--sunken); border-radius: 6px; cursor: pointer; padding: 2px 10px; color: var(--ink); }
+.small { font-size: .8rem; color: var(--ink-3); }
+@media (max-width: 600px) { .filters { position: static; } th.attr, td.attr { min-width: 110px; } }
+</style>
+</head>
+<body>
+<main>
+<p class="eyebrow">sd-dc equipment catalogue · ref-arch/equipment</p>
+<h1>GPU server options compared</h1>
+<p class="meta">Generated {{DATE}} from <code>models/**/*.yaml</code> by <code>tools/build_comparison.py</code> · {{N_MODELS}} models, {{N_SERVERS}} GPU servers and racks, {{N_VENDORS}} vendors · data, not recommendations</p>
+<!--BLUF-->
+<div class="filters" role="search">
+  <div><span class="small">Platform</span><div class="chips" id="fplat"></div></div>
+  <label>Cooling <select id="fcool"><option value="">all</option></select></label>
+  <label>Vendor <select id="fvend"><option value="">all</option></select></label>
+  <label>Category <select id="fcat"><option value="">all</option></select></label>
+  <label><input type="search" id="fq" placeholder="search model or value"></label>
+  <label><input type="checkbox" id="fempty"> hide rows with no data</label>
+</div>
+<div class="tabs"><button id="tm" class="on">Matrix (attribute × model)</button><button id="tl">List (one row per model)</button></div>
+<div class="legend"><span><i class="c c-published"></i>published</span><span><i class="c c-quoted"></i>vendor quote / distributor</span><span><i class="c c-derived"></i>derived</span><span><i class="c c-estimate"></i>estimate</span><span><i class="c c-not_published"></i>not published (looked)</span><span>hatched = not recorded</span><span>Click a model for its full sheet and sources.</span></div>
+<div class="table-wrap" id="wrap"></div>
+<p class="small" id="count"></p>
+<!--POC-->
+</main>
+<aside id="detail" aria-live="polite"></aside>
+<script>
+const D = /*DATA*/;
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const plats = [...new Set(D.rows.map(r => r.platform))];
+const onPlat = new Set(plats);
+$('#fplat').innerHTML = plats.map(p => `<span class="chip on" data-p="${p}">${esc(D.platforms[p] || p)} (${D.rows.filter(r => r.platform === p).length})</span>`).join('');
+document.querySelectorAll('#fplat .chip').forEach(c => c.onclick = () => { c.classList.toggle('on'); c.classList.contains('on') ? onPlat.add(c.dataset.p) : onPlat.delete(c.dataset.p); draw(); });
+const fill = (id, vals) => { const s = $(id); [...new Set(vals)].filter(Boolean).sort().forEach(v => s.insertAdjacentHTML('beforeend', `<option>${esc(v)}</option>`)); s.onchange = draw; };
+fill('#fcool', D.rows.map(r => r.cooling)); fill('#fvend', D.rows.map(r => r.vendor)); fill('#fcat', D.rows.map(r => r.category));
+$('#fq').oninput = draw; $('#fempty').onchange = draw;
+let view = 'm';
+$('#tm').onclick = () => { view = 'm'; $('#tm').classList.add('on'); $('#tl').classList.remove('on'); draw(); };
+$('#tl').onclick = () => { view = 'l'; $('#tl').classList.add('on'); $('#tm').classList.remove('on'); draw(); };
+function rowsNow() {
+  const q = $('#fq').value.toLowerCase(), cool = $('#fcool').value, vend = $('#fvend').value, cat = $('#fcat').value;
+  return D.rows.filter(r => onPlat.has(r.platform) && (!cool || r.cooling === cool) && (!vend || r.vendor === vend) && (!cat || r.category === cat)
+    && (!q || JSON.stringify(r.cells).toLowerCase().includes(q)));
+}
+function td(c) {
+  if (!c || (c.v == null && !c.c)) return '<td class="v empty"></td>';
+  if (c.v == null) return `<td class="v np" title="${esc(c.s || '')}"><i class="c c-not_published"></i>not published</td>`;
+  return `<td class="v" title="${esc((c.c || '') + (c.s ? ' · ' + c.s : ''))}">${c.c ? `<i class="c c-${esc(c.c)}"></i>` : ''}${esc(c.v)}</td>`;
+}
+function draw() {
+  const rs = rowsNow(); $('#count').textContent = `${rs.length} of ${D.rows.length} models shown.`;
+  if (view === 'm') {
+    let h = '<table><thead><tr><th class="attr">Attribute</th>' + rs.map((r, i) => `<th class="mh" data-i="${D.rows.indexOf(r)}"><span class="p">${esc(D.platforms[r.platform] || r.platform)} · ${esc(r.cooling || '')}</span>${esc(r.vendor)} ${esc(r.cells.Model.v)}</th>`).join('') + '</tr></thead><tbody>';
+    let g = '';
+    for (const a of D.attrs) {
+      if (a.l === 'Vendor' || a.l === 'Model') continue;
+      const cells = rs.map(r => r.cells[a.l]);
+      if ($('#fempty').checked && cells.every(c => !c || c.v == null)) continue;
+      if (a.g !== g) { g = a.g; h += `<tr class="grp"><td colspan="1">${esc(g)}</td><td colspan="${rs.length}"></td></tr>`; }
+      h += `<tr><td class="attr">${esc(a.l)}${a.u ? ` <span class="small">(${esc(a.u)})</span>` : ''}</td>${cells.map(td).join('')}</tr>`;
+    }
+    $('#wrap').innerHTML = h + '</tbody></table>';
+  } else {
+    const cols = ['Platform', 'Cooling variant', 'Rack units', 'Depth', 'Net weight', 'Max system power', 'PSU count', 'PSU rating', 'PSU redundancy', 'PSU inlet', 'Airflow', 'Inlet temperature', 'Heat to liquid', 'GPU', 'GPU count', 'CPU', 'BMC', 'CAD (STEP etc.)', 'BIM (Revit/IFC)', 'LOD reached', 'Overall confidence'];
+    let h = '<table><thead><tr><th class="attr">Model</th>' + cols.map(c => `<th>${esc(c)}</th>`).join('') + '</tr></thead><tbody>';
+    for (const r of rs) h += `<tr><td class="attr mh" data-i="${D.rows.indexOf(r)}" style="cursor:pointer">${esc(r.vendor)} ${esc(r.cells.Model.v)}</td>${cols.map(c => td(r.cells[c])).join('')}</tr>`;
+    $('#wrap').innerHTML = h + '</tbody></table>';
+  }
+  document.querySelectorAll('[data-i]').forEach(e => e.onclick = () => detail(D.rows[+e.dataset.i]));
+}
+function detail(r) {
+  let h = `<button class="x" onclick="document.getElementById('detail').classList.remove('open')">close</button><h3>${esc(r.vendor)} ${esc(r.cells.Model.v)}</h3><p class="small"><code>${esc(r.file)}</code></p><table>`;
+  let g = '';
+  for (const a of D.attrs) { const c = r.cells[a.l]; if (!c || (c.v == null && !c.c)) continue;
+    if (a.g !== g) { g = a.g; h += `<tr class="grp"><td colspan="2">${esc(g)}</td></tr>`; }
+    h += `<tr><td class="attr" style="position:static">${esc(a.l)}${a.u ? ` (${esc(a.u)})` : ''}</td>${td(c)}</tr>`; }
+  h += '</table><h3 style="margin-top:16px">Sources</h3><ol class="small">' + r.sources.map(s => `<li><b>${esc(s.key)}</b>: ${s.url ? `<a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.title || s.url)}</a>` : esc(s.title || '')}${s.version ? ' · ' + esc(s.version) : ''}${s.date ? ' · ' + esc(s.date) : ''}</li>`).join('') + '</ol>';
+  const d = $('#detail'); d.innerHTML = h; d.classList.add('open');
+}
+draw();
+</script>
+</body>
+</html>

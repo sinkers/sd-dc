@@ -229,7 +229,7 @@ def _axis(d: tuple[float, float, float]) -> int:
 
 @dataclass
 class LoopLayout:
-    name: str = "RD110-AU01"
+    name: str = "RD110"
     equipment: list[Equipment] = field(default_factory=list)
     segments: list[Segment] = field(default_factory=list)
 

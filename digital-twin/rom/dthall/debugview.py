@@ -217,7 +217,7 @@ class DebugView:
         task = loop.create_task(self._consume())
 
         fig, axes = self.make_figure()
-        fig.canvas.manager.set_window_title("dthall - AU01 digital twin")
+        fig.canvas.manager.set_window_title("dthall - digital twin")
 
         def tick(_frame):
             # let the websocket task make progress between renders

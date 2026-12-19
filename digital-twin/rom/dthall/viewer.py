@@ -20,7 +20,7 @@ from pathlib import Path
 
 from .params import RomParams
 from .server import ServerConfig, TwinServer
-from .topology import HallSpec, from_cfd_export
+from .topology import HallSpec, load_hall
 
 log = logging.getLogger("dthall.viewer")
 
@@ -28,8 +28,20 @@ VIEWER_ROOT = Path(__file__).resolve().parents[2] / "viewer"
 
 
 class _Handler(http.server.SimpleHTTPRequestHandler):
+    # The hall's own geometry bundle, served at /geometry/ when it has one.
+    geometry_dir: Path | None = None
+
     def __init__(self, *args, **kwargs):
         super().__init__(*args, directory=str(VIEWER_ROOT), **kwargs)
+
+    def translate_path(self, path):
+        clean = path.split("?", 1)[0].split("#", 1)[0]
+        if self.geometry_dir is not None and clean.startswith("/geometry/"):
+            root = self.geometry_dir.resolve()
+            target = (root / clean[len("/geometry/") :]).resolve()
+            if target.is_relative_to(root):
+                return str(target)
+        return super().translate_path(path)
 
     def log_message(self, fmt, *args):  # keep the console readable
         log.debug("http: " + fmt, *args)
@@ -46,17 +58,18 @@ class _ThreadedHTTP(socketserver.ThreadingMixIn, http.server.HTTPServer):
     allow_reuse_address = True
 
 
-def check_geometry() -> str | None:
+def check_geometry(geometry_dir: Path | None = None) -> str | None:
     """Return a problem description if the viewer cannot possibly render."""
     if not VIEWER_ROOT.is_dir():
         return f"viewer directory missing at {VIEWER_ROOT}"
+    geo = geometry_dir or VIEWER_ROOT / "geometry"
     missing = [
-        str(p.relative_to(VIEWER_ROOT))
+        str(p)
         for p in (
             VIEWER_ROOT / "index.html",
             VIEWER_ROOT / "app.js",
-            VIEWER_ROOT / "geometry" / "manifest.json",
-            VIEWER_ROOT / "geometry" / "geometry.bin",
+            geo / "manifest.json",
+            geo / "geometry.bin",
             VIEWER_ROOT / "vendor" / "three.module.js",
         )
         if not p.exists()
@@ -64,7 +77,10 @@ def check_geometry() -> str | None:
     if missing:
         hint = ""
         if any("geometry" in m for m in missing):
-            hint = "\n  run: python3 viewer/prepare_geometry.py"
+            hint = (
+                "\n  the hall has no viewer geometry bundle; build one with "
+                "viewer/prepare_geometry.py EXPORT_DIR <hall>/geometry"
+            )
         return f"viewer assets missing: {', '.join(missing)}{hint}"
     return None
 
@@ -78,9 +94,13 @@ def run(
     open_browser: bool = True,
     **twin_kwargs,
 ) -> None:
-    problem = check_geometry()
+    spec = spec or load_hall()
+    geometry_dir = spec.notes.get("geometry")
+    geometry_dir = Path(geometry_dir) if geometry_dir else None
+    problem = check_geometry(geometry_dir)
     if problem:
         raise SystemExit(problem)
+    _Handler.geometry_dir = geometry_dir
 
     # The service serves its own static assets now (server.py process_request), so
     # this threaded HTTP server exists only for the legacy two-port layout. Kept
@@ -96,7 +116,7 @@ def run(
     log.info("viewer at %s", url)
 
     server = TwinServer(
-        spec=spec or from_cfd_export(),
+        spec=spec,
         params=params,
         config=ServerConfig(host=host, port=ws_port, **twin_kwargs),
     )

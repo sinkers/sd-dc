@@ -1,7 +1,7 @@
 """The Newton solve. Flow is the unknown - the model's governing decision.
 
 SPEC.md section 2 states it: this model must never prescribe a flow rate. The
-air-side CFD does (`case-au01/0.orig/U` puts a fixed mass flow on the fan wall
+air-side CFD does (it puts a fixed mass flow on the fan wall
 patches), which is correct for a steady design-point study and useless for
 asking what a closed valve does. Here every flow is solved for, so shutting a
 valve redistributes flow across the parallel branches, drives the pump up its
@@ -33,7 +33,7 @@ one - on this machine:
           27            6     4.4 ms                   22x
           99            6    16.7 ms                    6x
 
-Comfortably inside a 100 ms frame at AU01's size, and 6x is not the margin to
+Comfortably inside a 100 ms frame at a single hall's size, and 6x is not the margin to
 build on if the network grows much past a hundred branches. The cost is not the
 linear algebra - a 100x100 dense solve is microseconds - it is the Python loop
 over branches calling `evaluate`, run once per iteration plus once per line

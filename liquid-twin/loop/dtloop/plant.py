@@ -970,7 +970,7 @@ def fluid_properties(temps=(0.0, 10.0, 20.0, 30.0, 37.0, 40.0, 47.0, 50.0, 60.0)
     Stated rather than adjustable in the browser, deliberately: viscosity enters
     the pressure drop, so changing the fluid re-solves every circuit. It is a
     Python-side edit in fluid.py, not a slider - and the properties are generic
-    published 25 % PG data (grade L), not a datasheet for the AU01 fill.
+    published 25 % PG data (grade L), not a datasheet for the site's fill.
     """
     rows = []
     for t_c in temps:
@@ -987,7 +987,7 @@ def fluid_properties(temps=(0.0, 10.0, 20.0, 30.0, 37.0, 40.0, 47.0, 50.0, 60.0)
         "confidence": "L",
         "source": "generic published 25 % PG tables (ASHRAE Fundamentals ch. 31; Dow DOWFROST agrees within a few percent)",
         "caveat": (
-            "Generic glycol data, NOT a datasheet for the AU01 fill. Replace "
+            "Generic glycol data, NOT a datasheet for the site's fill. Replace "
             "before quoting pressure drop to a vendor. Viscosity is the property "
             "that must not be held constant: it is 5x higher at 0 C than 60 C, "
             "and it enters the pressure drop through the Reynolds number."

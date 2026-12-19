@@ -1,24 +1,31 @@
 #!/usr/bin/env bash
-# Bring up the AU01 twin on a t4g.small in ap-southeast-2, with TLS on a real name.
+# Bring up the twin on a Graviton instance (t4g.small by default), with TLS on a real name.
 #
 # Idempotent: re-running adopts the existing security group, address and instance
 # rather than creating duplicates. Follows the conventions of the CFD stream's
 # remote/ec2-run.sh — bash + aws CLI, env-var overrides, arm64 throughout.
 #
-#   ./deploy/up.sh                      # create everything, print the URL
-#   DOMAIN=twin.example.com ./deploy/up.sh
+#   DEPLOY_ENV=/path/to/site/deploy.env ./deploy/up.sh   # create everything, print the URL
+#   REGION=... NAME=twin DOMAIN=twin.example.com KEYNAME=mykey ./deploy/up.sh
 #
 # Costs money from the moment the instance starts: a t4g.small is roughly
 # US$0.017/hour on demand (~$12/month) plus a couple of dollars of EBS. down.sh
 # removes all of it.
 set -euo pipefail
 
-REGION="${REGION:-ap-southeast-2}"
+# Site settings come from the environment, or from a private env file named by
+# DEPLOY_ENV (kept out of this repo, e.g. in a site config repo). Nothing here
+# defaults to a real host or domain.
+if [ -n "${DEPLOY_ENV:-}" ]; then
+  [ -f "$DEPLOY_ENV" ] || { echo "DEPLOY_ENV=$DEPLOY_ENV not found" >&2; exit 1; }
+  set -a; . "$DEPLOY_ENV"; set +a
+fi
+REGION="${REGION:?set REGION, or DEPLOY_ENV=<site env file>}"
+NAME="${NAME:?set NAME (the instance Name tag), or DEPLOY_ENV=<site env file>}"
 TYPE="${TYPE:-t4g.small}"
-NAME="${NAME:-au01-twin}"
-DOMAIN="${DOMAIN:-au01-twin.dametech.net}"
-ZONE_NAME="${ZONE_NAME:-${DOMAIN#*.}}"     # dametech.net
-KEYNAME="${KEYNAME:-asinclair-dev}"
+DOMAIN="${DOMAIN:?set DOMAIN, or DEPLOY_ENV=<site env file>}"
+ZONE_NAME="${ZONE_NAME:-${DOMAIN#*.}}"     # the parent zone, e.g. example.com
+KEYNAME="${KEYNAME:?set KEYNAME (the EC2 key pair), or DEPLOY_ENV=<site env file>}"
 VOLUME_GB="${VOLUME_GB:-12}"
 # Only these may reach the box. 0.0.0.0/0 on 80/443 is required: the service is
 # public by decision, and Let's Encrypt must reach port 80 to issue.
@@ -59,7 +66,7 @@ SG=$("${AQ[@]}" ec2 describe-security-groups \
 if [ -z "$SG" ] || [ "$SG" = "None" ]; then
   log "creating security group $NAME-sg"
   SG=$("${AQ[@]}" ec2 create-security-group --group-name "$NAME-sg" \
-    --description "AU01 digital twin: HTTP/HTTPS public, SSH" --vpc-id "$VPC" \
+    --description "digital twin: HTTP/HTTPS public, SSH" --vpc-id "$VPC" \
     --query GroupId --output text)
   for rule in "tcp 80 0.0.0.0/0" "tcp 443 0.0.0.0/0" "tcp 22 $SSH_CIDR"; do
     read -r proto port cidr <<<"$rule"

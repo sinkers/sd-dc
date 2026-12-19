@@ -24,7 +24,7 @@ class Harness:
     def __init__(self, **kwargs):
         self.config = ServerConfig(port=0, settle=False, publish_hz=50.0, **kwargs)
         self.server = TwinServer(
-            spec=topology.from_cfd_export(), config=self.config
+            spec=topology.load_hall("example"), config=self.config
         )
 
     async def __aenter__(self):

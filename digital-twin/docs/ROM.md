@@ -54,8 +54,8 @@ than the cold zone. It has two parts:
 
 1. **A zone deficit term.** Racks move their own airflow regardless of what the
    fan wall delivers (`rackfan.py`). If a zone's racks demand more than reaches
-   it, the shortfall can only come over the containment — AU01's hot aisle is
-   open-topped, so this is the design's intended return path, not a leak.
+   it, the shortfall can only come over the containment — with an open-topped
+   hot aisle this is the design's intended return path, not a leak.
    `zone_coupling` decides how much of a neighbouring zone's surplus migrates
    across before a starved zone resorts to the hot aisle.
 2. **A baseline term.** Aisle-end racks entrain hot air even when the hall is
@@ -190,38 +190,37 @@ apples-to-oranges check that the model could only pass by being wrong.
 Worth stating separately, because it looks like something the twin should answer
 and is not.
 
-At each end of AU01, return air cannot go straight to the fan wall's rear intake.
-The unit is a solid block 4 m tall (x 2.0–3.6 at the west end) spanning y 2.1–6.1,
-and bulkheads seal the 2.1 m passages either side of it up to 3.0 m. So the air
-has to get over something first — over a bulkhead, or through the gable space
-above the unit — then down into the 2 m rear corridor and forward into the
-intake. Those openings total about **7.9 m²** as drawn, which is the design
-sheet's ~7.8 m² figure.
+In a hall with end-wall fan walls and rear returns, return air cannot go
+straight to the fan wall's rear intake. The unit is a solid block spanning the
+middle of the end wall, and bulkheads seal the passages either side of it. So
+the air has to get over something first — over a bulkhead, or through the gable
+space above the unit — then down into the rear corridor and forward into the
+intake. The total of those openings is the return path's bottleneck; the viewer
+computes it from the hall's geometry.
 
 Two consequences:
 
-1. **Lowering the bulkheads is a real design lever and the ROM cannot evaluate
-   it.** Dropping them from 3.0 m to 2.0 m enlarges the return openings to about
-   12.1 m², a 53% increase, which roughly halves the slot velocity and cuts the
-   pressure drop by around 2×. But the ROM has *one lumped return node with no
-   pressure drop at all*, so it will report identical temperatures either way.
-   This is a static-pressure/ESP question. Answering it needs the CFD —
-   `case-au01` already accepts `bulkhead h3000|h4000` as a scenario knob, and a
-   2 m variant would need regenerating from FreeCAD via `make_cfd_export.py`.
-   The viewer shows the geometry and the computed areas so the question is
-   visible; it does not pretend the thermal model answered it.
+1. **Bulkhead height is a real design lever and the ROM cannot evaluate it.**
+   Lowering the bulkheads enlarges the return openings, which lowers the slot
+   velocity and cuts the pressure drop roughly with its square. But the ROM has
+   *one lumped return node with no pressure drop at all*, so it will report
+   identical temperatures either way. This is a static-pressure/ESP question.
+   Answering it needs the CFD, with bulkhead height as a scenario knob. The
+   viewer shows the geometry and the computed areas so the question is visible;
+   it does not pretend the thermal model answered it.
 
-2. **The slot velocity depends on which flow you mean.** The design sheet's
-   ~2.6 m/s is at the racks' airflow demand (~151,000 m³/h). The fan wall is
-   sized at 260,000 m³/h, so at full fan speed the same opening sees ~4.8 m/s.
-   Both are right; they answer different questions. The viewer labels its figure
-   "at fan flow" for exactly this reason.
+2. **The slot velocity depends on which flow you mean.** A design sheet quotes
+   it at the racks' airflow demand; at full fan speed, with the fan wall sized
+   well above demand, the same opening sees proportionally more. Both are right;
+   they answer different questions. The viewer labels its figure "at fan flow"
+   for exactly this reason.
 
 ## Calibration scheme mismatch — the most important caveat
 
 The ROM is calibrated against `case-hall`, which has a **contained hot aisle with
-a ceiling plenum**. AU01 has an **open-top hot aisle with a baffled channel
-exiting at its ends**. These are materially different return schemes.
+a ceiling plenum**. The as-built halls the twin runs (the synthetic example, and
+typical site halls) have an **open-top hot aisle with a baffled channel exiting
+at its ends**. These are materially different return schemes.
 
 What transfers: the rack-level physics (airflow from load, metal thermal mass,
 the energy balance), and the *form* of the gap closure — that a supply deficit is
@@ -230,13 +229,13 @@ flow.
 
 What does not transfer with any confidence: the *coefficients* of that closure.
 `recirc_baseline` was fitted to end-of-row racks leaking past a containment
-panel below a plenum floor. In AU01 the aisle has no roof at all, so the
-geometry of the leak is different and the fitted numbers are being used outside
-the configuration that produced them.
+panel below a plenum floor. In an open-top hall the aisle has no roof at all, so
+the geometry of the leak is different and the fitted numbers are being used
+outside the configuration that produced them.
 
-No CFD of the AU01 open-top scheme has been run. `case-au01` is meshed and staged
-but has never been solved. Until it is, AU01 numbers from this twin should be read
-as "the right shape, calibrated on a different containment scheme" — which is why
+Until a CFD of the open-top scheme is solved and a hall directory carries its
+own fit (`hall.json` → `params`), numbers for an open-top hall should be read as
+"the right shape, calibrated on a different containment scheme" — which is why
 the very first item in the CFD list below matters more than the tuning ones.
 
 ## What this model cannot tell you
@@ -256,7 +255,7 @@ the very first item in the CFD list below matters more than the tuning ones.
   entering air temperature. A real chilled-water coil does better as the return
   gets hotter (larger LMTD), so the twin's equilibrium temperature in a
   capacity-limited scenario is pessimistic.
-- **Air-side only.** The B300 racks also reject ~68.25 kW each to liquid. None of
+- **Air-side only.** Liquid-cooled racks also reject most of their heat to liquid. None of
   that is modelled; `design_kw` is the air fraction.
 - **Four cold zones.** Enough to make a single module trip asymmetric, not enough
   to resolve a temperature gradient along a row.
@@ -270,10 +269,10 @@ All three are **boundary-condition-only** changes to `case-hall`: same mesh,
 restart from the converged field, and around a dollar of EC2 spot time using the
 existing `cfd-cabinet-cooling/remote/` scripts.
 
-0. **`case-au01` at all** — the AU01 open-top scheme has never been solved. The
-   case is meshed and staged. Everything the twin says about AU01 currently rests
-   on coefficients fitted to a *different containment scheme* (see above). This
-   outranks every tuning run below.
+0. **The open-top scheme at all** — a CFD of the hall actually being run, with
+   its own fit in its hall directory. Without one, everything the twin says
+   about an open-top hall rests on coefficients fitted to a *different
+   containment scheme* (see above). This outranks every tuning run below.
 1. **`unitsOff A1`** — an asymmetric run. This is the single highest-value
    addition: it is the only thing that can identify `supply_reach` and
    `zone_coupling`, which currently govern every N-1 answer the twin gives on

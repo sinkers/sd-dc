@@ -1,0 +1,4105 @@
+{
+ "units": "m",
+ "up_axis": "z",
+ "source": "tools/make_example_hall.py (synthetic)",
+ "binary": "geometry.bin",
+ "total_triangles": 604,
+ "parts": [
+  {
+   "name": "room_floor",
+   "group": "shell",
+   "source": "room_shell.stl",
+   "offset": 0,
+   "floats": 108,
+   "triangles": 12,
+   "bbox": {
+    "min": [
+     -0.1,
+     -0.1,
+     -0.1
+    ],
+    "max": [
+     22.1,
+     7.9,
+     0.0
+    ],
+    "centre": [
+     11.0,
+     3.9,
+     -0.05
+    ]
+   }
+  },
+  {
+   "name": "room_wall_s",
+   "group": "shell",
+   "source": "room_shell.stl",
+   "offset": 108,
+   "floats": 108,
+   "triangles": 12,
+   "bbox": {
+    "min": [
+     -0.1,
+     -0.1,
+     0.0
+    ],
+    "max": [
+     22.1,
+     0.0,
+     4.0
+    ],
+    "centre": [
+     11.0,
+     -0.05,
+     2.0
+    ]
+   }
+  },
+  {
+   "name": "room_wall_n",
+   "group": "shell",
+   "source": "room_shell.stl",
+   "offset": 216,
+   "floats": 108,
+   "triangles": 12,
+   "bbox": {
+    "min": [
+     -0.1,
+     7.8,
+     0.0
+    ],
+    "max": [
+     22.1,
+     7.9,
+     4.0
+    ],
+    "centre": [
+     11.0,
+     7.85,
+     2.0
+    ]
+   }
+  },
+  {
+   "name": "room_wall_w",
+   "group": "shell",
+   "source": "room_shell.stl",
+   "offset": 324,
+   "floats": 108,
+   "triangles": 12,
+   "bbox": {
+    "min": [
+     -0.1,
+     0.0,
+     0.0
+    ],
+    "max": [
+     0.0,
+     7.8,
+     4.6
+    ],
+    "centre": [
+     -0.05,
+     3.9,
+     2.3
+    ]
+   }
+  },
+  {
+   "name": "room_wall_e",
+   "group": "shell",
+   "source": "room_shell.stl",
+   "offset": 432,
+   "floats": 108,
+   "triangles": 12,
+   "bbox": {
+    "min": [
+     22.0,
+     0.0,
+     0.0
+    ],
+    "max": [
+     22.1,
+     7.8,
+     4.6
+    ],
+    "centre": [
+     22.05,
+     3.9,
+     2.3
+    ]
+   }
+  },
+  {
+   "name": "room_roof_s",
+   "group": "shell",
+   "source": "room_shell.stl",
+   "offset": 540,
+   "floats": 108,
+   "triangles": 12,
+   "bbox": {
+    "min": [
+     -0.1,
+     0.0,
+     4.0
+    ],
+    "max": [
+     22.1,
+     3.9,
+     4.7
+    ],
+    "centre": [
+     11.0,
+     1.95,
+     4.35
+    ]
+   }
+  },
+  {
+   "name": "room_roof_n",
+   "group": "shell",
+   "source": "room_shell.stl",
+   "offset": 648,
+   "floats": 108,
+   "triangles": 12,
+   "bbox": {
+    "min": [
+     -0.1,
+     3.9,
+     4.0
+    ],
+    "max": [
+     22.1,
+     7.8,
+     4.7
+    ],
+    "centre": [
+     11.0,
+     5.85,
+     4.35
+    ]
+   }
+  },
+  {
+   "name": "rack_A01-SPARE",
+   "group": "racks",
+   "source": "racks_body.stl",
+   "offset": 756,
+   "floats": 108,
+   "triangles": 12,
+   "bbox": {
+    "min": [
+     7.4,
+     1.8,
+     0.0
+    ],
+    "max": [
+     8.0,
+     3.0,
+     2.0
+    ],
+    "centre": [
+     7.7,
+     2.4,
+     1.0
+    ]
+   }
+  },
+  {
+   "name": "rack_A02-HD",
+   "group": "racks",
+   "source": "racks_body.stl",
+   "offset": 864,
+   "floats": 108,
+   "triangles": 12,
+   "bbox": {
+    "min": [
+     8.0,
+     1.8,
+     0.0
+    ],
+    "max": [
+     8.6,
+     3.0,
+     2.0
+    ],
+    "centre": [
+     8.3,
+     2.4,
+     1.0
+    ]
+   }
+  },
+  {
+   "name": "rack_A03-HD",
+   "group": "racks",
+   "source": "racks_body.stl",
+   "offset": 972,
+   "floats": 108,
+   "triangles": 12,
+   "bbox": {
+    "min": [
+     8.6,
+     1.8,
+     0.0
+    ],
+    "max": [
+     9.2,
+     3.0,
+     2.0
+    ],
+    "centre": [
+     8.9,
+     2.4,
+     1.0
+    ]
+   }
+  },
+  {
+   "name": "rack_A04-HD",
+   "group": "racks",
+   "source": "racks_body.stl",
+   "offset": 1080,
+   "floats": 108,
+   "triangles": 12,
+   "bbox": {
+    "min": [
+     9.2,
+     1.8,
+     0.0
+    ],
+    "max": [
+     9.8,
+     3.0,
+     2.0
+    ],
+    "centre": [
+     9.5,
+     2.4,
+     1.0
+    ]
+   }
+  },
+  {
+   "name": "rack_A05-HD",
+   "group": "racks",
+   "source": "racks_body.stl",
+   "offset": 1188,
+   "floats": 108,
+   "triangles": 12,
+   "bbox": {
+    "min": [
+     9.8,
+     1.8,
+     0.0
+    ],
+    "max": [
+     10.4,
+     3.0,
+     2.0
+    ],
+    "centre": [
+     10.1,
+     2.4,
+     1.0
+    ]
+   }
+  },
+  {
+   "name": "rack_A06-NET",
+   "group": "racks",
+   "source": "racks_body.stl",
+   "offset": 1296,
+   "floats": 108,
+   "triangles": 12,
+   "bbox": {
+    "min": [
+     10.4,
+     1.8,
+     0.0
+    ],
+    "max": [
+     11.0,
+     3.0,
+     2.0
+    ],
+    "centre": [
+     10.7,
+     2.4,
+     1.0
+    ]
+   }
+  },
+  {
+   "name": "rack_A07-NET",
+   "group": "racks",
+   "source": "racks_body.stl",
+   "offset": 1404,
+   "floats": 108,
+   "triangles": 12,
+   "bbox": {
+    "min": [
+     11.0,
+     1.8,
+     0.0
+    ],
+    "max": [
+     11.6,
+     3.0,
+     2.0
+    ],
+    "centre": [
+     11.3,
+     2.4,
+     1.0
+    ]
+   }
+  },
+  {
+   "name": "rack_A08-HD",
+   "group": "racks",
+   "source": "racks_body.stl",
+   "offset": 1512,
+   "floats": 108,
+   "triangles": 12,
+   "bbox": {
+    "min": [
+     11.6,
+     1.8,
+     0.0
+    ],
+    "max": [
+     12.2,
+     3.0,
+     2.0
+    ],
+    "centre": [
+     11.9,
+     2.4,
+     1.0
+    ]
+   }
+  },
+  {
+   "name": "rack_A09-HD",
+   "group": "racks",
+   "source": "racks_body.stl",
+   "offset": 1620,
+   "floats": 108,
+   "triangles": 12,
+   "bbox": {
+    "min": [
+     12.2,
+     1.8,
+     0.0
+    ],
+    "max": [
+     12.8,
+     3.0,
+     2.0
+    ],
+    "centre": [
+     12.5,
+     2.4,
+     1.0
+    ]
+   }
+  },
+  {
+   "name": "rack_A10-HD",
+   "group": "racks",
+   "source": "racks_body.stl",
+   "offset": 1728,
+   "floats": 108,
+   "triangles": 12,
+   "bbox": {
+    "min": [
+     12.8,
+     1.8,
+     0.0
+    ],
+    "max": [
+     13.4,
+     3.0,
+     2.0
+    ],
+    "centre": [
+     13.1,
+     2.4,
+     1.0
+    ]
+   }
+  },
+  {
+   "name": "rack_A11-HD",
+   "group": "racks",
+   "source": "racks_body.stl",
+   "offset": 1836,
+   "floats": 108,
+   "triangles": 12,
+   "bbox": {
+    "min": [
+     13.4,
+     1.8,
+     0.0
+    ],
+    "max": [
+     14.0,
+     3.0,
+     2.0
+    ],
+    "centre": [
+     13.7,
+     2.4,
+     1.0
+    ]
+   }
+  },
+  {
+   "name": "rack_A12-NET",
+   "group": "racks",
+   "source": "racks_body.stl",
+   "offset": 1944,
+   "floats": 108,
+   "triangles": 12,
+   "bbox": {
+    "min": [
+     14.0,
+     1.8,
+     0.0
+    ],
+    "max": [
+     14.6,
+     3.0,
+     2.0
+    ],
+    "centre": [
+     14.3,
+     2.4,
+     1.0
+    ]
+   }
+  },
+  {
+   "name": "rack_B01-SPARE",
+   "group": "racks",
+   "source": "racks_body.stl",
+   "offset": 2052,
+   "floats": 108,
+   "triangles": 12,
+   "bbox": {
+    "min": [
+     7.4,
+     4.8,
+     0.0
+    ],
+    "max": [
+     8.0,
+     6.0,
+     2.0
+    ],
+    "centre": [
+     7.7,
+     5.4,
+     1.0
+    ]
+   }
+  },
+  {
+   "name": "rack_B02-HD",
+   "group": "racks",
+   "source": "racks_body.stl",
+   "offset": 2160,
+   "floats": 108,
+   "triangles": 12,
+   "bbox": {
+    "min": [
+     8.0,
+     4.8,
+     0.0
+    ],
+    "max": [
+     8.6,
+     6.0,
+     2.0
+    ],
+    "centre": [
+     8.3,
+     5.4,
+     1.0
+    ]
+   }
+  },
+  {
+   "name": "rack_B03-HD",
+   "group": "racks",
+   "source": "racks_body.stl",
+   "offset": 2268,
+   "floats": 108,
+   "triangles": 12,
+   "bbox": {
+    "min": [
+     8.6,
+     4.8,
+     0.0
+    ],
+    "max": [
+     9.2,
+     6.0,
+     2.0
+    ],
+    "centre": [
+     8.9,
+     5.4,
+     1.0
+    ]
+   }
+  },
+  {
+   "name": "rack_B04-HD",
+   "group": "racks",
+   "source": "racks_body.stl",
+   "offset": 2376,
+   "floats": 108,
+   "triangles": 12,
+   "bbox": {
+    "min": [
+     9.2,
+     4.8,
+     0.0
+    ],
+    "max": [
+     9.8,
+     6.0,
+     2.0
+    ],
+    "centre": [
+     9.5,
+     5.4,
+     1.0
+    ]
+   }
+  },
+  {
+   "name": "rack_B05-HD",
+   "group": "racks",
+   "source": "racks_body.stl",
+   "offset": 2484,
+   "floats": 108,
+   "triangles": 12,
+   "bbox": {
+    "min": [
+     9.8,
+     4.8,
+     0.0
+    ],
+    "max": [
+     10.4,
+     6.0,
+     2.0
+    ],
+    "centre": [
+     10.1,
+     5.4,
+     1.0
+    ]
+   }
+  },
+  {
+   "name": "rack_B06-NET",
+   "group": "racks",
+   "source": "racks_body.stl",
+   "offset": 2592,
+   "floats": 108,
+   "triangles": 12,
+   "bbox": {
+    "min": [
+     10.4,
+     4.8,
+     0.0
+    ],
+    "max": [
+     11.0,
+     6.0,
+     2.0
+    ],
+    "centre": [
+     10.7,
+     5.4,
+     1.0
+    ]
+   }
+  },
+  {
+   "name": "rack_B07-NET",
+   "group": "racks",
+   "source": "racks_body.stl",
+   "offset": 2700,
+   "floats": 108,
+   "triangles": 12,
+   "bbox": {
+    "min": [
+     11.0,
+     4.8,
+     0.0
+    ],
+    "max": [
+     11.6,
+     6.0,
+     2.0
+    ],
+    "centre": [
+     11.3,
+     5.4,
+     1.0
+    ]
+   }
+  },
+  {
+   "name": "rack_B08-HD",
+   "group": "racks",
+   "source": "racks_body.stl",
+   "offset": 2808,
+   "floats": 108,
+   "triangles": 12,
+   "bbox": {
+    "min": [
+     11.6,
+     4.8,
+     0.0
+    ],
+    "max": [
+     12.2,
+     6.0,
+     2.0
+    ],
+    "centre": [
+     11.9,
+     5.4,
+     1.0
+    ]
+   }
+  },
+  {
+   "name": "rack_B09-HD",
+   "group": "racks",
+   "source": "racks_body.stl",
+   "offset": 2916,
+   "floats": 108,
+   "triangles": 12,
+   "bbox": {
+    "min": [
+     12.2,
+     4.8,
+     0.0
+    ],
+    "max": [
+     12.8,
+     6.0,
+     2.0
+    ],
+    "centre": [
+     12.5,
+     5.4,
+     1.0
+    ]
+   }
+  },
+  {
+   "name": "rack_B10-HD",
+   "group": "racks",
+   "source": "racks_body.stl",
+   "offset": 3024,
+   "floats": 108,
+   "triangles": 12,
+   "bbox": {
+    "min": [
+     12.8,
+     4.8,
+     0.0
+    ],
+    "max": [
+     13.4,
+     6.0,
+     2.0
+    ],
+    "centre": [
+     13.1,
+     5.4,
+     1.0
+    ]
+   }
+  },
+  {
+   "name": "rack_B11-HD",
+   "group": "racks",
+   "source": "racks_body.stl",
+   "offset": 3132,
+   "floats": 108,
+   "triangles": 12,
+   "bbox": {
+    "min": [
+     13.4,
+     4.8,
+     0.0
+    ],
+    "max": [
+     14.0,
+     6.0,
+     2.0
+    ],
+    "centre": [
+     13.7,
+     5.4,
+     1.0
+    ]
+   }
+  },
+  {
+   "name": "rack_B12-SPARE",
+   "group": "racks",
+   "source": "racks_body.stl",
+   "offset": 3240,
+   "floats": 108,
+   "triangles": 12,
+   "bbox": {
+    "min": [
+     14.0,
+     4.8,
+     0.0
+    ],
+    "max": [
+     14.6,
+     6.0,
+     2.0
+    ],
+    "centre": [
+     14.3,
+     5.4,
+     1.0
+    ]
+   }
+  },
+  {
+   "name": "rack_A01-SPARE_intake",
+   "group": "rack_intake_faces",
+   "source": "racks_intake.stl",
+   "offset": 3348,
+   "floats": 18,
+   "triangles": 2,
+   "bbox": {
+    "min": [
+     7.4,
+     1.8,
+     0.0
+    ],
+    "max": [
+     8.0,
+     1.8,
+     2.0
+    ],
+    "centre": [
+     7.7,
+     1.8,
+     1.0
+    ]
+   }
+  },
+  {
+   "name": "rack_A02-HD_intake",
+   "group": "rack_intake_faces",
+   "source": "racks_intake.stl",
+   "offset": 3366,
+   "floats": 18,
+   "triangles": 2,
+   "bbox": {
+    "min": [
+     8.0,
+     1.8,
+     0.0
+    ],
+    "max": [
+     8.6,
+     1.8,
+     2.0
+    ],
+    "centre": [
+     8.3,
+     1.8,
+     1.0
+    ]
+   }
+  },
+  {
+   "name": "rack_A03-HD_intake",
+   "group": "rack_intake_faces",
+   "source": "racks_intake.stl",
+   "offset": 3384,
+   "floats": 18,
+   "triangles": 2,
+   "bbox": {
+    "min": [
+     8.6,
+     1.8,
+     0.0
+    ],
+    "max": [
+     9.2,
+     1.8,
+     2.0
+    ],
+    "centre": [
+     8.9,
+     1.8,
+     1.0
+    ]
+   }
+  },
+  {
+   "name": "rack_A04-HD_intake",
+   "group": "rack_intake_faces",
+   "source": "racks_intake.stl",
+   "offset": 3402,
+   "floats": 18,
+   "triangles": 2,
+   "bbox": {
+    "min": [
+     9.2,
+     1.8,
+     0.0
+    ],
+    "max": [
+     9.8,
+     1.8,
+     2.0
+    ],
+    "centre": [
+     9.5,
+     1.8,
+     1.0
+    ]
+   }
+  },
+  {
+   "name": "rack_A05-HD_intake",
+   "group": "rack_intake_faces",
+   "source": "racks_intake.stl",
+   "offset": 3420,
+   "floats": 18,
+   "triangles": 2,
+   "bbox": {
+    "min": [
+     9.8,
+     1.8,
+     0.0
+    ],
+    "max": [
+     10.4,
+     1.8,
+     2.0
+    ],
+    "centre": [
+     10.1,
+     1.8,
+     1.0
+    ]
+   }
+  },
+  {
+   "name": "rack_A06-NET_intake",
+   "group": "rack_intake_faces",
+   "source": "racks_intake.stl",
+   "offset": 3438,
+   "floats": 18,
+   "triangles": 2,
+   "bbox": {
+    "min": [
+     10.4,
+     1.8,
+     0.0
+    ],
+    "max": [
+     11.0,
+     1.8,
+     2.0
+    ],
+    "centre": [
+     10.7,
+     1.8,
+     1.0
+    ]
+   }
+  },
+  {
+   "name": "rack_A07-NET_intake",
+   "group": "rack_intake_faces",
+   "source": "racks_intake.stl",
+   "offset": 3456,
+   "floats": 18,
+   "triangles": 2,
+   "bbox": {
+    "min": [
+     11.0,
+     1.8,
+     0.0
+    ],
+    "max": [
+     11.6,
+     1.8,
+     2.0
+    ],
+    "centre": [
+     11.3,
+     1.8,
+     1.0
+    ]
+   }
+  },
+  {
+   "name": "rack_A08-HD_intake",
+   "group": "rack_intake_faces",
+   "source": "racks_intake.stl",
+   "offset": 3474,
+   "floats": 18,
+   "triangles": 2,
+   "bbox": {
+    "min": [
+     11.6,
+     1.8,
+     0.0
+    ],
+    "max": [
+     12.2,
+     1.8,
+     2.0
+    ],
+    "centre": [
+     11.9,
+     1.8,
+     1.0
+    ]
+   }
+  },
+  {
+   "name": "rack_A09-HD_intake",
+   "group": "rack_intake_faces",
+   "source": "racks_intake.stl",
+   "offset": 3492,
+   "floats": 18,
+   "triangles": 2,
+   "bbox": {
+    "min": [
+     12.2,
+     1.8,
+     0.0
+    ],
+    "max": [
+     12.8,
+     1.8,
+     2.0
+    ],
+    "centre": [
+     12.5,
+     1.8,
+     1.0
+    ]
+   }
+  },
+  {
+   "name": "rack_A10-HD_intake",
+   "group": "rack_intake_faces",
+   "source": "racks_intake.stl",
+   "offset": 3510,
+   "floats": 18,
+   "triangles": 2,
+   "bbox": {
+    "min": [
+     12.8,
+     1.8,
+     0.0
+    ],
+    "max": [
+     13.4,
+     1.8,
+     2.0
+    ],
+    "centre": [
+     13.1,
+     1.8,
+     1.0
+    ]
+   }
+  },
+  {
+   "name": "rack_A11-HD_intake",
+   "group": "rack_intake_faces",
+   "source": "racks_intake.stl",
+   "offset": 3528,
+   "floats": 18,
+   "triangles": 2,
+   "bbox": {
+    "min": [
+     13.4,
+     1.8,
+     0.0
+    ],
+    "max": [
+     14.0,
+     1.8,
+     2.0
+    ],
+    "centre": [
+     13.7,
+     1.8,
+     1.0
+    ]
+   }
+  },
+  {
+   "name": "rack_A12-NET_intake",
+   "group": "rack_intake_faces",
+   "source": "racks_intake.stl",
+   "offset": 3546,
+   "floats": 18,
+   "triangles": 2,
+   "bbox": {
+    "min": [
+     14.0,
+     1.8,
+     0.0
+    ],
+    "max": [
+     14.6,
+     1.8,
+     2.0
+    ],
+    "centre": [
+     14.3,
+     1.8,
+     1.0
+    ]
+   }
+  },
+  {
+   "name": "rack_B01-SPARE_intake",
+   "group": "rack_intake_faces",
+   "source": "racks_intake.stl",
+   "offset": 3564,
+   "floats": 18,
+   "triangles": 2,
+   "bbox": {
+    "min": [
+     7.4,
+     6.0,
+     0.0
+    ],
+    "max": [
+     8.0,
+     6.0,
+     2.0
+    ],
+    "centre": [
+     7.7,
+     6.0,
+     1.0
+    ]
+   }
+  },
+  {
+   "name": "rack_B02-HD_intake",
+   "group": "rack_intake_faces",
+   "source": "racks_intake.stl",
+   "offset": 3582,
+   "floats": 18,
+   "triangles": 2,
+   "bbox": {
+    "min": [
+     8.0,
+     6.0,
+     0.0
+    ],
+    "max": [
+     8.6,
+     6.0,
+     2.0
+    ],
+    "centre": [
+     8.3,
+     6.0,
+     1.0
+    ]
+   }
+  },
+  {
+   "name": "rack_B03-HD_intake",
+   "group": "rack_intake_faces",
+   "source": "racks_intake.stl",
+   "offset": 3600,
+   "floats": 18,
+   "triangles": 2,
+   "bbox": {
+    "min": [
+     8.6,
+     6.0,
+     0.0
+    ],
+    "max": [
+     9.2,
+     6.0,
+     2.0
+    ],
+    "centre": [
+     8.9,
+     6.0,
+     1.0
+    ]
+   }
+  },
+  {
+   "name": "rack_B04-HD_intake",
+   "group": "rack_intake_faces",
+   "source": "racks_intake.stl",
+   "offset": 3618,
+   "floats": 18,
+   "triangles": 2,
+   "bbox": {
+    "min": [
+     9.2,
+     6.0,
+     0.0
+    ],
+    "max": [
+     9.8,
+     6.0,
+     2.0
+    ],
+    "centre": [
+     9.5,
+     6.0,
+     1.0
+    ]
+   }
+  },
+  {
+   "name": "rack_B05-HD_intake",
+   "group": "rack_intake_faces",
+   "source": "racks_intake.stl",
+   "offset": 3636,
+   "floats": 18,
+   "triangles": 2,
+   "bbox": {
+    "min": [
+     9.8,
+     6.0,
+     0.0
+    ],
+    "max": [
+     10.4,
+     6.0,
+     2.0
+    ],
+    "centre": [
+     10.1,
+     6.0,
+     1.0
+    ]
+   }
+  },
+  {
+   "name": "rack_B06-NET_intake",
+   "group": "rack_intake_faces",
+   "source": "racks_intake.stl",
+   "offset": 3654,
+   "floats": 18,
+   "triangles": 2,
+   "bbox": {
+    "min": [
+     10.4,
+     6.0,
+     0.0
+    ],
+    "max": [
+     11.0,
+     6.0,
+     2.0
+    ],
+    "centre": [
+     10.7,
+     6.0,
+     1.0
+    ]
+   }
+  },
+  {
+   "name": "rack_B07-NET_intake",
+   "group": "rack_intake_faces",
+   "source": "racks_intake.stl",
+   "offset": 3672,
+   "floats": 18,
+   "triangles": 2,
+   "bbox": {
+    "min": [
+     11.0,
+     6.0,
+     0.0
+    ],
+    "max": [
+     11.6,
+     6.0,
+     2.0
+    ],
+    "centre": [
+     11.3,
+     6.0,
+     1.0
+    ]
+   }
+  },
+  {
+   "name": "rack_B08-HD_intake",
+   "group": "rack_intake_faces",
+   "source": "racks_intake.stl",
+   "offset": 3690,
+   "floats": 18,
+   "triangles": 2,
+   "bbox": {
+    "min": [
+     11.6,
+     6.0,
+     0.0
+    ],
+    "max": [
+     12.2,
+     6.0,
+     2.0
+    ],
+    "centre": [
+     11.9,
+     6.0,
+     1.0
+    ]
+   }
+  },
+  {
+   "name": "rack_B09-HD_intake",
+   "group": "rack_intake_faces",
+   "source": "racks_intake.stl",
+   "offset": 3708,
+   "floats": 18,
+   "triangles": 2,
+   "bbox": {
+    "min": [
+     12.2,
+     6.0,
+     0.0
+    ],
+    "max": [
+     12.8,
+     6.0,
+     2.0
+    ],
+    "centre": [
+     12.5,
+     6.0,
+     1.0
+    ]
+   }
+  },
+  {
+   "name": "rack_B10-HD_intake",
+   "group": "rack_intake_faces",
+   "source": "racks_intake.stl",
+   "offset": 3726,
+   "floats": 18,
+   "triangles": 2,
+   "bbox": {
+    "min": [
+     12.8,
+     6.0,
+     0.0
+    ],
+    "max": [
+     13.4,
+     6.0,
+     2.0
+    ],
+    "centre": [
+     13.1,
+     6.0,
+     1.0
+    ]
+   }
+  },
+  {
+   "name": "rack_B11-HD_intake",
+   "group": "rack_intake_faces",
+   "source": "racks_intake.stl",
+   "offset": 3744,
+   "floats": 18,
+   "triangles": 2,
+   "bbox": {
+    "min": [
+     13.4,
+     6.0,
+     0.0
+    ],
+    "max": [
+     14.0,
+     6.0,
+     2.0
+    ],
+    "centre": [
+     13.7,
+     6.0,
+     1.0
+    ]
+   }
+  },
+  {
+   "name": "rack_B12-SPARE_intake",
+   "group": "rack_intake_faces",
+   "source": "racks_intake.stl",
+   "offset": 3762,
+   "floats": 18,
+   "triangles": 2,
+   "bbox": {
+    "min": [
+     14.0,
+     6.0,
+     0.0
+    ],
+    "max": [
+     14.6,
+     6.0,
+     2.0
+    ],
+    "centre": [
+     14.3,
+     6.0,
+     1.0
+    ]
+   }
+  },
+  {
+   "name": "rack_A01-SPARE_exhaust",
+   "group": "rack_exhaust_faces",
+   "source": "racks_exhaust.stl",
+   "offset": 3780,
+   "floats": 18,
+   "triangles": 2,
+   "bbox": {
+    "min": [
+     7.4,
+     3.0,
+     0.0
+    ],
+    "max": [
+     8.0,
+     3.0,
+     2.0
+    ],
+    "centre": [
+     7.7,
+     3.0,
+     1.0
+    ]
+   }
+  },
+  {
+   "name": "rack_A02-HD_exhaust",
+   "group": "rack_exhaust_faces",
+   "source": "racks_exhaust.stl",
+   "offset": 3798,
+   "floats": 18,
+   "triangles": 2,
+   "bbox": {
+    "min": [
+     8.0,
+     3.0,
+     0.0
+    ],
+    "max": [
+     8.6,
+     3.0,
+     2.0
+    ],
+    "centre": [
+     8.3,
+     3.0,
+     1.0
+    ]
+   }
+  },
+  {
+   "name": "rack_A03-HD_exhaust",
+   "group": "rack_exhaust_faces",
+   "source": "racks_exhaust.stl",
+   "offset": 3816,
+   "floats": 18,
+   "triangles": 2,
+   "bbox": {
+    "min": [
+     8.6,
+     3.0,
+     0.0
+    ],
+    "max": [
+     9.2,
+     3.0,
+     2.0
+    ],
+    "centre": [
+     8.9,
+     3.0,
+     1.0
+    ]
+   }
+  },
+  {
+   "name": "rack_A04-HD_exhaust",
+   "group": "rack_exhaust_faces",
+   "source": "racks_exhaust.stl",
+   "offset": 3834,
+   "floats": 18,
+   "triangles": 2,
+   "bbox": {
+    "min": [
+     9.2,
+     3.0,
+     0.0
+    ],
+    "max": [
+     9.8,
+     3.0,
+     2.0
+    ],
+    "centre": [
+     9.5,
+     3.0,
+     1.0
+    ]
+   }
+  },
+  {
+   "name": "rack_A05-HD_exhaust",
+   "group": "rack_exhaust_faces",
+   "source": "racks_exhaust.stl",
+   "offset": 3852,
+   "floats": 18,
+   "triangles": 2,
+   "bbox": {
+    "min": [
+     9.8,
+     3.0,
+     0.0
+    ],
+    "max": [
+     10.4,
+     3.0,
+     2.0
+    ],
+    "centre": [
+     10.1,
+     3.0,
+     1.0
+    ]
+   }
+  },
+  {
+   "name": "rack_A06-NET_exhaust",
+   "group": "rack_exhaust_faces",
+   "source": "racks_exhaust.stl",
+   "offset": 3870,
+   "floats": 18,
+   "triangles": 2,
+   "bbox": {
+    "min": [
+     10.4,
+     3.0,
+     0.0
+    ],
+    "max": [
+     11.0,
+     3.0,
+     2.0
+    ],
+    "centre": [
+     10.7,
+     3.0,
+     1.0
+    ]
+   }
+  },
+  {
+   "name": "rack_A07-NET_exhaust",
+   "group": "rack_exhaust_faces",
+   "source": "racks_exhaust.stl",
+   "offset": 3888,
+   "floats": 18,
+   "triangles": 2,
+   "bbox": {
+    "min": [
+     11.0,
+     3.0,
+     0.0
+    ],
+    "max": [
+     11.6,
+     3.0,
+     2.0
+    ],
+    "centre": [
+     11.3,
+     3.0,
+     1.0
+    ]
+   }
+  },
+  {
+   "name": "rack_A08-HD_exhaust",
+   "group": "rack_exhaust_faces",
+   "source": "racks_exhaust.stl",
+   "offset": 3906,
+   "floats": 18,
+   "triangles": 2,
+   "bbox": {
+    "min": [
+     11.6,
+     3.0,
+     0.0
+    ],
+    "max": [
+     12.2,
+     3.0,
+     2.0
+    ],
+    "centre": [
+     11.9,
+     3.0,
+     1.0
+    ]
+   }
+  },
+  {
+   "name": "rack_A09-HD_exhaust",
+   "group": "rack_exhaust_faces",
+   "source": "racks_exhaust.stl",
+   "offset": 3924,
+   "floats": 18,
+   "triangles": 2,
+   "bbox": {
+    "min": [
+     12.2,
+     3.0,
+     0.0
+    ],
+    "max": [
+     12.8,
+     3.0,
+     2.0
+    ],
+    "centre": [
+     12.5,
+     3.0,
+     1.0
+    ]
+   }
+  },
+  {
+   "name": "rack_A10-HD_exhaust",
+   "group": "rack_exhaust_faces",
+   "source": "racks_exhaust.stl",
+   "offset": 3942,
+   "floats": 18,
+   "triangles": 2,
+   "bbox": {
+    "min": [
+     12.8,
+     3.0,
+     0.0
+    ],
+    "max": [
+     13.4,
+     3.0,
+     2.0
+    ],
+    "centre": [
+     13.1,
+     3.0,
+     1.0
+    ]
+   }
+  },
+  {
+   "name": "rack_A11-HD_exhaust",
+   "group": "rack_exhaust_faces",
+   "source": "racks_exhaust.stl",
+   "offset": 3960,
+   "floats": 18,
+   "triangles": 2,
+   "bbox": {
+    "min": [
+     13.4,
+     3.0,
+     0.0
+    ],
+    "max": [
+     14.0,
+     3.0,
+     2.0
+    ],
+    "centre": [
+     13.7,
+     3.0,
+     1.0
+    ]
+   }
+  },
+  {
+   "name": "rack_A12-NET_exhaust",
+   "group": "rack_exhaust_faces",
+   "source": "racks_exhaust.stl",
+   "offset": 3978,
+   "floats": 18,
+   "triangles": 2,
+   "bbox": {
+    "min": [
+     14.0,
+     3.0,
+     0.0
+    ],
+    "max": [
+     14.6,
+     3.0,
+     2.0
+    ],
+    "centre": [
+     14.3,
+     3.0,
+     1.0
+    ]
+   }
+  },
+  {
+   "name": "rack_B01-SPARE_exhaust",
+   "group": "rack_exhaust_faces",
+   "source": "racks_exhaust.stl",
+   "offset": 3996,
+   "floats": 18,
+   "triangles": 2,
+   "bbox": {
+    "min": [
+     7.4,
+     4.8,
+     0.0
+    ],
+    "max": [
+     8.0,
+     4.8,
+     2.0
+    ],
+    "centre": [
+     7.7,
+     4.8,
+     1.0
+    ]
+   }
+  },
+  {
+   "name": "rack_B02-HD_exhaust",
+   "group": "rack_exhaust_faces",
+   "source": "racks_exhaust.stl",
+   "offset": 4014,
+   "floats": 18,
+   "triangles": 2,
+   "bbox": {
+    "min": [
+     8.0,
+     4.8,
+     0.0
+    ],
+    "max": [
+     8.6,
+     4.8,
+     2.0
+    ],
+    "centre": [
+     8.3,
+     4.8,
+     1.0
+    ]
+   }
+  },
+  {
+   "name": "rack_B03-HD_exhaust",
+   "group": "rack_exhaust_faces",
+   "source": "racks_exhaust.stl",
+   "offset": 4032,
+   "floats": 18,
+   "triangles": 2,
+   "bbox": {
+    "min": [
+     8.6,
+     4.8,
+     0.0
+    ],
+    "max": [
+     9.2,
+     4.8,
+     2.0
+    ],
+    "centre": [
+     8.9,
+     4.8,
+     1.0
+    ]
+   }
+  },
+  {
+   "name": "rack_B04-HD_exhaust",
+   "group": "rack_exhaust_faces",
+   "source": "racks_exhaust.stl",
+   "offset": 4050,
+   "floats": 18,
+   "triangles": 2,
+   "bbox": {
+    "min": [
+     9.2,
+     4.8,
+     0.0
+    ],
+    "max": [
+     9.8,
+     4.8,
+     2.0
+    ],
+    "centre": [
+     9.5,
+     4.8,
+     1.0
+    ]
+   }
+  },
+  {
+   "name": "rack_B05-HD_exhaust",
+   "group": "rack_exhaust_faces",
+   "source": "racks_exhaust.stl",
+   "offset": 4068,
+   "floats": 18,
+   "triangles": 2,
+   "bbox": {
+    "min": [
+     9.8,
+     4.8,
+     0.0
+    ],
+    "max": [
+     10.4,
+     4.8,
+     2.0
+    ],
+    "centre": [
+     10.1,
+     4.8,
+     1.0
+    ]
+   }
+  },
+  {
+   "name": "rack_B06-NET_exhaust",
+   "group": "rack_exhaust_faces",
+   "source": "racks_exhaust.stl",
+   "offset": 4086,
+   "floats": 18,
+   "triangles": 2,
+   "bbox": {
+    "min": [
+     10.4,
+     4.8,
+     0.0
+    ],
+    "max": [
+     11.0,
+     4.8,
+     2.0
+    ],
+    "centre": [
+     10.7,
+     4.8,
+     1.0
+    ]
+   }
+  },
+  {
+   "name": "rack_B07-NET_exhaust",
+   "group": "rack_exhaust_faces",
+   "source": "racks_exhaust.stl",
+   "offset": 4104,
+   "floats": 18,
+   "triangles": 2,
+   "bbox": {
+    "min": [
+     11.0,
+     4.8,
+     0.0
+    ],
+    "max": [
+     11.6,
+     4.8,
+     2.0
+    ],
+    "centre": [
+     11.3,
+     4.8,
+     1.0
+    ]
+   }
+  },
+  {
+   "name": "rack_B08-HD_exhaust",
+   "group": "rack_exhaust_faces",
+   "source": "racks_exhaust.stl",
+   "offset": 4122,
+   "floats": 18,
+   "triangles": 2,
+   "bbox": {
+    "min": [
+     11.6,
+     4.8,
+     0.0
+    ],
+    "max": [
+     12.2,
+     4.8,
+     2.0
+    ],
+    "centre": [
+     11.9,
+     4.8,
+     1.0
+    ]
+   }
+  },
+  {
+   "name": "rack_B09-HD_exhaust",
+   "group": "rack_exhaust_faces",
+   "source": "racks_exhaust.stl",
+   "offset": 4140,
+   "floats": 18,
+   "triangles": 2,
+   "bbox": {
+    "min": [
+     12.2,
+     4.8,
+     0.0
+    ],
+    "max": [
+     12.8,
+     4.8,
+     2.0
+    ],
+    "centre": [
+     12.5,
+     4.8,
+     1.0
+    ]
+   }
+  },
+  {
+   "name": "rack_B10-HD_exhaust",
+   "group": "rack_exhaust_faces",
+   "source": "racks_exhaust.stl",
+   "offset": 4158,
+   "floats": 18,
+   "triangles": 2,
+   "bbox": {
+    "min": [
+     12.8,
+     4.8,
+     0.0
+    ],
+    "max": [
+     13.4,
+     4.8,
+     2.0
+    ],
+    "centre": [
+     13.1,
+     4.8,
+     1.0
+    ]
+   }
+  },
+  {
+   "name": "rack_B11-HD_exhaust",
+   "group": "rack_exhaust_faces",
+   "source": "racks_exhaust.stl",
+   "offset": 4176,
+   "floats": 18,
+   "triangles": 2,
+   "bbox": {
+    "min": [
+     13.4,
+     4.8,
+     0.0
+    ],
+    "max": [
+     14.0,
+     4.8,
+     2.0
+    ],
+    "centre": [
+     13.7,
+     4.8,
+     1.0
+    ]
+   }
+  },
+  {
+   "name": "rack_B12-SPARE_exhaust",
+   "group": "rack_exhaust_faces",
+   "source": "racks_exhaust.stl",
+   "offset": 4194,
+   "floats": 18,
+   "triangles": 2,
+   "bbox": {
+    "min": [
+     14.0,
+     4.8,
+     0.0
+    ],
+    "max": [
+     14.6,
+     4.8,
+     2.0
+    ],
+    "centre": [
+     14.3,
+     4.8,
+     1.0
+    ]
+   }
+  },
+  {
+   "name": "fanwall_w",
+   "group": "fanwalls",
+   "source": "fanwall_w_body.stl",
+   "offset": 4212,
+   "floats": 108,
+   "triangles": 12,
+   "bbox": {
+    "min": [
+     1.8,
+     1.9,
+     0.0
+    ],
+    "max": [
+     3.4,
+     5.9,
+     3.9
+    ],
+    "centre": [
+     2.6,
+     3.9,
+     1.95
+    ]
+   }
+  },
+  {
+   "name": "fanwall_e",
+   "group": "fanwalls",
+   "source": "fanwall_e_body.stl",
+   "offset": 4320,
+   "floats": 108,
+   "triangles": 12,
+   "bbox": {
+    "min": [
+     18.6,
+     1.9,
+     0.0
+    ],
+    "max": [
+     20.2,
+     5.9,
+     3.9
+    ],
+    "centre": [
+     19.4,
+     3.9,
+     1.95
+    ]
+   }
+  },
+  {
+   "name": "fw_w_supply_m1",
+   "group": "supply_faces",
+   "source": "fw_w_supply_m1.stl",
+   "offset": 4428,
+   "floats": 18,
+   "triangles": 2,
+   "bbox": {
+    "min": [
+     3.4,
+     1.9,
+     0.0
+    ],
+    "max": [
+     3.4,
+     5.9,
+     1.95
+    ],
+    "centre": [
+     3.4,
+     3.9,
+     0.975
+    ]
+   }
+  },
+  {
+   "name": "fw_w_supply_m2",
+   "group": "supply_faces",
+   "source": "fw_w_supply_m2.stl",
+   "offset": 4446,
+   "floats": 18,
+   "triangles": 2,
+   "bbox": {
+    "min": [
+     3.4,
+     1.9,
+     1.95
+    ],
+    "max": [
+     3.4,
+     5.9,
+     3.9
+    ],
+    "centre": [
+     3.4,
+     3.9,
+     2.925
+    ]
+   }
+  },
+  {
+   "name": "fw_e_supply_m1",
+   "group": "supply_faces",
+   "source": "fw_e_supply_m1.stl",
+   "offset": 4464,
+   "floats": 18,
+   "triangles": 2,
+   "bbox": {
+    "min": [
+     18.6,
+     1.9,
+     0.0
+    ],
+    "max": [
+     18.6,
+     5.9,
+     1.95
+    ],
+    "centre": [
+     18.6,
+     3.9,
+     0.975
+    ]
+   }
+  },
+  {
+   "name": "fw_e_supply_m2",
+   "group": "supply_faces",
+   "source": "fw_e_supply_m2.stl",
+   "offset": 4482,
+   "floats": 18,
+   "triangles": 2,
+   "bbox": {
+    "min": [
+     18.6,
+     1.9,
+     1.95
+    ],
+    "max": [
+     18.6,
+     5.9,
+     3.9
+    ],
+    "centre": [
+     18.6,
+     3.9,
+     2.925
+    ]
+   }
+  },
+  {
+   "name": "fw_w_intake_m1",
+   "group": "intake_faces",
+   "source": "fw_w_intake_m1.stl",
+   "offset": 4500,
+   "floats": 18,
+   "triangles": 2,
+   "bbox": {
+    "min": [
+     1.8,
+     1.9,
+     0.0
+    ],
+    "max": [
+     1.8,
+     5.9,
+     1.95
+    ],
+    "centre": [
+     1.8,
+     3.9,
+     0.975
+    ]
+   }
+  },
+  {
+   "name": "fw_w_intake_m2",
+   "group": "intake_faces",
+   "source": "fw_w_intake_m2.stl",
+   "offset": 4518,
+   "floats": 18,
+   "triangles": 2,
+   "bbox": {
+    "min": [
+     1.8,
+     1.9,
+     1.95
+    ],
+    "max": [
+     1.8,
+     5.9,
+     3.9
+    ],
+    "centre": [
+     1.8,
+     3.9,
+     2.925
+    ]
+   }
+  },
+  {
+   "name": "fw_e_intake_m1",
+   "group": "intake_faces",
+   "source": "fw_e_intake_m1.stl",
+   "offset": 4536,
+   "floats": 18,
+   "triangles": 2,
+   "bbox": {
+    "min": [
+     20.2,
+     1.9,
+     0.0
+    ],
+    "max": [
+     20.2,
+     5.9,
+     1.95
+    ],
+    "centre": [
+     20.2,
+     3.9,
+     0.975
+    ]
+   }
+  },
+  {
+   "name": "fw_e_intake_m2",
+   "group": "intake_faces",
+   "source": "fw_e_intake_m2.stl",
+   "offset": 4554,
+   "floats": 18,
+   "triangles": 2,
+   "bbox": {
+    "min": [
+     20.2,
+     1.9,
+     1.95
+    ],
+    "max": [
+     20.2,
+     5.9,
+     3.9
+    ],
+    "centre": [
+     20.2,
+     3.9,
+     2.925
+    ]
+   }
+  },
+  {
+   "name": "hac_door_w",
+   "group": "hac",
+   "source": "hac.stl",
+   "offset": 4572,
+   "floats": 108,
+   "triangles": 12,
+   "bbox": {
+    "min": [
+     7.3,
+     3.0,
+     0.0
+    ],
+    "max": [
+     7.4,
+     4.8,
+     2.0
+    ],
+    "centre": [
+     7.35,
+     3.9,
+     1.0
+    ]
+   }
+  },
+  {
+   "name": "hac_door_e",
+   "group": "hac",
+   "source": "hac.stl",
+   "offset": 4680,
+   "floats": 108,
+   "triangles": 12,
+   "bbox": {
+    "min": [
+     14.6,
+     3.0,
+     0.0
+    ],
+    "max": [
+     14.7,
+     4.8,
+     2.0
+    ],
+    "centre": [
+     14.65,
+     3.9,
+     1.0
+    ]
+   }
+  },
+  {
+   "name": "hac_baffle_a",
+   "group": "hac",
+   "source": "hac.stl",
+   "offset": 4788,
+   "floats": 108,
+   "triangles": 12,
+   "bbox": {
+    "min": [
+     7.4,
+     3.0,
+     2.0
+    ],
+    "max": [
+     14.6,
+     3.1,
+     3.8
+    ],
+    "centre": [
+     11.0,
+     3.05,
+     2.9
+    ]
+   }
+  },
+  {
+   "name": "hac_baffle_b",
+   "group": "hac",
+   "source": "hac.stl",
+   "offset": 4896,
+   "floats": 108,
+   "triangles": 12,
+   "bbox": {
+    "min": [
+     7.4,
+     4.7,
+     2.0
+    ],
+    "max": [
+     14.6,
+     4.8,
+     3.8
+    ],
+    "centre": [
+     11.0,
+     4.75,
+     2.9
+    ]
+   }
+  },
+  {
+   "name": "bh_w_s",
+   "group": "bulkheads",
+   "source": "bulkheads_h3000.stl",
+   "offset": 5004,
+   "floats": 108,
+   "triangles": 12,
+   "bbox": {
+    "min": [
+     3.4,
+     0.0,
+     0.0
+    ],
+    "max": [
+     3.48,
+     1.9,
+     3.0
+    ],
+    "centre": [
+     3.44,
+     0.95,
+     1.5
+    ]
+   }
+  },
+  {
+   "name": "bh_w_n",
+   "group": "bulkheads",
+   "source": "bulkheads_h3000.stl",
+   "offset": 5112,
+   "floats": 108,
+   "triangles": 12,
+   "bbox": {
+    "min": [
+     3.4,
+     5.9,
+     0.0
+    ],
+    "max": [
+     3.48,
+     7.8,
+     3.0
+    ],
+    "centre": [
+     3.44,
+     6.85,
+     1.5
+    ]
+   }
+  },
+  {
+   "name": "bh_e_s",
+   "group": "bulkheads",
+   "source": "bulkheads_h3000.stl",
+   "offset": 5220,
+   "floats": 108,
+   "triangles": 12,
+   "bbox": {
+    "min": [
+     18.52,
+     0.0,
+     0.0
+    ],
+    "max": [
+     18.6,
+     1.9,
+     3.0
+    ],
+    "centre": [
+     18.56,
+     0.95,
+     1.5
+    ]
+   }
+  },
+  {
+   "name": "bh_e_n",
+   "group": "bulkheads",
+   "source": "bulkheads_h3000.stl",
+   "offset": 5328,
+   "floats": 108,
+   "triangles": 12,
+   "bbox": {
+    "min": [
+     18.52,
+     5.9,
+     0.0
+    ],
+    "max": [
+     18.6,
+     7.8,
+     3.0
+    ],
+    "centre": [
+     18.56,
+     6.85,
+     1.5
+    ]
+   }
+  }
+ ],
+ "racks": {
+  "A01": {
+   "mesh": "rack_A01-SPARE",
+   "bbox": {
+    "min": [
+     7.4,
+     1.8,
+     0.0
+    ],
+    "max": [
+     8.0,
+     3.0,
+     2.0
+    ],
+    "centre": [
+     7.7,
+     2.4,
+     1.0
+    ]
+   },
+   "row": "A",
+   "position": 1,
+   "intake": {
+    "centre": [
+     7.7,
+     1.8,
+     1.0
+    ],
+    "normal": [
+     -0.0,
+     -1.0,
+     -0.0
+    ],
+    "extent": [
+     0.6,
+     0.0,
+     2.0
+    ],
+    "axis": "y",
+    "area": 1.2
+   },
+   "exhaust": {
+    "centre": [
+     7.7,
+     3.0,
+     1.0
+    ],
+    "normal": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "extent": [
+     0.6,
+     0.0,
+     2.0
+    ],
+    "axis": "y",
+    "area": 1.2
+   }
+  },
+  "A02": {
+   "mesh": "rack_A02-HD",
+   "bbox": {
+    "min": [
+     8.0,
+     1.8,
+     0.0
+    ],
+    "max": [
+     8.6,
+     3.0,
+     2.0
+    ],
+    "centre": [
+     8.3,
+     2.4,
+     1.0
+    ]
+   },
+   "row": "A",
+   "position": 2,
+   "intake": {
+    "centre": [
+     8.3,
+     1.8,
+     1.0
+    ],
+    "normal": [
+     -0.0,
+     -1.0,
+     -0.0
+    ],
+    "extent": [
+     0.6,
+     0.0,
+     2.0
+    ],
+    "axis": "y",
+    "area": 1.2
+   },
+   "exhaust": {
+    "centre": [
+     8.3,
+     3.0,
+     1.0
+    ],
+    "normal": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "extent": [
+     0.6,
+     0.0,
+     2.0
+    ],
+    "axis": "y",
+    "area": 1.2
+   }
+  },
+  "A03": {
+   "mesh": "rack_A03-HD",
+   "bbox": {
+    "min": [
+     8.6,
+     1.8,
+     0.0
+    ],
+    "max": [
+     9.2,
+     3.0,
+     2.0
+    ],
+    "centre": [
+     8.9,
+     2.4,
+     1.0
+    ]
+   },
+   "row": "A",
+   "position": 3,
+   "intake": {
+    "centre": [
+     8.9,
+     1.8,
+     1.0
+    ],
+    "normal": [
+     -0.0,
+     -1.0,
+     -0.0
+    ],
+    "extent": [
+     0.6,
+     0.0,
+     2.0
+    ],
+    "axis": "y",
+    "area": 1.2
+   },
+   "exhaust": {
+    "centre": [
+     8.9,
+     3.0,
+     1.0
+    ],
+    "normal": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "extent": [
+     0.6,
+     0.0,
+     2.0
+    ],
+    "axis": "y",
+    "area": 1.2
+   }
+  },
+  "A04": {
+   "mesh": "rack_A04-HD",
+   "bbox": {
+    "min": [
+     9.2,
+     1.8,
+     0.0
+    ],
+    "max": [
+     9.8,
+     3.0,
+     2.0
+    ],
+    "centre": [
+     9.5,
+     2.4,
+     1.0
+    ]
+   },
+   "row": "A",
+   "position": 4,
+   "intake": {
+    "centre": [
+     9.5,
+     1.8,
+     1.0
+    ],
+    "normal": [
+     -0.0,
+     -1.0,
+     -0.0
+    ],
+    "extent": [
+     0.6,
+     0.0,
+     2.0
+    ],
+    "axis": "y",
+    "area": 1.2
+   },
+   "exhaust": {
+    "centre": [
+     9.5,
+     3.0,
+     1.0
+    ],
+    "normal": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "extent": [
+     0.6,
+     0.0,
+     2.0
+    ],
+    "axis": "y",
+    "area": 1.2
+   }
+  },
+  "A05": {
+   "mesh": "rack_A05-HD",
+   "bbox": {
+    "min": [
+     9.8,
+     1.8,
+     0.0
+    ],
+    "max": [
+     10.4,
+     3.0,
+     2.0
+    ],
+    "centre": [
+     10.1,
+     2.4,
+     1.0
+    ]
+   },
+   "row": "A",
+   "position": 5,
+   "intake": {
+    "centre": [
+     10.1,
+     1.8,
+     1.0
+    ],
+    "normal": [
+     -0.0,
+     -1.0,
+     -0.0
+    ],
+    "extent": [
+     0.6,
+     0.0,
+     2.0
+    ],
+    "axis": "y",
+    "area": 1.2
+   },
+   "exhaust": {
+    "centre": [
+     10.1,
+     3.0,
+     1.0
+    ],
+    "normal": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "extent": [
+     0.6,
+     0.0,
+     2.0
+    ],
+    "axis": "y",
+    "area": 1.2
+   }
+  },
+  "A06": {
+   "mesh": "rack_A06-NET",
+   "bbox": {
+    "min": [
+     10.4,
+     1.8,
+     0.0
+    ],
+    "max": [
+     11.0,
+     3.0,
+     2.0
+    ],
+    "centre": [
+     10.7,
+     2.4,
+     1.0
+    ]
+   },
+   "row": "A",
+   "position": 6,
+   "intake": {
+    "centre": [
+     10.7,
+     1.8,
+     1.0
+    ],
+    "normal": [
+     -0.0,
+     -1.0,
+     -0.0
+    ],
+    "extent": [
+     0.6,
+     0.0,
+     2.0
+    ],
+    "axis": "y",
+    "area": 1.2
+   },
+   "exhaust": {
+    "centre": [
+     10.7,
+     3.0,
+     1.0
+    ],
+    "normal": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "extent": [
+     0.6,
+     0.0,
+     2.0
+    ],
+    "axis": "y",
+    "area": 1.2
+   }
+  },
+  "A07": {
+   "mesh": "rack_A07-NET",
+   "bbox": {
+    "min": [
+     11.0,
+     1.8,
+     0.0
+    ],
+    "max": [
+     11.6,
+     3.0,
+     2.0
+    ],
+    "centre": [
+     11.3,
+     2.4,
+     1.0
+    ]
+   },
+   "row": "A",
+   "position": 7,
+   "intake": {
+    "centre": [
+     11.3,
+     1.8,
+     1.0
+    ],
+    "normal": [
+     -0.0,
+     -1.0,
+     -0.0
+    ],
+    "extent": [
+     0.6,
+     0.0,
+     2.0
+    ],
+    "axis": "y",
+    "area": 1.2
+   },
+   "exhaust": {
+    "centre": [
+     11.3,
+     3.0,
+     1.0
+    ],
+    "normal": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "extent": [
+     0.6,
+     0.0,
+     2.0
+    ],
+    "axis": "y",
+    "area": 1.2
+   }
+  },
+  "A08": {
+   "mesh": "rack_A08-HD",
+   "bbox": {
+    "min": [
+     11.6,
+     1.8,
+     0.0
+    ],
+    "max": [
+     12.2,
+     3.0,
+     2.0
+    ],
+    "centre": [
+     11.9,
+     2.4,
+     1.0
+    ]
+   },
+   "row": "A",
+   "position": 8,
+   "intake": {
+    "centre": [
+     11.9,
+     1.8,
+     1.0
+    ],
+    "normal": [
+     -0.0,
+     -1.0,
+     -0.0
+    ],
+    "extent": [
+     0.6,
+     0.0,
+     2.0
+    ],
+    "axis": "y",
+    "area": 1.2
+   },
+   "exhaust": {
+    "centre": [
+     11.9,
+     3.0,
+     1.0
+    ],
+    "normal": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "extent": [
+     0.6,
+     0.0,
+     2.0
+    ],
+    "axis": "y",
+    "area": 1.2
+   }
+  },
+  "A09": {
+   "mesh": "rack_A09-HD",
+   "bbox": {
+    "min": [
+     12.2,
+     1.8,
+     0.0
+    ],
+    "max": [
+     12.8,
+     3.0,
+     2.0
+    ],
+    "centre": [
+     12.5,
+     2.4,
+     1.0
+    ]
+   },
+   "row": "A",
+   "position": 9,
+   "intake": {
+    "centre": [
+     12.5,
+     1.8,
+     1.0
+    ],
+    "normal": [
+     -0.0,
+     -1.0,
+     -0.0
+    ],
+    "extent": [
+     0.6,
+     0.0,
+     2.0
+    ],
+    "axis": "y",
+    "area": 1.2
+   },
+   "exhaust": {
+    "centre": [
+     12.5,
+     3.0,
+     1.0
+    ],
+    "normal": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "extent": [
+     0.6,
+     0.0,
+     2.0
+    ],
+    "axis": "y",
+    "area": 1.2
+   }
+  },
+  "A10": {
+   "mesh": "rack_A10-HD",
+   "bbox": {
+    "min": [
+     12.8,
+     1.8,
+     0.0
+    ],
+    "max": [
+     13.4,
+     3.0,
+     2.0
+    ],
+    "centre": [
+     13.1,
+     2.4,
+     1.0
+    ]
+   },
+   "row": "A",
+   "position": 10,
+   "intake": {
+    "centre": [
+     13.1,
+     1.8,
+     1.0
+    ],
+    "normal": [
+     -0.0,
+     -1.0,
+     -0.0
+    ],
+    "extent": [
+     0.6,
+     0.0,
+     2.0
+    ],
+    "axis": "y",
+    "area": 1.2
+   },
+   "exhaust": {
+    "centre": [
+     13.1,
+     3.0,
+     1.0
+    ],
+    "normal": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "extent": [
+     0.6,
+     0.0,
+     2.0
+    ],
+    "axis": "y",
+    "area": 1.2
+   }
+  },
+  "A11": {
+   "mesh": "rack_A11-HD",
+   "bbox": {
+    "min": [
+     13.4,
+     1.8,
+     0.0
+    ],
+    "max": [
+     14.0,
+     3.0,
+     2.0
+    ],
+    "centre": [
+     13.7,
+     2.4,
+     1.0
+    ]
+   },
+   "row": "A",
+   "position": 11,
+   "intake": {
+    "centre": [
+     13.7,
+     1.8,
+     1.0
+    ],
+    "normal": [
+     -0.0,
+     -1.0,
+     -0.0
+    ],
+    "extent": [
+     0.6,
+     0.0,
+     2.0
+    ],
+    "axis": "y",
+    "area": 1.2
+   },
+   "exhaust": {
+    "centre": [
+     13.7,
+     3.0,
+     1.0
+    ],
+    "normal": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "extent": [
+     0.6,
+     0.0,
+     2.0
+    ],
+    "axis": "y",
+    "area": 1.2
+   }
+  },
+  "A12": {
+   "mesh": "rack_A12-NET",
+   "bbox": {
+    "min": [
+     14.0,
+     1.8,
+     0.0
+    ],
+    "max": [
+     14.6,
+     3.0,
+     2.0
+    ],
+    "centre": [
+     14.3,
+     2.4,
+     1.0
+    ]
+   },
+   "row": "A",
+   "position": 12,
+   "intake": {
+    "centre": [
+     14.3,
+     1.8,
+     1.0
+    ],
+    "normal": [
+     -0.0,
+     -1.0,
+     -0.0
+    ],
+    "extent": [
+     0.6,
+     0.0,
+     2.0
+    ],
+    "axis": "y",
+    "area": 1.2
+   },
+   "exhaust": {
+    "centre": [
+     14.3,
+     3.0,
+     1.0
+    ],
+    "normal": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "extent": [
+     0.6,
+     0.0,
+     2.0
+    ],
+    "axis": "y",
+    "area": 1.2
+   }
+  },
+  "B01": {
+   "mesh": "rack_B01-SPARE",
+   "bbox": {
+    "min": [
+     7.4,
+     4.8,
+     0.0
+    ],
+    "max": [
+     8.0,
+     6.0,
+     2.0
+    ],
+    "centre": [
+     7.7,
+     5.4,
+     1.0
+    ]
+   },
+   "row": "B",
+   "position": 1,
+   "intake": {
+    "centre": [
+     7.7,
+     6.0,
+     1.0
+    ],
+    "normal": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "extent": [
+     0.6,
+     0.0,
+     2.0
+    ],
+    "axis": "y",
+    "area": 1.2
+   },
+   "exhaust": {
+    "centre": [
+     7.7,
+     4.8,
+     1.0
+    ],
+    "normal": [
+     -0.0,
+     -1.0,
+     -0.0
+    ],
+    "extent": [
+     0.6,
+     0.0,
+     2.0
+    ],
+    "axis": "y",
+    "area": 1.2
+   }
+  },
+  "B02": {
+   "mesh": "rack_B02-HD",
+   "bbox": {
+    "min": [
+     8.0,
+     4.8,
+     0.0
+    ],
+    "max": [
+     8.6,
+     6.0,
+     2.0
+    ],
+    "centre": [
+     8.3,
+     5.4,
+     1.0
+    ]
+   },
+   "row": "B",
+   "position": 2,
+   "intake": {
+    "centre": [
+     8.3,
+     6.0,
+     1.0
+    ],
+    "normal": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "extent": [
+     0.6,
+     0.0,
+     2.0
+    ],
+    "axis": "y",
+    "area": 1.2
+   },
+   "exhaust": {
+    "centre": [
+     8.3,
+     4.8,
+     1.0
+    ],
+    "normal": [
+     -0.0,
+     -1.0,
+     -0.0
+    ],
+    "extent": [
+     0.6,
+     0.0,
+     2.0
+    ],
+    "axis": "y",
+    "area": 1.2
+   }
+  },
+  "B03": {
+   "mesh": "rack_B03-HD",
+   "bbox": {
+    "min": [
+     8.6,
+     4.8,
+     0.0
+    ],
+    "max": [
+     9.2,
+     6.0,
+     2.0
+    ],
+    "centre": [
+     8.9,
+     5.4,
+     1.0
+    ]
+   },
+   "row": "B",
+   "position": 3,
+   "intake": {
+    "centre": [
+     8.9,
+     6.0,
+     1.0
+    ],
+    "normal": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "extent": [
+     0.6,
+     0.0,
+     2.0
+    ],
+    "axis": "y",
+    "area": 1.2
+   },
+   "exhaust": {
+    "centre": [
+     8.9,
+     4.8,
+     1.0
+    ],
+    "normal": [
+     -0.0,
+     -1.0,
+     -0.0
+    ],
+    "extent": [
+     0.6,
+     0.0,
+     2.0
+    ],
+    "axis": "y",
+    "area": 1.2
+   }
+  },
+  "B04": {
+   "mesh": "rack_B04-HD",
+   "bbox": {
+    "min": [
+     9.2,
+     4.8,
+     0.0
+    ],
+    "max": [
+     9.8,
+     6.0,
+     2.0
+    ],
+    "centre": [
+     9.5,
+     5.4,
+     1.0
+    ]
+   },
+   "row": "B",
+   "position": 4,
+   "intake": {
+    "centre": [
+     9.5,
+     6.0,
+     1.0
+    ],
+    "normal": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "extent": [
+     0.6,
+     0.0,
+     2.0
+    ],
+    "axis": "y",
+    "area": 1.2
+   },
+   "exhaust": {
+    "centre": [
+     9.5,
+     4.8,
+     1.0
+    ],
+    "normal": [
+     -0.0,
+     -1.0,
+     -0.0
+    ],
+    "extent": [
+     0.6,
+     0.0,
+     2.0
+    ],
+    "axis": "y",
+    "area": 1.2
+   }
+  },
+  "B05": {
+   "mesh": "rack_B05-HD",
+   "bbox": {
+    "min": [
+     9.8,
+     4.8,
+     0.0
+    ],
+    "max": [
+     10.4,
+     6.0,
+     2.0
+    ],
+    "centre": [
+     10.1,
+     5.4,
+     1.0
+    ]
+   },
+   "row": "B",
+   "position": 5,
+   "intake": {
+    "centre": [
+     10.1,
+     6.0,
+     1.0
+    ],
+    "normal": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "extent": [
+     0.6,
+     0.0,
+     2.0
+    ],
+    "axis": "y",
+    "area": 1.2
+   },
+   "exhaust": {
+    "centre": [
+     10.1,
+     4.8,
+     1.0
+    ],
+    "normal": [
+     -0.0,
+     -1.0,
+     -0.0
+    ],
+    "extent": [
+     0.6,
+     0.0,
+     2.0
+    ],
+    "axis": "y",
+    "area": 1.2
+   }
+  },
+  "B06": {
+   "mesh": "rack_B06-NET",
+   "bbox": {
+    "min": [
+     10.4,
+     4.8,
+     0.0
+    ],
+    "max": [
+     11.0,
+     6.0,
+     2.0
+    ],
+    "centre": [
+     10.7,
+     5.4,
+     1.0
+    ]
+   },
+   "row": "B",
+   "position": 6,
+   "intake": {
+    "centre": [
+     10.7,
+     6.0,
+     1.0
+    ],
+    "normal": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "extent": [
+     0.6,
+     0.0,
+     2.0
+    ],
+    "axis": "y",
+    "area": 1.2
+   },
+   "exhaust": {
+    "centre": [
+     10.7,
+     4.8,
+     1.0
+    ],
+    "normal": [
+     -0.0,
+     -1.0,
+     -0.0
+    ],
+    "extent": [
+     0.6,
+     0.0,
+     2.0
+    ],
+    "axis": "y",
+    "area": 1.2
+   }
+  },
+  "B07": {
+   "mesh": "rack_B07-NET",
+   "bbox": {
+    "min": [
+     11.0,
+     4.8,
+     0.0
+    ],
+    "max": [
+     11.6,
+     6.0,
+     2.0
+    ],
+    "centre": [
+     11.3,
+     5.4,
+     1.0
+    ]
+   },
+   "row": "B",
+   "position": 7,
+   "intake": {
+    "centre": [
+     11.3,
+     6.0,
+     1.0
+    ],
+    "normal": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "extent": [
+     0.6,
+     0.0,
+     2.0
+    ],
+    "axis": "y",
+    "area": 1.2
+   },
+   "exhaust": {
+    "centre": [
+     11.3,
+     4.8,
+     1.0
+    ],
+    "normal": [
+     -0.0,
+     -1.0,
+     -0.0
+    ],
+    "extent": [
+     0.6,
+     0.0,
+     2.0
+    ],
+    "axis": "y",
+    "area": 1.2
+   }
+  },
+  "B08": {
+   "mesh": "rack_B08-HD",
+   "bbox": {
+    "min": [
+     11.6,
+     4.8,
+     0.0
+    ],
+    "max": [
+     12.2,
+     6.0,
+     2.0
+    ],
+    "centre": [
+     11.9,
+     5.4,
+     1.0
+    ]
+   },
+   "row": "B",
+   "position": 8,
+   "intake": {
+    "centre": [
+     11.9,
+     6.0,
+     1.0
+    ],
+    "normal": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "extent": [
+     0.6,
+     0.0,
+     2.0
+    ],
+    "axis": "y",
+    "area": 1.2
+   },
+   "exhaust": {
+    "centre": [
+     11.9,
+     4.8,
+     1.0
+    ],
+    "normal": [
+     -0.0,
+     -1.0,
+     -0.0
+    ],
+    "extent": [
+     0.6,
+     0.0,
+     2.0
+    ],
+    "axis": "y",
+    "area": 1.2
+   }
+  },
+  "B09": {
+   "mesh": "rack_B09-HD",
+   "bbox": {
+    "min": [
+     12.2,
+     4.8,
+     0.0
+    ],
+    "max": [
+     12.8,
+     6.0,
+     2.0
+    ],
+    "centre": [
+     12.5,
+     5.4,
+     1.0
+    ]
+   },
+   "row": "B",
+   "position": 9,
+   "intake": {
+    "centre": [
+     12.5,
+     6.0,
+     1.0
+    ],
+    "normal": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "extent": [
+     0.6,
+     0.0,
+     2.0
+    ],
+    "axis": "y",
+    "area": 1.2
+   },
+   "exhaust": {
+    "centre": [
+     12.5,
+     4.8,
+     1.0
+    ],
+    "normal": [
+     -0.0,
+     -1.0,
+     -0.0
+    ],
+    "extent": [
+     0.6,
+     0.0,
+     2.0
+    ],
+    "axis": "y",
+    "area": 1.2
+   }
+  },
+  "B10": {
+   "mesh": "rack_B10-HD",
+   "bbox": {
+    "min": [
+     12.8,
+     4.8,
+     0.0
+    ],
+    "max": [
+     13.4,
+     6.0,
+     2.0
+    ],
+    "centre": [
+     13.1,
+     5.4,
+     1.0
+    ]
+   },
+   "row": "B",
+   "position": 10,
+   "intake": {
+    "centre": [
+     13.1,
+     6.0,
+     1.0
+    ],
+    "normal": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "extent": [
+     0.6,
+     0.0,
+     2.0
+    ],
+    "axis": "y",
+    "area": 1.2
+   },
+   "exhaust": {
+    "centre": [
+     13.1,
+     4.8,
+     1.0
+    ],
+    "normal": [
+     -0.0,
+     -1.0,
+     -0.0
+    ],
+    "extent": [
+     0.6,
+     0.0,
+     2.0
+    ],
+    "axis": "y",
+    "area": 1.2
+   }
+  },
+  "B11": {
+   "mesh": "rack_B11-HD",
+   "bbox": {
+    "min": [
+     13.4,
+     4.8,
+     0.0
+    ],
+    "max": [
+     14.0,
+     6.0,
+     2.0
+    ],
+    "centre": [
+     13.7,
+     5.4,
+     1.0
+    ]
+   },
+   "row": "B",
+   "position": 11,
+   "intake": {
+    "centre": [
+     13.7,
+     6.0,
+     1.0
+    ],
+    "normal": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "extent": [
+     0.6,
+     0.0,
+     2.0
+    ],
+    "axis": "y",
+    "area": 1.2
+   },
+   "exhaust": {
+    "centre": [
+     13.7,
+     4.8,
+     1.0
+    ],
+    "normal": [
+     -0.0,
+     -1.0,
+     -0.0
+    ],
+    "extent": [
+     0.6,
+     0.0,
+     2.0
+    ],
+    "axis": "y",
+    "area": 1.2
+   }
+  },
+  "B12": {
+   "mesh": "rack_B12-SPARE",
+   "bbox": {
+    "min": [
+     14.0,
+     4.8,
+     0.0
+    ],
+    "max": [
+     14.6,
+     6.0,
+     2.0
+    ],
+    "centre": [
+     14.3,
+     5.4,
+     1.0
+    ]
+   },
+   "row": "B",
+   "position": 12,
+   "intake": {
+    "centre": [
+     14.3,
+     6.0,
+     1.0
+    ],
+    "normal": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "extent": [
+     0.6,
+     0.0,
+     2.0
+    ],
+    "axis": "y",
+    "area": 1.2
+   },
+   "exhaust": {
+    "centre": [
+     14.3,
+     4.8,
+     1.0
+    ],
+    "normal": [
+     -0.0,
+     -1.0,
+     -0.0
+    ],
+    "extent": [
+     0.6,
+     0.0,
+     2.0
+    ],
+    "axis": "y",
+    "area": 1.2
+   }
+  }
+ },
+ "modules": {
+  "W1": {
+   "end": "west",
+   "supply": {
+    "centre": [
+     3.4,
+     3.9,
+     0.975
+    ],
+    "normal": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "extent": [
+     0.0,
+     4.0,
+     1.95
+    ],
+    "axis": "x",
+    "area": 7.8
+   },
+   "intake": {
+    "centre": [
+     1.8,
+     3.9,
+     0.975
+    ],
+    "normal": [
+     -1.0,
+     0.0,
+     0.0
+    ],
+    "extent": [
+     0.0,
+     4.0,
+     1.95
+    ],
+    "axis": "x",
+    "area": 7.8
+   }
+  },
+  "W2": {
+   "end": "west",
+   "supply": {
+    "centre": [
+     3.4,
+     3.9,
+     2.925
+    ],
+    "normal": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "extent": [
+     0.0,
+     4.0,
+     1.95
+    ],
+    "axis": "x",
+    "area": 7.8
+   },
+   "intake": {
+    "centre": [
+     1.8,
+     3.9,
+     2.925
+    ],
+    "normal": [
+     -1.0,
+     0.0,
+     0.0
+    ],
+    "extent": [
+     0.0,
+     4.0,
+     1.95
+    ],
+    "axis": "x",
+    "area": 7.8
+   }
+  },
+  "E1": {
+   "end": "east",
+   "supply": {
+    "centre": [
+     18.6,
+     3.9,
+     0.975
+    ],
+    "normal": [
+     -1.0,
+     0.0,
+     0.0
+    ],
+    "extent": [
+     0.0,
+     4.0,
+     1.95
+    ],
+    "axis": "x",
+    "area": 7.8
+   },
+   "intake": {
+    "centre": [
+     20.2,
+     3.9,
+     0.975
+    ],
+    "normal": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "extent": [
+     0.0,
+     4.0,
+     1.95
+    ],
+    "axis": "x",
+    "area": 7.8
+   }
+  },
+  "E2": {
+   "end": "east",
+   "supply": {
+    "centre": [
+     18.6,
+     3.9,
+     2.925
+    ],
+    "normal": [
+     -1.0,
+     0.0,
+     0.0
+    ],
+    "extent": [
+     0.0,
+     4.0,
+     1.95
+    ],
+    "axis": "x",
+    "area": 7.8
+   },
+   "intake": {
+    "centre": [
+     20.2,
+     3.9,
+     2.925
+    ],
+    "normal": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "extent": [
+     0.0,
+     4.0,
+     1.95
+    ],
+    "axis": "x",
+    "area": 7.8
+   }
+  }
+ },
+ "fanwall_bodies": {
+  "west": {
+   "min": [
+    1.8,
+    1.9,
+    0.0
+   ],
+   "max": [
+    3.4,
+    5.9,
+    3.9
+   ],
+   "centre": [
+    2.6,
+    3.9,
+    1.95
+   ]
+  },
+  "east": {
+   "min": [
+    18.6,
+    1.9,
+    0.0
+   ],
+   "max": [
+    20.2,
+    5.9,
+    3.9
+   ],
+   "centre": [
+    19.4,
+    3.9,
+    1.95
+   ]
+  }
+ },
+ "room": {
+  "x": [
+   0.0,
+   22.0
+  ],
+  "y": [
+   0.0,
+   7.8
+  ],
+  "eave": 4.0,
+  "apex": 4.6000000000000005
+ },
+ "hot_aisle": {
+  "x": [
+   7.4,
+   14.6
+  ],
+  "y": [
+   3.0,
+   4.8
+  ],
+  "baffle_z": [
+   2.0,
+   3.8000000000000003
+  ],
+  "open_top": true
+ }
+}

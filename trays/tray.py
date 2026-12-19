@@ -28,8 +28,8 @@ Rules 2 and 3 follow common practice (NEMA VE 2 installation guidelines:
 supports near fitting ends, splices between a support and the quarter-span
 point). The defaults are options, and a project's own specification wins.
 Support ratings come from whatever support table the caller passes; the ones
-in SUPPORTS are the AU01-2 drawing values carried in
-cable-tray-ezystrut/cable_tray_router.py and are not verified against a
+in SUPPORTS are example values from a reference project's drawings, carried
+in cable-tray-ezystrut/cable_tray_router.py, and are not verified against a
 datasheet. Results are drafts for an engineer, not a structural design.
 
 Vertical runs (risers) are not ground supported. They are listed as open
@@ -120,7 +120,7 @@ class SupportType:
     description: str = ""
 
 
-#: AU01-2 drawing values as carried in cable_tray_router.py. Not verified
+#: Reference-drawing example values as carried in cable_tray_router.py. Not verified
 #: against a datasheet: a support schedule from these is a draft.
 SUPPORTS = (
     SupportType("POST100-CB4", "cantilever", 100, 750, 150,

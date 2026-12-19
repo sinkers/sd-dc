@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "dthall"
 version = "0.1.0"
-description = "Real-time reduced-order digital twin of the AU01 data centre hall"
+description = "Real-time reduced-order digital twin of a data centre hall"
 requires-python = ">=3.10"
 # Runtime is deliberately lean: the solver and the service need only these two.
 # scipy is used by calibrate.py and fields/bake_slices.py; matplotlib only by
@@ -31,9 +31,15 @@ dthall = "dthall.cli:main"
 where = ["rom"]
 
 [tool.setuptools.package-data]
-# params_calibrated.json is the fit; au01_export_params.json is the geometry
-# contract, packaged so a deployment does not need the sibling CFD tree.
-dthall = ["*.json", "data/case_hall_reference/*.dat"]
+# params_calibrated.json is the fit; halls/example is the synthetic hall the
+# twin runs with no site data. Site halls are hall directories outside this
+# repo, found through DTHALL_HALLS_DIR (see topology.py, "Hall directories").
+dthall = [
+    "*.json",
+    "data/case_hall_reference/*.dat",
+    "halls/*/*.json",
+    "halls/*/geometry/*",
+]
 
 [tool.pytest.ini_options]
 testpaths = ["rom/tests"]

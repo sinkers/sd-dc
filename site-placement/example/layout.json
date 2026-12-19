@@ -1,0 +1,50 @@
+{
+ "name": "example",
+ "items": {
+  "TX1": {
+   "type": "TX",
+   "x": 50000,
+   "y": 8000,
+   "rot": 0
+  },
+  "U1": {
+   "type": "UNIT",
+   "x": 30000,
+   "y": 18000,
+   "rot": 0
+  },
+  "GEN1": {
+   "type": "GEN",
+   "x": 12000,
+   "y": 12000,
+   "rot": 0
+  },
+  "CH1": {
+   "type": "CHILLER",
+   "x": 46000,
+   "y": 20000,
+   "rot": 90
+  }
+ },
+ "zones": [
+  {
+   "name": "pad",
+   "rect": [
+    46000,
+    4750,
+    54000,
+    11250
+   ],
+   "tags": [
+    "solid",
+    "pad",
+    "bund",
+    "no_tray"
+   ],
+   "allow_tags": [
+    "hv"
+   ]
+  }
+ ],
+ "walls": []
+}

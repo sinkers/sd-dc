@@ -32,6 +32,6 @@ def licensed_ccc(licensed_store):
         pytest.skip(
             "data/ccc.csv is empty. These are the M4 acceptance cases and they "
             "need the licensed AS/NZS 3008.1.1:2025 Section 3 tables. "
-            "See METHODOLOGY-S4-RevB.md section 4.10."
+            "See the M4 verification cases in tests/test_m4_verification.py."
         )
     return licensed_store

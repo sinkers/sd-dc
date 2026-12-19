@@ -1,5 +1,5 @@
 # OpenFOAM run artefacts - regenerate with ./run.sh and ./sweep.sh
-# Patterns cover every case dir: case/, case-au01/, case-hall/ and any future one.
+# Patterns cover every case dir: case/, case-hall/ and any future one.
 case*/[0-9]*/
 case*/0/
 case*/0.orig/

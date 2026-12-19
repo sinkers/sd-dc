@@ -66,7 +66,7 @@ so cables on the inside of a bend take a tighter radius, as on site.
 ## Limits, said plainly
 
 - **Draft, not a structural design.** Support ratings in `tray.SUPPORTS` are
-  the AU01-2 drawing values carried over from `cable_tray_router.py`,
+  example values from reference drawings, carried over from `cable_tray_router.py`,
   unverified against a datasheet. Posts over 4 m are flagged for bracing.
 - Rules 3 and 4 follow NEMA VE 2 practice; project specifications override
   them through the options.

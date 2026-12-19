@@ -24,7 +24,7 @@ this answers *which one to use*.
 | | `cable_sizing/` (package) | `feeder.py` + `as3008.py` |
 |---|---|---|
 | Status | **Reference engine.** Review the calculations here. | Runs the service, the tray tool and the 800 A schedule today. |
-| Method | `METHODOLOGY.md` with Sections 3 and 4 at Rev B (`METHODOLOGY-S3-RevB.md`, `METHODOLOGY-S4-RevB.md`) | Reverse-engineered from jCalc (above); checked against ELEK in `REVIEW-ELEK.md` |
+| Method | `METHODOLOGY.md` with Section 3 at Rev B (`METHODOLOGY-S3-RevB.md`); the Section 4 Rev B conventions (R-BAND, R-GRP rules) are cited in the code and the M4 cases in `tests/test_m4_verification.py` | Reverse-engineered from jCalc (above); checked against ELEK in `REVIEW-ELEK.md` |
 | Tables | AS/NZS 3008.1.1:2025 and AS/NZS 3000 as CSV in `data/` (licensed, not in git) | JSON tables and the cable catalogue (licensed and vendor, not in git) |
 | Tests | `python3 -m pytest tests` | `python3 test_feeder.py`, `python3 test_api.py` |
 | Gaps | AS/NZS 3000 Table 5.1 (minimum PE size) and the maximum Zs tables are not transcribed, so the earth-fault step stops at an open item | Grouping uses one table (touching, tray or ladder) whatever the support, and holds the last value beyond the table (`as3008.py:418-431`). Rev B keys Table 3.34 on support type and refuses a fourth circuit per tier (R-GRP-1) |

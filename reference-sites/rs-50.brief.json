@@ -1,0 +1,150 @@
+{
+ "schema": "sd-dc/brief@1",
+ "id": "rs-50",
+ "name": "Reference site 50 MW",
+ "_note": "Synthetic reference site. Every figure is invented for testing; nothing describes a real site.",
+ "purpose": "Single 180 m x 64 m hall of GB300 NVL72 racks with 24 power lineups and dry-cooler yards. Same site as site-placement/example-gb300-50mw. Hot dry climate stresses heat rejection.",
+ "units": "SI; lengths in m unless a key says otherwise",
+ "site": {
+  "boundary_m": [
+   [
+    0,
+    0
+   ],
+   [
+    330,
+    0
+   ],
+   [
+    330,
+    230
+   ],
+   [
+    0,
+    230
+   ]
+  ],
+  "area_ha": 7.59,
+  "setback_m": 8,
+  "altitude_m": 275,
+  "entries": {
+   "access": [
+    165,
+    0
+   ],
+   "utility": [
+    [
+     330,
+     200
+    ],
+    [
+     330,
+     25
+    ]
+   ],
+   "carriers": [
+    [
+     0,
+     115
+    ],
+    [
+     165,
+     230
+    ]
+   ]
+  }
+ },
+ "climate": {
+  "model": "synthetic-v1",
+  "zone": "hot dry",
+  "annual_mean_db_c": 17.0,
+  "annual_amplitude_k": 8.0,
+  "diurnal_amplitude_k": 8.0,
+  "design_db_c": 45.0,
+  "design_wb_c": 22.5,
+  "extreme_db_c": 46.5,
+  "mean_wb_depression_k": 8.0,
+  "seed": 50
+ },
+ "grid": {
+  "utility_kv": 132,
+  "firm_supply_mva": 70,
+  "connections": 2
+ },
+ "it": {
+  "total_kw": 49950,
+  "halls": [
+   {
+    "name": "Hall 1",
+    "racks": [
+     {
+      "type": "GB300 NVL72",
+      "kw": 135,
+      "liquid_fraction": 0.9,
+      "source": "Lenovo Press LP2357 (135 kW per rack, about 90 % to liquid); the rest is invented",
+      "count": 370
+     }
+    ],
+    "containment": "none (liquid, residual air via fan walls)",
+    "lineups": 24
+   }
+  ]
+ },
+ "power": {
+  "topology": "block redundant (lineups)",
+  "ups_ride_through_min": 5,
+  "generator_autonomy_h": 24,
+  "mechanical_ups": true
+ },
+ "cooling": {
+  "loops": [
+   {
+    "id": "FW",
+    "role": "facility water to CDUs",
+    "t_supply_c": 37,
+    "t_return_c": 47
+   },
+   {
+    "id": "CHW",
+    "role": "chilled water to fan walls",
+    "t_supply_c": 23,
+    "t_return_c": 33
+   }
+  ],
+  "rejection_preference": "dry coolers on FW, free-cooling chillers on CHW",
+  "adiabatic_allowed": true,
+  "redundancy": "N+1"
+ },
+ "phasing": [
+  {
+   "phase": 1,
+   "it_kw": 24975,
+   "racks": 185
+  },
+  {
+   "phase": 2,
+   "it_kw": 24975,
+   "racks": 185
+  }
+ ],
+ "targets": {
+  "pue_annual": 1.2,
+  "wue_l_per_kwh": 0.1
+ },
+ "standards": [
+  "AS/NZS 3000:2018",
+  "AS/NZS 3008.1.1:2025",
+  "ASHRAE TC9.9 (2021) class A1 air / W45 liquid"
+ ],
+ "deliverables": [
+  "design basis and specification",
+  "calculation register with every check run",
+  "site layout and yard plant",
+  "single line and cable schedules",
+  "mechanical P&ID and pipe sizing",
+  "hourly energy, PUE and water",
+  "3D model (FreeCAD/STEP/glTF)",
+  "construction drawing set",
+  "construction staging sequence"
+ ]
+}

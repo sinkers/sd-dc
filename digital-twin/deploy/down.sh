@@ -2,9 +2,16 @@
 # Tear down everything up.sh created. Prompts, because it is irreversible.
 set -euo pipefail
 
-REGION="${REGION:-ap-southeast-2}"
-NAME="${NAME:-au01-twin}"
-DOMAIN="${DOMAIN:-au01-twin.dametech.net}"
+# Site settings come from the environment, or from a private env file named by
+# DEPLOY_ENV (kept out of this repo, e.g. in a site config repo). Nothing here
+# defaults to a real host or domain.
+if [ -n "${DEPLOY_ENV:-}" ]; then
+  [ -f "$DEPLOY_ENV" ] || { echo "DEPLOY_ENV=$DEPLOY_ENV not found" >&2; exit 1; }
+  set -a; . "$DEPLOY_ENV"; set +a
+fi
+REGION="${REGION:?set REGION, or DEPLOY_ENV=<site env file>}"
+NAME="${NAME:?set NAME (the instance Name tag), or DEPLOY_ENV=<site env file>}"
+DOMAIN="${DOMAIN:?set DOMAIN, or DEPLOY_ENV=<site env file>}"
 ZONE_NAME="${ZONE_NAME:-${DOMAIN#*.}}"
 AQ=(aws --region "$REGION")
 log() { printf '[down] %s\n' "$*"; }

@@ -162,7 +162,7 @@ write("reactance.csv",
 # The 0.8 column mirrors the real tables' CONVENTION, not the naive formula:
 # it is the worst case over load power factors in [0.8, 1.0], which equals the
 # Max value while the cable power factor stays at or above 0.8 and only becomes
-# sqrt(3)(0.8R + 0.6X) below that. See spec-exchange/ANS-001 R-VD-2. Building
+# sqrt(3)(0.8R + 0.6X) below that. See methodology rule R-VD-2. Building
 # the fixture the naive way would make the suite assert a rule the standard
 # does not follow.
 mv = []

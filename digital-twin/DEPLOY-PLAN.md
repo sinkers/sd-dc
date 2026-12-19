@@ -1,4 +1,4 @@
-# Publishing the AU01 twin to AWS
+# Publishing the twin to AWS
 
 ## Context
 
@@ -11,19 +11,19 @@ gets their own hall); **a single t4g.small with Caddy** (chosen over
 CloudFront/S3 + Fargate/ALB, which cost ~3x more for this workload — the ALB
 alone was more than the compute).
 
-**STATUS: DEPLOYED.** Live at <https://au01-twin.dametech.net/>. What follows is
-the record of what was built and why, not a forward plan. Sections marked
+**STATUS: DEPLOYED** for a site hall (the host, domain and hall data live in that
+site's private config, not here). What follows is the record of what was built
+and why, not a forward plan. Sections marked
 *(not built)* describe the rejected alternative, kept for the reasoning.
 
 Per-session isolation is what makes an unauthenticated URL tolerable: no visitor
 can disturb another's session. Toolchain follows the CFD stream's conventions —
-ARM64, bash + `aws` CLI with env-var overrides — but in `ap-southeast-2` rather
-than `us-east-2`, since that is the account default and the right region for an
-Australian hall.
+ARM64, bash + `aws` CLI with env-var overrides — in whatever region suits the
+site (`REGION`, no default).
 
 ### One thing to decide with open eyes
 
-Publishing this publishes the AU01 design: the rack schedule with per-rack loads,
+Publishing a site hall publishes that design: the rack schedule with per-rack loads,
 the hall geometry, the fan wall selection, and the thermal performance including
 where it fails. That is a commercial disclosure decision, not just a security one.
 Nothing here depends on it staying public: adding a password is one `basic_auth`
@@ -34,9 +34,9 @@ deliberate call rather than a side effect of "no auth is simpler".
 
 ```
    browser  ──https──>  ┌──────────────────────────────────────────┐
-                        │  t4g.small, ap-southeast-2, Ubuntu 24.04 │
-   au01-twin            │  arm64, 2 vCPU / 2 GB, elastic IP        │
-   .dametech.net        │                                          │
+                        │  t4g.small, $REGION, Ubuntu 24.04        │
+   $DOMAIN              │  arm64, 2 vCPU / 2 GB, elastic IP        │
+                        │                                          │
                         │  Caddy :80/:443                          │
                         │   ├─ Let's Encrypt cert, auto-renewed    │
                         │   ├─ HTTP -> HTTPS redirect              │
@@ -132,12 +132,14 @@ fan wall and nothing happened, which looks exactly like broken controls.
 
 ### 3.4 Vendor the geometry contract
 
-`topology.from_cfd_export()` reads
-`../cfd-cabinet-cooling/geometry/CFD_Export_RevE/cfd_export_params.json` — 2.4 KB
-outside `digital-twin/`, so the image cannot build from this directory alone. Copy
-it to `rom/dthall/au01_export_params.json`, add it to `package-data`, and have
-`DEFAULT_CFD_EXPORT` prefer the packaged copy and fall back to the sibling path for
-local work. `cfddata.py`'s reads of `case-hall/` and `RESULTS.md` are only used by
+The hall the twin runs was originally read from the sibling CFD tree, outside
+`digital-twin/`, so the service could not be built from this directory alone.
+It is now a *hall directory* — `hall.json`, the export contract, optional ROM
+params and the viewer geometry bundle (see `rom/dthall/topology.py`). The package
+ships only the synthetic `example` hall; a site's hall directories live in its
+private config and `deploy.sh` rsyncs them from `DTHALL_HALLS_SRC` to
+`$APP_DIR/halls/`, setting `DTHALL_HALLS_DIR` and `DTHALL_HALL` in a systemd
+drop-in. `cfddata.py`'s reads of `case-hall/` and `RESULTS.md` are only used by
 `calibrate`/`validate` and are **not** needed at runtime.
 
 ### 3.5 Public-endpoint guards
@@ -161,7 +163,8 @@ validate against a field allow-list rather than splatting attacker-controlled ke
 
 `DTHALL_MAX_SESSIONS`, `DTHALL_MAX_SPEED`, `DTHALL_MAX_CMD_RATE`,
 `DTHALL_MAX_SESSION_S`, `DTHALL_PUBLISH_HZ`, `DTHALL_MODE`, `DTHALL_SEED`,
-`DTHALL_VIEWER_ROOT`. The systemd unit sets them.
+`DTHALL_VIEWER_ROOT`, `DTHALL_HALLS_DIR`, `DTHALL_HALL`. The systemd unit (and
+its `10-hall.conf` drop-in) sets them.
 
 Subtlety worth knowing: argparse defaults were shadowing every one of these. The
 CLI passed `mode=args.mode` etc. unconditionally, so a unit setting `DTHALL_MODE`
@@ -194,7 +197,7 @@ in the task definition — a mismatch fails at task start with an unhelpful mess
 | EC2 instance | `t4g.small`, Ubuntu 24.04 arm64, 12 GB gp3, IMDSv2 required |
 | Elastic IP | static, so the DNS record survives stop/start — Let's Encrypt rate-limits issuance per name, so a changing address is expensive |
 | Security group | 80 and 443 from anywhere (required: public by decision, and ACME must reach port 80), 22 from `SSH_CIDR` |
-| Route53 | `au01-twin.dametech.net` A record, TTL 60 |
+| Route53 | `$DOMAIN` A record, TTL 60 |
 | Caddy | TLS termination, automatic Let's Encrypt, HTTP→HTTPS redirect, WebSocket-transparent reverse proxy |
 | systemd | `dthall.service`, user `dthall`, `ProtectSystem=strict`, loopback bind only |
 
@@ -245,7 +248,7 @@ CloudFront's ~$0.085/GB that is ~$0.016 per viewer-hour — trivial for a demo
 (10 viewers × 1 h ≈ $0.17), but it is the term that grows. If it ever matters:
 drop to 5 Hz, or send only changed rack entries.
 
-Standing monthly cost as built, ap-southeast-2, approximate:
+Standing monthly cost as built, approximate (varies a little by region):
 
 | Item | ~$/month |
 |---|---|
@@ -267,9 +270,9 @@ before trusting it.
 
 ## 7. Deployment mechanics as built
 
-Matching the CFD stream's style (bash + `aws` CLI, env-var overrides), in
-`ap-southeast-2` because that is the account default and the right region for an
-Australian hall:
+Matching the CFD stream's style (bash + `aws` CLI, env-var overrides). Nothing
+defaults to a real host: the site's settings come from the environment or from a
+private env file named by `DEPLOY_ENV`:
 
 ```
 digital-twin/deploy/
@@ -282,7 +285,8 @@ digital-twin/deploy/
 All idempotent. `up.sh` adopts existing resources rather than duplicating them, so
 re-running is how you repair a host. `deploy.sh` is the day-to-day command.
 
-Overrides: `REGION`, `TYPE`, `NAME`, `DOMAIN`, `KEYNAME`, `KEYFILE`, `SSH_CIDR`.
+Required: `REGION`, `NAME`, `DOMAIN`, and `KEYNAME` or `KEYFILE`. Optional:
+`TYPE`, `SSH_CIDR`, `DTHALL_HALLS_SRC`, `DTHALL_HALL`.
 
 **CI (optional, later):** a GitHub Actions job running `pytest` plus
 `dthall validate` on every push, and `deploy.sh` on tags. The validation gate is
@@ -291,10 +295,10 @@ already a pass/fail exit code, so it works as a deployment gate unchanged.
 ## 8. Verification performed against the live URL
 
 ```
-https://au01-twin.dametech.net/healthz
-  {"status":"ok","hall":"AU01","schema_v":1,"sessions":0,"max_sessions":40,...}
+https://$DOMAIN/healthz
+  {"status":"ok","hall":"<hall name>","schema_v":1,"sessions":0,"max_sessions":40,...}
 
-TLS            Let's Encrypt, CN=au01-twin.dametech.net, valid to 18 Nov 2026
+TLS            Let's Encrypt, CN=$DOMAIN
                openssl verify result 0
 http -> https  308 redirect
 assets         /            7,364 B   text/html
@@ -303,7 +307,7 @@ assets         /            7,364 B   text/html
                /geometry/geometry.bin   169,344 B  application/octet-stream
                /vendor/three.module.js 1,304,820 B text/javascript
 path traversal /../pyproject.toml -> 404
-wss            upgrade in 0.19 s from Australia
+wss            upgrade in 0.19 s
 publish rate   10.2 Hz measured over 5 s (after draining the backlog)
 isolation      session A: W1 off, speed 40, hot aisle 36.5 C, MARGINAL
                session B: untouched, speed 1, hot aisle 30.3 C, PASS

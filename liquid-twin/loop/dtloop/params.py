@@ -14,13 +14,17 @@ result can be traced back without opening the JSON.
 from __future__ import annotations
 
 import json
+import os
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-PARAMS_PATH = Path(__file__).with_name("loop_params.json")
+# The packaged spec sheet describes RD110 plus a synthetic example site. A real
+# site's sheet lives outside this repo; point DTLOOP_PARAMS at it.
+PACKAGED_PARAMS_PATH = Path(__file__).with_name("loop_params.json")
+PARAMS_PATH = Path(os.environ.get("DTLOOP_PARAMS") or PACKAGED_PARAMS_PATH)
 
-# Confidence grades, as used by cfd-cabinet-cooling/FINDINGS-AU01.md.
+# Confidence grades.
 GRADES = {
     "H": "from a primary document",
     "M": "derived from one, assumptions stated",
@@ -86,7 +90,10 @@ class LoopParams:
         self._data = data
 
     @classmethod
-    def load(cls, path: Path | str = PARAMS_PATH) -> "LoopParams":
+    def load(cls, path: Path | str | None = None) -> "LoopParams":
+        """The sheet at `path`, else $DTLOOP_PARAMS, else the packaged example."""
+        if path is None:
+            path = os.environ.get("DTLOOP_PARAMS") or PACKAGED_PARAMS_PATH
         with open(path) as fh:
             return cls(json.load(fh))
 

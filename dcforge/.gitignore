@@ -1,0 +1,17 @@
+# Generated outputs (rebuild: tools/make_examples.py, tools/viewer/build.py --all --builder out/builder)
+out/
+# Built catalogue (rebuild: tools/build_db.py) and the fetched data checkout (tools/fetch_data.py)
+db/
+.data/
+# Python
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+# Local secrets and service state
+.env
+.env.*
+!service/env.example
+service/*.db
+service/*.sqlite
+service/data/

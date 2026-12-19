@@ -67,6 +67,6 @@ done
 echo
 echo "fetched $got, absent $gone"
 if [ "$gone" -gt 0 ]; then
-  echo "Absent files are not an error while B5 is in progress — see PUBLISH-REVIEW.md."
+  echo "Absent files are not an error: the licensed tables are held privately."
 fi
 echo "These files are gitignored. Do not commit them."

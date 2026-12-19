@@ -1,0 +1,263 @@
+{
+ "_note": "Classes of plant and what each connects to. 'types', 'points' and 'fixed' say which objects of a layout belong to a class. A relation with a 'kind' is drawn as a link and costed; one without is recorded and checked only. Multiplicity reads from : to.",
+ "classes": {
+  "Utility connection": {
+   "where": "external",
+   "points": [
+    "UTILITY-A",
+    "UTILITY-B"
+   ],
+   "min": 2
+  },
+  "MV switchboard": {
+   "where": "yard",
+   "types": [
+    "MVSW"
+   ]
+  },
+  "Transformer": {
+   "where": "yard",
+   "types": [
+    "TX"
+   ]
+  },
+  "Generator": {
+   "where": "yard",
+   "types": [
+    "GEN"
+   ]
+  },
+  "Power train": {
+   "where": "yard",
+   "types": [
+    "PT"
+   ],
+   "note": "UPS and LV switchboard module"
+  },
+  "Hall busway inlet": {
+   "where": "hall",
+   "points": [
+    "INLET-N1",
+    "INLET-N10",
+    "INLET-N11",
+    "INLET-N12",
+    "INLET-N2",
+    "INLET-N3",
+    "INLET-N4",
+    "INLET-N5",
+    "INLET-N6",
+    "INLET-N7",
+    "INLET-N8",
+    "INLET-N9",
+    "INLET-S1",
+    "INLET-S10",
+    "INLET-S11",
+    "INLET-S12",
+    "INLET-S2",
+    "INLET-S3",
+    "INLET-S4",
+    "INLET-S5",
+    "INLET-S6",
+    "INLET-S7",
+    "INLET-S8",
+    "INLET-S9"
+   ]
+  },
+  "Dry cooler": {
+   "where": "yard",
+   "types": [
+    "DC"
+   ]
+  },
+  "Facility water pump plant": {
+   "where": "yard",
+   "types": [
+    "HTP"
+   ]
+  },
+  "Facility water entry": {
+   "where": "hall",
+   "points": [
+    "FW-E1",
+    "FW-E2",
+    "FW-E3",
+    "FW-W1",
+    "FW-W2",
+    "FW-W3"
+   ],
+   "note": "CDU row header"
+  },
+  "Chiller": {
+   "where": "yard",
+   "types": [
+    "CH"
+   ]
+  },
+  "Chilled water pump plant": {
+   "where": "yard",
+   "types": [
+    "LTP"
+   ]
+  },
+  "Chilled water entry": {
+   "where": "hall",
+   "points": [
+    "CHW-W",
+    "CHW-E"
+   ],
+   "note": "air handling for the 10 % of heat left in air"
+  },
+  "Bulk fuel tank": {
+   "where": "yard",
+   "types": [
+    "FUEL"
+   ]
+  },
+  "Carrier network": {
+   "where": "external",
+   "points": [
+    "CARRIER-1",
+    "CARRIER-2"
+   ],
+   "min": 2
+  },
+  "Meet-me room": {
+   "where": "hall",
+   "points": [
+    "MMR-1",
+    "MMR-2"
+   ],
+   "min": 2
+  }
+ },
+ "relations": [
+  {
+   "view": "electrical",
+   "from": "Utility connection",
+   "to": "MV switchboard",
+   "multiplicity": "1:1",
+   "service": "MV incomer",
+   "kind": "MV",
+   "to_port": "in"
+  },
+  {
+   "view": "electrical",
+   "from": "MV switchboard",
+   "to": "Transformer",
+   "multiplicity": "1:N",
+   "service": "MV feeder",
+   "kind": "MV",
+   "from_port": "out",
+   "to_port": "mv"
+  },
+  {
+   "view": "electrical",
+   "from": "Transformer",
+   "to": "Power train",
+   "multiplicity": "1:1",
+   "service": "LV 5,000 A",
+   "kind": "LV-5000A",
+   "from_port": "lv",
+   "to_port": "tx"
+  },
+  {
+   "view": "electrical",
+   "from": "Generator",
+   "to": "Power train",
+   "multiplicity": "1:1",
+   "service": "LV 5,000 A standby",
+   "kind": "LV-5000A",
+   "from_port": "lv",
+   "to_port": "gen"
+  },
+  {
+   "view": "electrical",
+   "from": "Power train",
+   "to": "Hall busway inlet",
+   "multiplicity": "1:1",
+   "service": "LV 4,000 A",
+   "kind": "LV-4000A",
+   "from_port": "out"
+  },
+  {
+   "view": "electrical",
+   "from": "Power train",
+   "to": "Facility water pump plant",
+   "multiplicity": "N:M",
+   "service": "LV mechanical supply",
+   "note": "not routed in this example"
+  },
+  {
+   "view": "electrical",
+   "from": "Power train",
+   "to": "Chilled water pump plant",
+   "multiplicity": "N:M",
+   "service": "LV mechanical supply",
+   "note": "not routed in this example"
+  },
+  {
+   "view": "mechanical",
+   "from": "Dry cooler",
+   "to": "Facility water pump plant",
+   "multiplicity": "N:1",
+   "assign": "balanced",
+   "service": "Facility water",
+   "size": "DN150",
+   "kind": "FW-DN150",
+   "from_port": "pipe",
+   "to_port": "coolers"
+  },
+  {
+   "view": "mechanical",
+   "from": "Facility water pump plant",
+   "to": "Facility water entry",
+   "multiplicity": "1:1",
+   "service": "Facility water",
+   "size": "DN350",
+   "kind": "FW-DN350",
+   "from_port": "out"
+  },
+  {
+   "view": "mechanical",
+   "from": "Chiller",
+   "to": "Chilled water pump plant",
+   "multiplicity": "N:1",
+   "assign": "balanced",
+   "service": "Chilled water",
+   "size": "DN250",
+   "kind": "CHW-DN250",
+   "from_port": "pipe",
+   "to_port": "chillers"
+  },
+  {
+   "view": "mechanical",
+   "from": "Chilled water pump plant",
+   "to": "Chilled water entry",
+   "multiplicity": "1:1",
+   "service": "Chilled water",
+   "size": "DN400",
+   "kind": "CHW-DN400",
+   "from_port": "out"
+  },
+  {
+   "view": "mechanical",
+   "from": "Bulk fuel tank",
+   "to": "Generator",
+   "multiplicity": "1:N",
+   "service": "Diesel",
+   "size": "DN50",
+   "kind": "FUEL-DN50",
+   "from_port": "out",
+   "to_port": "fuel"
+  },
+  {
+   "view": "data",
+   "from": "Carrier network",
+   "to": "Meet-me room",
+   "multiplicity": "1:1",
+   "service": "Carrier fibre",
+   "kind": "FIBRE",
+   "note": "two diverse entries"
+  }
+ ]
+}

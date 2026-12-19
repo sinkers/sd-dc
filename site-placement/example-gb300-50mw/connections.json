@@ -1,0 +1,73 @@
+{
+ "_note": "Feeder make-ups and every unit cost are invented for the example. Conductor mass is copper at 8.96 t/m3; cost is conductor metal only.",
+ "tray_z": 5000,
+ "standoff": 600,
+ "avoid": "plinth",
+ "kinds": {
+  "LV-5000A": {
+   "csa_mm2": 630,
+   "kg_per_mm2_m": 0.00896,
+   "cost_per_kg": 12,
+   "cores": 32,
+   "rating": "5,000 A",
+   "note": "transformer or generator to power train. 8 x 630 mm2 per phase and neutral: invented for the example"
+  },
+  "LV-4000A": {
+   "csa_mm2": 630,
+   "kg_per_mm2_m": 0.00896,
+   "cost_per_kg": 12,
+   "cores": 24,
+   "rating": "4,000 A",
+   "note": "power train to hall inlet. 6 x 630 mm2 per phase and neutral: invented for the example"
+  },
+  "MV": {
+   "route": "direct",
+   "cost_per_m": 250,
+   "count": 1,
+   "verified": false,
+   "note": "MV cable, one three-core circuit, buried. Rate invented for the example."
+  },
+  "FW-DN150": {
+   "route": "direct",
+   "cost_per_m": 450,
+   "count": 2,
+   "verified": false,
+   "note": "Dry cooler to pump plant, supply and return. 1.5 MW at 10 K is 36 L/s. Rate invented for the example."
+  },
+  "FW-DN350": {
+   "route": "direct",
+   "cost_per_m": 1400,
+   "count": 2,
+   "verified": false,
+   "note": "Pump plant to hall entry, supply and return. 7.5 MW at 10 K is 179 L/s. Rate invented for the example."
+  },
+  "CHW-DN250": {
+   "route": "direct",
+   "cost_per_m": 800,
+   "count": 2,
+   "verified": false,
+   "note": "Chiller to pump plant, supply and return. 2 MW at 6 K is 80 L/s. Rate invented for the example."
+  },
+  "CHW-DN400": {
+   "route": "direct",
+   "cost_per_m": 1600,
+   "count": 2,
+   "verified": false,
+   "note": "Pump plant to hall entry, supply and return. 6 MW at 6 K is 239 L/s. Rate invented for the example."
+  },
+  "FUEL-DN50": {
+   "route": "direct",
+   "cost_per_m": 150,
+   "count": 1,
+   "verified": false,
+   "note": "Bulk tank to generator day tank. Rate invented for the example."
+  },
+  "FIBRE": {
+   "route": "direct",
+   "cost_per_m": 60,
+   "count": 1,
+   "verified": false,
+   "note": "Carrier conduit to meet-me room. Rate invented for the example."
+  }
+ }
+}

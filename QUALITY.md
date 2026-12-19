@@ -1,7 +1,7 @@
 # Code quality and test coverage assessment
 
 > **A snapshot, kept for the record.** Since it was measured, piping, trays and
-> liquid-twin gained suites, `dame_cable` became `cable_sizing/` and the old
+> liquid-twin gained suites, the original cable package became `cable_sizing/` and the old
 > `cable_sizing.py` became `feeder.py`, and CI runs every suite through
 > `run-tests.sh`. For what each calculation is and how it is verified now, see
 > [CALCS.md](CALCS.md).
@@ -20,7 +20,7 @@ splits out. Three of them are on the critical path for the work in `PLAN.md`.
 | Component | src LOC | test LOC | tests | Coverage | Refactor-ready? |
 |---|---:|---:|---:|---:|---|
 | `cable-sizing` | 5,434 | 1,116 | 302 checks | **71%** (core 91–100%) | **Yes** |
-| `digital-twin` | 4,783 | 1,517 | 119 tests | **70%** (core 98–100%) | **Yes** |
+| `digital-twin` | 4,783 | 1,517 | 124 tests | **70%** (core 98–100%) | **Yes** |
 | `piping` | 1,676 | 0 | — | 0% | **No — highest risk** |
 | `cable-tray-ezystrut` | 2,433 | 0 | — | 0% | No |
 | `cfd-cabinet-cooling` | 1,035 | 0 | — | 0% | No |
@@ -60,7 +60,7 @@ where a bug is obvious are not.
 
 **One caveat on `digital-twin`:** `pytest rom/tests` fails with 10 collection
 errors on a clean checkout — `ModuleNotFoundError: No module named 'dthall'`. The
-tests are fine (119 pass with `PYTHONPATH=rom`), the package just is not
+tests are fine (124 pass with `PYTHONPATH=rom`), the package just is not
 installed. That is onboarding friction, not test rot, but a contributor will read
 it as a broken repo. Fix with `pip install -e '.[dev]'` in the README quickstart
 and in CI.
@@ -109,7 +109,7 @@ poor — though much of `digital-twin`'s is small private helpers.
 `piping` at 0 shows it is achievable.
 
 **Hardcoded absolute paths in 5 tracked files.** Three of them unconditional, so
-they break the moment the repo moves — which `TIDY-UP.md` Step 1 is about to do.
+they break the moment the repo moves — which the tidy-up's first step was about to do.
 `cables/model_cable_system.py:52` shows the correct pattern (derive from
 `__file__`, fall back only for FreeCAD's exec context, which has no `__file__`).
 Worth fixing everywhere, because a test that depends on the repo living at one
