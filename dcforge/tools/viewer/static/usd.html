@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>dcforge · OpenUSD export</title>
+<style>
+  :root { --bg:#f4f3ef; --ink:#1b1d21; --mut:#6b6f76; --line:#d9d6cf; --acc:#e0531f; --card:#fff; }
+  * { box-sizing: border-box; }
+  body { margin:0; font:15px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif; background:var(--bg); color:var(--ink); }
+  header { background:#16181c; color:#eee; padding:14px 20px; }
+  header a { color:#bbb; }
+  header h1 { margin:2px 0 0; font-size:20px; }
+  header p { margin:2px 0 0; color:#aaa; font-size:13px; }
+  main { max-width:1280px; margin:0 auto; padding:16px 20px 40px; }
+  .bar { display:flex; gap:10px; flex-wrap:wrap; align-items:center; margin-bottom:12px; }
+  select, .btn { font:inherit; padding:7px 12px; border:1px solid var(--line); border-radius:6px; background:var(--card); color:var(--ink); text-decoration:none; }
+  .btn.primary { background:var(--acc); border-color:var(--acc); color:#fff; }
+  #view { position:relative; height:62vh; min-height:380px; background:linear-gradient(#e9eef3,#fafafa); border:1px solid var(--line); border-radius:8px; overflow:hidden; }
+  #view canvas { display:block; }
+  #tip { position:absolute; pointer-events:none; background:#16181cee; color:#fff; font:12px/1.4 ui-monospace, Menlo, monospace; padding:6px 8px; border-radius:4px; display:none; white-space:pre; }
+  #status { position:absolute; left:12px; bottom:10px; color:var(--mut); font-size:12px; }
+  .grid { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:16px; margin-top:16px; }
+  @media (max-width:800px) { .grid { grid-template-columns:minmax(0,1fr); } }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:8px; padding:14px 16px; }
+  .card h2 { font-size:15px; margin:0 0 6px; }
+  pre { background:#16181c; color:#dfe3ea; padding:12px; border-radius:6px; overflow:auto; font-size:12px; line-height:1.45; max-height:340px; }
+  code { font-family: ui-monospace, Menlo, Consolas, monospace; }
+  ul { padding-left:1.2em; margin:6px 0; }
+  .mut { color:var(--mut); font-size:13px; }
+</style>
+</head>
+<body>
+<header>
+  <div><a href="./">← dcforge</a></div>
+  <h1>OpenUSD export</h1>
+  <p>Every example layout as an OpenUSD stage: hall, aisles, CDUs, racks and every racked item, with its power figures and their basis as attributes.</p>
+</header>
+<main>
+  <div class="bar">
+    <select id="pick" aria-label="Example"></select>
+    <a class="btn primary" id="dl-usdz" download>Download .usdz</a>
+    <a class="btn" id="dl-usda" download>Download .usda (instanced, text)</a>
+    <a class="btn" id="ar" rel="ar" hidden><img alt="" width="1" height="1">View in AR</a>
+    <span class="mut" id="sizes"></span>
+  </div>
+  <div id="view"><div id="tip"></div><div id="status">loading…</div></div>
+  <div class="grid">
+    <div class="card">
+      <h2>What is in the stage</h2>
+      <ul>
+        <li><code>/Hall</code>: the layout totals (racks, GPUs, kW, heat to liquid and air) as <code>dcforge:*</code> attributes.</li>
+        <li><code>/Hall/Aisles</code>, <code>/Hall/CDUs</code>: cold and hot aisles, hot-aisle containment as glass, in-row CDUs with their sizing basis.</li>
+        <li><code>/Hall/Racks/&lt;rack&gt;</code>: one Xform per rack at its hall position, with rack kW and limit, an open frame, and one Xform per racked item.</li>
+        <li>Each item carries its device id, equipment, role, U position and nameplate, design and to-liquid kW. Its nameplate basis says whether the figure is published, derived or an estimate.</li>
+        <li>Z up, millimetres (<code>metersPerUnit = 0.001</code>), north is +Y. Items are LOD 1 boxes of the catalogue envelope.</li>
+      </ul>
+      <p class="mut">The .usdz holds a binary layer with instanced boxes, for Omniverse, usdview, Blender and Apple AR Quick Look. The .usda is the same stage as text. The viewer on this page reads a flat text copy with three.js.</p>
+    </div>
+    <div class="card">
+      <h2>Make one</h2>
+<pre><code>python3 tools/export_usd.py out/&lt;name&gt;/layout.json hall.usdz
+python3 tools/export_usd.py out/&lt;name&gt;/layout.json hall.usda
+python3 tools/export_usd.py out/&lt;name&gt;/layout.json hall.usda --flat
+python3 tools/export_usd.py out/&lt;name&gt;/layout.json web.usdz --flat --text</code></pre>
+      <p class="mut">No dependency for .usda. With <code>pip install usd-core</code> the .usdz gets a binary layer; <code>--text</code> keeps the text layer for readers such as three.js.</p>
+      <h2>One GPU server, as written</h2>
+      <pre id="sample"><code>…</code></pre>
+    </div>
+  </div>
+</main>
+<script type="importmap">
+{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+               "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/" } }
+</script>
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { USDZLoader } from 'three/addons/loaders/USDZLoader.js';
+
+const EX = [
+  ['superpod-b300-xdr-72-hpe-xd685', 'HPE ProLiant XD685 B300 · SuperPOD XDR, liquid-cooled'],
+  ['nvidia-dgx-superpod-gb300-8', 'DGX SuperPOD GB300 NVL72'],
+  ['nvidia-dgx-superpod-b300-xdr-72', 'DGX SuperPOD B300 · XDR InfiniBand'],
+  ['nvidia-enterprise-ra-vera-rubin-nvl72-3', 'Vera Rubin NVL72 · Enterprise RA'],
+  ['supermicro-supercluster-b300-72n-lc-72', 'Supermicro SuperCluster B300 · liquid-cooled'],
+  ['nvidia-dgx-superpod-b300-spectrum-x-64', 'DGX SuperPOD B300 · Spectrum-X'],
+  ['nvidia-enterprise-ra-hgx-b300-32', 'HGX B300 AI Factory · Enterprise RA'],
+  ['superpod-b300-xdr-72-virtualised', 'DGX SuperPOD B300 · virtualised management'],
+  ['nvidia-dgx-basepod-8', 'DGX BasePOD B200'],
+];
+const pick = document.getElementById('pick');
+pick.innerHTML = EX.map(([k, t]) => `<option value="${k}">${t}</option>`).join('');
+const want = new URLSearchParams(location.search).get('ex');
+if (want && EX.some(e => e[0] === want)) pick.value = want;
+
+const host = document.getElementById('view'), tip = document.getElementById('tip'), status = document.getElementById('status');
+const rd = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+rd.setPixelRatio(Math.min(devicePixelRatio, 2));
+host.prepend(rd.domElement);
+const scene = new THREE.Scene();
+scene.add(new THREE.HemisphereLight(0xffffff, 0x556070, 2.0));
+const sun = new THREE.DirectionalLight(0xffffff, 1.8); sun.position.set(-4, 6, 8); scene.add(sun);
+const cam = new THREE.PerspectiveCamera(40, 1, 10, 200000);
+cam.up.set(0, 0, 1);
+const ctl = new OrbitControls(cam, rd.domElement);
+ctl.enableDamping = true;
+ctl.autoRotate = !matchMedia('(prefers-reduced-motion: reduce)').matches; ctl.autoRotateSpeed = 0.6;
+ctl.addEventListener('start', () => { ctl.autoRotate = false; });
+function size() { const w = host.clientWidth, h = host.clientHeight; rd.setSize(w, h); cam.aspect = w / h; cam.updateProjectionMatrix(); }
+addEventListener('resize', size); size();
+(function loop() { requestAnimationFrame(loop); ctl.update(); rd.render(scene, cam); })();
+
+let root = null;
+const ray = new THREE.Raycaster(), mouse = new THREE.Vector2();
+rd.domElement.addEventListener('pointermove', ev => {
+  if (!root) return;
+  const r = rd.domElement.getBoundingClientRect();
+  mouse.set(((ev.clientX - r.left) / r.width) * 2 - 1, -((ev.clientY - r.top) / r.height) * 2 + 1);
+  ray.setFromCamera(mouse, cam);
+  const hit = ray.intersectObject(root, true).find(h => h.object.isMesh);
+  if (!hit) { tip.style.display = 'none'; return; }
+  const path = []; for (let o = hit.object; o && o !== root; o = o.parent) if (o.name) path.unshift(o.name);
+  tip.textContent = path.slice(-2).join(' / ');
+  tip.style.left = (ev.clientX - r.left + 12) + 'px'; tip.style.top = (ev.clientY - r.top + 12) + 'px'; tip.style.display = 'block';
+});
+rd.domElement.addEventListener('pointerleave', () => { tip.style.display = 'none'; });
+
+async function head(url) { try { const r = await fetch(url, { method: 'HEAD' }); return +r.headers.get('content-length') || 0; } catch { return 0; } }
+const kb = n => n > 1e6 ? (n / 1e6).toFixed(1) + ' MB' : Math.round(n / 1e3) + ' kB';
+
+async function show(name) {
+  const base = `examples/${name}/usd/`;
+  status.textContent = 'loading…';
+  history.replaceState(null, '', '?ex=' + name);
+  document.getElementById('dl-usdz').href = base + 'hall.usdz';
+  document.getElementById('dl-usda').href = base + 'hall.usda';
+  const ar = document.getElementById('ar');
+  ar.href = base + 'hall.usdz';
+  ar.hidden = !document.createElement('a').relList.supports('ar');
+  const [a, b] = await Promise.all([head(base + 'hall.usdz'), head(base + 'hall.usda')]);
+  document.getElementById('sizes').textContent = a ? `usdz ${kb(a)} · usda ${kb(b)}` : '';
+  if (root) { scene.remove(root); root.traverse(o => { o.geometry?.dispose(); }); root = null; }
+  const group = await new USDZLoader().loadAsync(base + 'hall-web.usdz');
+  root = group; scene.add(root);
+  // three's USDZLoader drops inputs:opacity; restore the containment glass
+  root.traverse(o => { if (o.isMesh && /_(roof|door_[we])$/.test(o.name)) { o.material = o.material.clone(); o.material.transparent = true; o.material.opacity = 0.22; o.material.depthWrite = false; } });
+  const box = new THREE.Box3().setFromObject(root), c = box.getCenter(new THREE.Vector3()), s = box.getSize(new THREE.Vector3());
+  ctl.target.copy(c);
+  const r = Math.max(s.x, s.y) * 0.85;
+  cam.position.set(c.x - r * 0.55, c.y - r * 0.95, c.z + r * 0.7);
+  ctl.update();
+  let n = 0; root.traverse(o => { if (o.isMesh) n++; });
+  status.textContent = `${n} meshes · drag to orbit, wheel to zoom · hover for the prim name`;
+  const txt = await (await fetch(base + 'hall.usda')).text();
+  const g0 = txt.indexOf('custom string dcforge:category = "it.gpu');
+  const a0 = g0 > 0 ? g0 : txt.indexOf('custom string dcforge:device', txt.indexOf('def Scope "Racks"'));
+  const j = txt.lastIndexOf('def Xform', a0), k = txt.indexOf('\n            }', a0);
+  document.querySelector('#sample code').textContent = (' '.repeat(12) + txt.slice(j, k + 14)).replace(/^ {12}/gm, '');
+}
+pick.addEventListener('change', () => show(pick.value).catch(e => { status.textContent = 'failed: ' + e.message; }));
+show(pick.value).catch(e => { status.textContent = 'failed: ' + e.message; });
+</script>
+</body>
+</html>

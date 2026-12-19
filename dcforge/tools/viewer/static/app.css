@@ -68,6 +68,13 @@ nav.tabs button:hover{color:var(--ink)}
 nav.tabs button.on{color:var(--ink);border-bottom-color:var(--accent)}
 nav.tabs button .ct{font:500 10.5px var(--f-num);color:var(--ink-3);margin-left:5px}
 nav.tabs .sp{flex:1}
+nav.tabs .secsw{display:flex;align-items:center;gap:0;margin-right:10px;padding-right:12px;border-right:1px solid var(--rule)}
+nav.tabs .secsw button{border:1px solid var(--rule);border-bottom:1px solid var(--rule);padding:5px 12px;font:600 12.5px var(--f-ui);color:var(--ink-2);background:var(--sheet)}
+nav.tabs .secsw button:first-child{border-radius:3px 0 0 3px}nav.tabs .secsw button:last-child{border-radius:0 3px 3px 0;border-left:0}
+nav.tabs .secsw button.on{background:var(--ink);color:var(--sheet);border-color:var(--ink)}
+.swd text{font:500 11px var(--f-ui);fill:var(--ink)} .swd .m{font:500 10.5px var(--f-num);fill:var(--ink-2)} .swd .h{font:600 11px var(--f-num);letter-spacing:.06em;fill:var(--ink-3)}
+.swd .bx{fill:var(--sheet);stroke:var(--rule)} .swd .cs{fill:none;stroke:var(--ink-3);stroke-dasharray:5 4}
+.cstack{border:1px dashed var(--ink-3);background:var(--sheet-2)}
 main{padding:16px 20px 60px;max-width:1880px;margin:0 auto}
 .sheet{background:var(--sheet);border:1px solid var(--rule);border-radius:4px}
 .sec-h{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;margin:0 0 10px}
@@ -276,6 +283,8 @@ span.pv.pv-user{color:#fff;background:var(--accent)}
 .est-ov{display:none}
 body.show-est .est-ov{display:inline}
 body.show-est .pv-v.pv-estimate,body.show-est .pv-v.pv-allowance,body.show-est .pv-v.pv-copied,body.show-est .pv-v.pv-not_published,body.show-est .pv-v.pv-partial{background:repeating-linear-gradient(45deg,rgba(242,166,0,.28) 0 4px,transparent 4px 8px);outline:1.5px dashed #f2a600;outline-offset:1px}
+body.show-est .pv-svg.pv-estimate,body.show-est .pv-svg.pv-copied,body.show-est .pv-svg.pv-partial,body.show-est .pv-svg.pv-not_published,body.show-est .pv-svg.pv-allowance{fill:#fbe3a8!important;stroke:#f2a600!important;stroke-dasharray:4 3;stroke-width:2}
+.est-lbl-on{display:none}body.show-est .est-lbl-on{display:inline}body.show-est .est-lbl-off{display:none}
 body.show-est [data-x=est]{background:#f2a600;color:#14171a;border-color:#f2a600}
 .ov-pen{position:absolute;right:-4px;top:-6px;opacity:0;border:1px solid var(--rule);background:var(--sheet);color:var(--accent);border-radius:3px;font-size:11px;line-height:1;padding:2px 4px;cursor:pointer;transition:opacity .12s}
 [data-ovk]:hover>.ov-pen{opacity:1}

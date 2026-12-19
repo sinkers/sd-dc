@@ -29,6 +29,7 @@ async function init() {
   } catch (e) {
     $('#steps').innerHTML = `<div class="empty err">${esc(e.message)}<br>Open this page over http (share), not file://.</div>`; return;
   }
+  await loadConfigFromHash();
   if (location.hash.startsWith('#req=')) {
     try { const req = JSON.parse(decodeURIComponent(escape(atob(decodeURIComponent(location.hash.slice(5))))));
       log(`request from a viewer: ${req.arch} with ${(req.overrides || []).length} overrides`); setTimeout(() => run(req), 0); } catch (e) { log('could not read the request in the link: ' + e.message, 'err'); }
@@ -110,7 +111,84 @@ function draw() {
     .map(([k, v]) => `<div>${k}</div><div>${esc(v ?? '—')}</div>`).join('');
   $('#go').disabled = !(R.arch && R.node && R.nodes > 0);
   $('#go').dataset.req = JSON.stringify(req);
+  drawCfg();
 }
+
+/* ---------- saved configs (configs.js; WORKFLOWS.md section 3) ---------- */
+const CFG = {id: null, server_id: null, store: null, title: '', acct: null};
+const API = location.protocol.startsWith('http') ? '' : null;
+async function whoami() {
+  if (CFG.acct !== null || API === null) return CFG.acct;
+  try { const r = await fetch('/api/whoami', {credentials: 'include'}); const j = r.ok ? await r.json() : null; CFG.acct = j && j.signed_in ? j.user : false; }
+  catch (e) { CFG.acct = false; }
+  drawCfg(); return CFG.acct;
+}
+function drawCfg() {
+  const ok = !!(R.arch && R.node), t = $('#cfg-title');
+  if (!t) return;
+  if (document.activeElement !== t) t.value = CFG.title || '';
+  t.placeholder = ok ? DCConfigs.defaultTitle(request()) : 'pick an architecture and server first';
+  $('#cfg-save').disabled = !ok; $('#cfg-new').style.display = CFG.id ? '' : 'none';
+  $('#cfg-save-acct').style.display = ok && CFG.acct ? '' : 'none';
+  $('#cfg-where').innerHTML = CFG.id ? `· ${esc(CFG.store === 'account' ? 'in your account' : 'in this browser')}` : '· not saved';
+}
+function fromRequest(q) {
+  if (!q || !q.arch || !CAT.architectures[q.arch]) throw new Error('the saved request names an architecture this catalogue does not have: ' + (q && q.arch));
+  R.arch = q.arch; R.node = q.node || CAT.architectures[q.arch].node?.default_equipment || null;
+  const row = compat().find(r => r.equipment === R.node); R.platform = row ? (row.platform || row.gpu) : null;
+  if (q.nodes != null) { R.override = true; R.nodes = +q.nodes; R.sus = null; } else { R.override = false; R.sus = q.sus != null ? +q.sus : null; }
+  R.pack_basis = q.pack_basis || 'distribution'; R.rack_kw = q.rack_kw ?? null;
+  const h = q.hall || {}, f = h.floor || {};
+  R.hall = Object.assign({}, R.hall, {containment: h.containment || 'hac', racks_per_row: h.racks_per_row ?? null, cold_aisle_mm: h.cold_aisle_mm ?? 1200,
+    hot_aisle_mm: h.hot_aisle_mm ?? 1200, floor_kg_m2: f.rating_kg_m2 ?? null, floor_point_kg: f.point_load_kg ?? null, floor_kind: f.kind || ''});
+  const m = q.mgmt || {}; R.mgmt = {deploy: m.deploy || 'bare-metal', hypervisor: m.hypervisor || 'proxmox-ve', sizing: m.sizing || 'recommended', ha: m.ha !== false};
+  if (q.storage === false) R.storage = {system: 'none', tb_per_gpu: '', read: '', write: '', tier: 'standard'};
+  else { const st = q.storage || {}, pf = st.perf_gbs_per_gpu || {};
+    R.storage = {system: st.system || '', tb_per_gpu: st.tb_per_gpu ?? '', read: pf.read ?? '', write: pf.write ?? '', tier: st.tier || 'standard'}; }
+  const p = q.power || {}; R.power = {trains: (p.trains || ['A', 'B']).length, topology: p.topology || '2N', rack_feed: p.rack_feed || 'dual', train_rating_kw: p.train_rating_kw ?? null};
+}
+async function loadConfigFromHash() {
+  const h = location.hash;
+  try {
+    if (h.startsWith('#cfg=')) {
+      const c = DCConfigs.get(localStorage, decodeURIComponent(h.slice(5)));
+      if (!c) throw new Error('no saved config with that id in this browser');
+      fromRequest(c.request); Object.assign(CFG, {id: c.id, store: 'browser', title: c.title}); log(`opened config "${c.title}" (this browser)`);
+    } else if (h.startsWith('#layout=')) {
+      const id = decodeURIComponent(h.slice(8));
+      const r = await fetch(`/api/layouts/${encodeURIComponent(id)}?part=request`, {credentials: 'include'});
+      if (!r.ok) throw new Error(`the service answered ${r.status} for saved layout ${id} (signed in?)`);
+      const j = await r.json(); fromRequest(j.data);
+      Object.assign(CFG, {id: 'srv-' + id, server_id: id, store: 'account', title: j.title}); log(`opened config "${j.title}" (your account)`);
+    }
+  } catch (e) { log('could not open the config: ' + e.message, 'err'); }
+  whoami();
+}
+function saveLocal(asNew) {
+  const title = ($('#cfg-title').value || '').trim() || DCConfigs.defaultTitle(request());
+  const c = DCConfigs.upsert(localStorage, {id: asNew || CFG.store !== 'browser' ? null : CFG.id, title, kind: 'cluster', request: request()});
+  Object.assign(CFG, {id: c.id, store: 'browser', server_id: null, title: c.title});
+  history.replaceState(null, '', '#cfg=' + encodeURIComponent(c.id));
+  $('#cfg-msg').innerHTML = `<span class="st ok">✓ saved in this browser</span> · <a class="lnk" href="./">all configs</a>`; drawCfg();
+}
+async function saveAccount() {
+  const title = ($('#cfg-title').value || '').trim() || DCConfigs.defaultTitle(request());
+  const msg = $('#cfg-msg'); msg.textContent = 'saving to your account (the service generates the layout)…';
+  try {
+    const url = CFG.store === 'account' ? `/api/layouts/${encodeURIComponent(CFG.server_id)}` : '/api/layouts';
+    const r = await fetch(url, {method: CFG.store === 'account' ? 'PUT' : 'POST', credentials: 'include', headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({title, request: request()})});
+    if (!r.ok) throw new Error(`${r.status} ${(await r.text()).slice(0, 160)}`);
+    const j = await r.json(); Object.assign(CFG, {id: 'srv-' + j.id, server_id: j.id, store: 'account', title: j.title || title});
+    history.replaceState(null, '', '#layout=' + encodeURIComponent(j.id));
+    msg.innerHTML = `<span class="st ok">✓ saved to your account</span> · <a class="lnk" href="./">all configs</a>`; drawCfg();
+  } catch (e) { msg.innerHTML = `<span class="st bad">✕ ${esc(e.message)}</span>`; }
+}
+document.addEventListener('click', ev => {
+  const t = ev.target.closest('#cfg-save,#cfg-new,#cfg-save-acct'); if (!t) return;
+  if (t.id === 'cfg-save-acct') saveAccount(); else saveLocal(t.id === 'cfg-new');
+});
+document.addEventListener('input', ev => { if (ev.target.id === 'cfg-title') CFG.title = ev.target.value; });
 function suDef(a) {
   const d = (CAT.su_definitions || {})[a.id];
   if (d) return Object.assign({step: 1, min: 1}, d);
