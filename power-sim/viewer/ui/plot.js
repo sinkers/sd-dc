@@ -54,7 +54,7 @@ export function plot(host, { series, height = 220, unit = 'kW', yMin = null, yMa
   const st = niceStep(hi - lo);
   for (let v = Math.ceil(lo / st) * st; v <= hi; v += st) {
     el('line', { x1: P.l, x2: w - P.r, y1: Y(v), y2: Y(v), class: 'gridl' }, svg);
-    el('text', { x: P.l - 6, y: Y(v) + 4, 'text-anchor': 'end' }, svg).textContent = fix(v);
+    el('text', { x: P.l - 6, y: Y(v) + 4, 'text-anchor': 'end' }, svg).textContent = fix(v, st < 1 ? Math.min(3, Math.ceil(-Math.log10(st))) : 0);
   }
   const ticks = logX ? [0.02, 0.05, 0.1, 0.2, 0.5, 1, 2, 5].filter((v) => v >= x0 && v <= x1)
     : (() => { const s = niceStep(x1 - x0, 8), out = []; for (let v = Math.ceil(x0 / s) * s; v <= x1 + 1e-9; v += s) out.push(v); return out; })();

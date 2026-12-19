@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Power Sim: 40 MW site, live</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Condensed:wght@500;600&family=JetBrains+Mono:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="ui/theme.css">
+<link rel="stylesheet" href="ui/live.css">
+</head>
+<body>
+<header class="bar">
+  <div class="bar-inner">
+    <div class="title">
+      <h1>40 MW site, live</h1>
+      <span class="sub">Four RD110 blocks, 192 GB300 NVL72 racks, one training job</span>
+    </div>
+    <span class="grow"></span>
+    <span class="fold-all-bar" data-collapse-all></span>
+    <span id="clock" class="status"></span>
+    <a href="site.html" class="sub">A year on the Tasmanian grid</a>
+  </div>
+</header>
+<div class="lv-kpis" id="kpis"></div>
+<main class="lv">
+  <aside>
+    <h3>Training job</h3>
+    <div class="btns" id="job-btns">
+      <button data-cmd="start">Start</button>
+      <button data-cmd="checkpoint">Checkpoint</button>
+      <button data-cmd="fail" class="warn">Fail a GPU</button>
+      <button data-cmd="stop">Stop</button>
+    </div>
+    <h3>Grid</h3>
+    <div class="btns">
+      <button data-cmd="sag" data-args='{"residual_pct":70,"duration_ms":150}'>Sag to 70 %, 150 ms</button>
+      <button data-cmd="trip_tx" data-args='{"tx":"TX-HV-B"}' class="warn">Trip TX-HV-B</button>
+      <button data-cmd="restore_tx">Restore intake</button>
+    </div>
+    <label class="field"><span>Recorded Tasmanian frequency event</span>
+      <select id="freq-event"></select></label>
+    <div class="btns"><button id="freq-go">Replay it</button></div>
+    <h3>Smoothing</h3>
+    <label class="tog"><input type="checkbox" data-set="gpu_smoothing"> GPU floor and ramp limits</label>
+    <label class="tog"><input type="checkbox" data-set="shelf_storage"> Power-shelf energy storage</label>
+    <label class="tog"><input type="checkbox" data-set="ups_smoothing"> UPS input smoothing</label>
+    <label class="tog"><input type="checkbox" data-set="ffr_enabled"> UPS frequency response</label>
+    <h3>Speed</h3>
+    <div class="btns" id="speed">
+      <button data-speed="1">1×</button><button data-speed="2">2×</button><button data-speed="5">5×</button>
+    </div>
+    <div class="btns"><button id="reset">Reset the site</button></div>
+    <h3>What happened</h3>
+    <ol class="events" id="events"></ol>
+  </aside>
+  <div class="stack">
+    <nav class="crumbs" id="crumbs"></nav>
+    <nav class="tabs" id="tabs">
+      <button data-tab="site" class="on">Site</button>
+      <button data-tab="layout">Layout</button>
+      <button data-tab="floor">Racks</button>
+      <button data-tab="rack">Rack</button>
+      <button data-tab="sld">SLD</button>
+      <button data-tab="assets">All assets</button>
+    </nav>
+    <section class="panel tab" id="tab-site">
+      <h2>Grid connection</h2>
+      <div class="plot" id="p-grid"></div>
+      <div class="plot" id="p-freq"></div>
+      <h2>By block</h2>
+      <div class="tbl"><table id="blocks"></table></div>
+      <h2>Where the power goes</h2>
+      <div class="tbl"><table id="losses"></table></div>
+    </section>
+    <section class="panel tab" id="tab-layout" hidden>
+      <h2>Block layout, live</h2>
+      <p class="note">The site, its blocks, and inside each block the power and UPS room, the IT hall and the mechanical
+        plant. Tap an area to open it, a rack or an asset to see its values. Colour is loading against rating.</p>
+      <div id="plan"></div>
+    </section>
+    <section class="panel tab" id="tab-floor" hidden>
+      <h2>Every AI rack, live</h2>
+      <p class="note">Four halls, one per RD110 block, as laid out by dcforge. Colour is rack power, % of 142 kW.
+        Click a rack to open it.</p>
+      <div id="floor"></div>
+      <div class="tbl"><table id="rollup"></table></div>
+    </section>
+    <section class="panel tab" id="tab-rack" hidden>
+      <div id="rack"></div>
+    </section>
+    <section class="panel tab" id="tab-sld" hidden>
+      <div class="sld-bar"><label class="field-inline"><span>Sheet</span><select id="sheet"></select></label>
+        <span class="note" id="sld-note"></span></div>
+      <div id="sld"></div>
+    </section>
+    <section class="panel tab" id="tab-assets" hidden>
+      <div class="sld-bar"><input id="filter" placeholder="Filter by id, name or kind"></div>
+      <div class="tbl"><table id="assets"></table></div>
+    </section>
+  </div>
+</main>
+<script type="module" src="views/live.js"></script>
+<script type="module">import { collapsible } from './ui/collapse.js'; collapsible(document.body, { narrowFold: 'aside > h3' });</script>
+</body>
+</html>

@@ -31,7 +31,7 @@
   .tg .legend i { display: inline-block; width: 14px; height: 3px; margin-right: 5px; vertical-align: middle; }
   .tg h2 { font-size: 16px; margin: 0 0 4px; }
   .tg p.note { color: var(--muted); font-size: 13px; margin: 4px 0 8px; }
-  .tg .stack { display: grid; gap: 16px; min-width: 0; }
+  .tg .stack { display: grid; gap: 16px; min-width: 0; align-content: start; }
   .tg .src { font-size: 12px; color: var(--muted); }
   .tg aside .controls { display: flex; flex-direction: column; gap: 8px; }
   .tg aside { align-self: start; }
@@ -46,8 +46,9 @@
     </div>
     <span class="grow"></span>
     <label class="field-inline" for="scenario"><span>Scenario</span><select id="scenario"></select></label>
+    <span class="fold-all-bar" data-collapse-all></span>
     <span id="status" class="status"></span>
-    <a href="training.html" class="sub">Training run to grid</a>
+    <a href="live.html" class="sub">Live site</a> <a href="training.html" class="sub">Training run to grid</a>
   </div>
 </header>
 <main class="tg">
@@ -104,5 +105,6 @@
   </div>
 </main>
 <script type="module" src="views/site.js"></script>
+<script type="module">import { collapsible } from './ui/collapse.js'; collapsible();</script>
 </body>
 </html>

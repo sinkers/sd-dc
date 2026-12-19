@@ -420,3 +420,32 @@ table.soe tr.sev-alarm td:nth-child(3) { color: var(--alarm); font-weight: 500; 
   .sld .flow { display: none; }
   a { color: inherit; }
 }
+
+/* Collapsible sections (ui/collapse.js) */
+.fold-head { cursor: pointer; user-select: none; }
+.fold-head::before { content: "▾"; display: inline-block; width: 1.1em; color: var(--muted); transition: transform .15s; }
+.fold-head.folded::before { transform: rotate(-90deg); }
+.fold-head:focus-visible { outline: 2px solid var(--accent, #4a8); outline-offset: 2px; border-radius: 3px; }
+.is-folded { display: none !important; }
+.fold-all-bar { display: inline-flex; gap: 6px; }
+button.fold-all { font-size: 12px; padding: 2px 8px; }
+
+/* Block layout with drill-down (ui/siteplan.js) */
+.siteplan .sp-crumbs { font-size: 13px; margin: 0 0 6px; }
+.siteplan .sp-crumbs a { color: var(--accent); cursor: pointer; }
+.siteplan .sp-canvas { overflow-x: auto; background: var(--bg); border: 1px solid var(--line); border-radius: 6px; touch-action: manipulation; }
+.siteplan .sp-canvas svg { width: 100%; height: auto; max-height: 75vh; display: block; }
+.siteplan .sp-area > rect { fill: color-mix(in srgb, var(--panel) 85%, var(--ink) 4%); stroke: var(--muted); stroke-width: .12; cursor: pointer; }
+.siteplan .sp-area.d2 > rect { fill: color-mix(in srgb, var(--panel) 92%, var(--accent) 6%); stroke-width: .08; }
+.siteplan .sp-area:hover > rect { stroke: var(--accent); }
+.siteplan .sp-area-label { fill: var(--ink); font-family: var(--font-label, sans-serif); font-weight: 600; pointer-events: none; }
+.siteplan .sp-area-sub { fill: var(--muted); font-family: var(--font-num, monospace); pointer-events: none; }
+.siteplan .sp-item rect { stroke: rgba(0, 0, 0, .25); stroke-width: .05; cursor: pointer; }
+.siteplan .sp-item rect.sel { stroke: var(--ink); stroke-width: .25; }
+.siteplan .sp-item rect.standby { stroke-dasharray: .3 .2; stroke: var(--ink); stroke-width: .12; }
+.siteplan .sp-item rect.alarm { stroke: var(--alarm); stroke-width: .3; }
+.siteplan .sp-item text { fill: #0b1620; font-family: var(--font-num, monospace); pointer-events: none; paint-order: stroke; stroke: rgba(255, 255, 255, .7); stroke-width: .06; }
+.siteplan .sp-detail { font-size: 13px; margin: 8px 0 0; min-height: 2.6em; line-height: 1.5; }
+.siteplan .sp-detail button { font-size: 12px; padding: 2px 8px; margin-left: 4px; }
+.siteplan .sp-kind { color: var(--muted); }
+.siteplan .sp-basis { color: var(--muted); font-size: 11.5px; margin: 6px 0 0; }
