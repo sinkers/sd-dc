@@ -9,7 +9,7 @@ const $ = s => document.querySelector(s);
 const log = (m, cls) => { const l = $('#log'); l.innerHTML += `<div class="${cls || ''}">${esc(m)}</div>`; l.scrollTop = 1e9; };
 let CAT = null, CATTXT = null, MODELS = {}, ONTO = null, py = null;
 const R = {mgmt: {deploy: 'bare-metal', hypervisor: 'proxmox-ve', sizing: 'recommended', ha: true}, storage: {system: '', tb_per_gpu: '', read: '', write: '', tier: 'standard'}, power: {trains: 2, topology: '2N', rack_feed: 'dual', train_rating_kw: null}, arch: null, platform: null, node: null, nodes: null, sus: null, override: false, rack_kw: null, pack_basis: 'distribution',
-  hall: {containment: 'hac', racks_per_row: null, cold_aisle_mm: 1200, hot_aisle_mm: 1200}};
+  hall: {containment: 'hac', racks_per_row: null, max_row_length_m: null, cold_aisle_mm: 1200, hot_aisle_mm: 1200}, best_row: false};
 
 try { const t = localStorage.getItem('ra-theme'); if (t) document.documentElement.dataset.theme = t; } catch (e) {}
 document.addEventListener('click', ev => {
@@ -29,6 +29,7 @@ async function init() {
   } catch (e) {
     $('#steps').innerHTML = `<div class="empty err">${esc(e.message)}<br>Open this page over http (share), not file://.</div>`; return;
   }
+  await loadConfigFromHash();
   if (location.hash.startsWith('#req=')) {
     try { const req = JSON.parse(decodeURIComponent(escape(atob(decodeURIComponent(location.hash.slice(5))))));
       log(`request from a viewer: ${req.arch} with ${(req.overrides || []).length} overrides`); setTimeout(() => run(req), 0); } catch (e) { log('could not read the request in the link: ' + e.message, 'err'); }
@@ -82,6 +83,8 @@ function draw() {
       <label>Pack against<select data-f="pack_basis">${['distribution', 'design', 'nameplate'].map(x => `<option ${R.pack_basis === x ? 'selected' : ''}>${x}</option>`).join('')}</select></label>
       <label>Containment<span class="seg">${[['hac', 'Hot aisle'], ['cac', 'Cold aisle'], ['open', 'Open']].map(([k, n]) => `<button data-cont="${k}" class="${R.hall.containment === k ? 'on' : ''}">${n}</button>`).join('')}</span></label>
       <label>Racks per row<input type="number" min="2" max="40" data-h="racks_per_row" value="${R.hall.racks_per_row ?? ''}" placeholder="auto (≤16)"></label>
+      <label>Max row length (m)<input type="number" min="1" step="0.1" data-h="max_row_length_m" value="${R.hall.max_row_length_m ?? ''}" placeholder="no limit"><span class="hint">racks + in-row CDUs; the stricter of this and racks per row wins</span></label>
+      <label>Pick best row length<span style="display:flex;gap:6px;align-items:center;height:34px"><input type="checkbox" data-best="1" ${R.best_row ? 'checked' : ''} style="height:auto"> try 8-16 racks per row</span><span class="hint">runs the generator once per row length (slower); keeps the lowest cable metres within the limit</span></label>
       <label>Cold aisle mm<input type="number" min="900" step="100" data-h="cold_aisle_mm" value="${R.hall.cold_aisle_mm}"></label>
       <label>Hot aisle mm<input type="number" min="900" step="100" data-h="hot_aisle_mm" value="${R.hall.hot_aisle_mm}"></label>
       <label>Power trains<select data-p="trains">${[2, 3, 4, 6].map(n => `<option ${+R.power.trains === n ? 'selected' : ''}>${n}</option>`).join('')}</select><span class="hint">A, B, C… one busway per train per row</span></label>
@@ -106,11 +109,88 @@ function draw() {
   }
   $('#steps').innerHTML = h;
   const req = request();
-  $('#req').innerHTML = Object.entries({Architecture: a?.title, Platform: R.platform, Server: R.node && (CAT.equipment[R.node]?.model || R.node), SU: R.override ? `${(R.nodes / suDef(a).su_nodes).toFixed(2)} (override)` : R.sus, Nodes: R.nodes, 'Rack limit': R.rack_kw ? R.rack_kw + ' kW' : 'default', Containment: R.hall.containment.toUpperCase(), Power: `${R.power.trains} trains · ${R.power.topology}`, Mgmt: `${R.mgmt.deploy}${R.mgmt.deploy === 'virtualised' ? ' · ' + R.mgmt.hypervisor : ''} · ${R.mgmt.sizing}`, Storage: R.storage.system === 'none' ? 'none' : `${R.storage.system || 'default'} · ${R.storage.tb_per_gpu ? R.storage.tb_per_gpu + ' TB/GPU' : 'capacity not set'}`, Floor: R.hall.floor_kg_m2 ? R.hall.floor_kg_m2 + ' kg/m²' : 'report only'})
+  $('#req').innerHTML = Object.entries({Architecture: a?.title, Platform: R.platform, Server: R.node && (CAT.equipment[R.node]?.model || R.node), SU: R.override ? `${(R.nodes / suDef(a).su_nodes).toFixed(2)} (override)` : R.sus, Nodes: R.nodes, 'Rack limit': R.rack_kw ? R.rack_kw + ' kW' : 'default', Containment: R.hall.containment.toUpperCase(), Power: `${R.power.trains} trains · ${R.power.topology}`, Mgmt: `${R.mgmt.deploy}${R.mgmt.deploy === 'virtualised' ? ' · ' + R.mgmt.hypervisor : ''} · ${R.mgmt.sizing}`, Storage: R.storage.system === 'none' ? 'none' : `${R.storage.system || 'default'} · ${R.storage.tb_per_gpu ? R.storage.tb_per_gpu + ' TB/GPU' : 'capacity not set'}`, Floor: R.hall.floor_kg_m2 ? R.hall.floor_kg_m2 + ' kg/m²' : 'report only', Rows: `${R.hall.racks_per_row ? R.hall.racks_per_row + ' racks' : 'auto'}${R.hall.max_row_length_m ? ' · ≤ ' + R.hall.max_row_length_m + ' m' : ''}${R.best_row ? ' · best of 8-16' : ''}`})
     .map(([k, v]) => `<div>${k}</div><div>${esc(v ?? '—')}</div>`).join('');
   $('#go').disabled = !(R.arch && R.node && R.nodes > 0);
   $('#go').dataset.req = JSON.stringify(req);
+  drawCfg();
 }
+
+/* ---------- saved configs (configs.js; WORKFLOWS.md section 3) ---------- */
+const CFG = {id: null, server_id: null, store: null, title: '', acct: null};
+const API = location.protocol.startsWith('http') ? '' : null;
+async function whoami() {
+  if (CFG.acct !== null || API === null) return CFG.acct;
+  try { const r = await fetch('/api/whoami', {credentials: 'include'}); const j = r.ok ? await r.json() : null; CFG.acct = j && j.signed_in ? j.user : false; }
+  catch (e) { CFG.acct = false; }
+  drawCfg(); return CFG.acct;
+}
+function drawCfg() {
+  const ok = !!(R.arch && R.node), t = $('#cfg-title');
+  if (!t) return;
+  if (document.activeElement !== t) t.value = CFG.title || '';
+  t.placeholder = ok ? DCConfigs.defaultTitle(request()) : 'pick an architecture and server first';
+  $('#cfg-save').disabled = !ok; $('#cfg-new').style.display = CFG.id ? '' : 'none';
+  $('#cfg-save-acct').style.display = ok && CFG.acct ? '' : 'none';
+  $('#cfg-where').innerHTML = CFG.id ? `· ${esc(CFG.store === 'account' ? 'in your account' : 'in this browser')}` : '· not saved';
+}
+function fromRequest(q) {
+  if (!q || !q.arch || !CAT.architectures[q.arch]) throw new Error('the saved request names an architecture this catalogue does not have: ' + (q && q.arch));
+  R.arch = q.arch; R.node = q.node || CAT.architectures[q.arch].node?.default_equipment || null;
+  const row = compat().find(r => r.equipment === R.node); R.platform = row ? (row.platform || row.gpu) : null;
+  if (q.nodes != null) { R.override = true; R.nodes = +q.nodes; R.sus = null; } else { R.override = false; R.sus = q.sus != null ? +q.sus : null; }
+  R.pack_basis = q.pack_basis || 'distribution'; R.rack_kw = q.rack_kw ?? null;
+  const h = q.hall || {}, f = h.floor || {};
+  R.hall = Object.assign({}, R.hall, {containment: h.containment || 'hac', racks_per_row: h.racks_per_row ?? null, cold_aisle_mm: h.cold_aisle_mm ?? 1200,
+    hot_aisle_mm: h.hot_aisle_mm ?? 1200, floor_kg_m2: f.rating_kg_m2 ?? null, floor_point_kg: f.point_load_kg ?? null, floor_kind: f.kind || ''});
+  const m = q.mgmt || {}; R.mgmt = {deploy: m.deploy || 'bare-metal', hypervisor: m.hypervisor || 'proxmox-ve', sizing: m.sizing || 'recommended', ha: m.ha !== false};
+  if (q.storage === false) R.storage = {system: 'none', tb_per_gpu: '', read: '', write: '', tier: 'standard'};
+  else { const st = q.storage || {}, pf = st.perf_gbs_per_gpu || {};
+    R.storage = {system: st.system || '', tb_per_gpu: st.tb_per_gpu ?? '', read: pf.read ?? '', write: pf.write ?? '', tier: st.tier || 'standard'}; }
+  const p = q.power || {}; R.power = {trains: (p.trains || ['A', 'B']).length, topology: p.topology || '2N', rack_feed: p.rack_feed || 'dual', train_rating_kw: p.train_rating_kw ?? null};
+}
+async function loadConfigFromHash() {
+  const h = location.hash;
+  try {
+    if (h.startsWith('#cfg=')) {
+      const c = DCConfigs.get(localStorage, decodeURIComponent(h.slice(5)));
+      if (!c) throw new Error('no saved config with that id in this browser');
+      fromRequest(c.request); Object.assign(CFG, {id: c.id, store: 'browser', title: c.title}); log(`opened config "${c.title}" (this browser)`);
+    } else if (h.startsWith('#layout=')) {
+      const id = decodeURIComponent(h.slice(8));
+      const r = await fetch(`/api/layouts/${encodeURIComponent(id)}?part=request`, {credentials: 'include'});
+      if (!r.ok) throw new Error(`the service answered ${r.status} for saved layout ${id} (signed in?)`);
+      const j = await r.json(); fromRequest(j.data);
+      Object.assign(CFG, {id: 'srv-' + id, server_id: id, store: 'account', title: j.title}); log(`opened config "${j.title}" (your account)`);
+    }
+  } catch (e) { log('could not open the config: ' + e.message, 'err'); }
+  whoami();
+}
+function saveLocal(asNew) {
+  const title = ($('#cfg-title').value || '').trim() || DCConfigs.defaultTitle(request());
+  const c = DCConfigs.upsert(localStorage, {id: asNew || CFG.store !== 'browser' ? null : CFG.id, title, kind: 'cluster', request: request()});
+  Object.assign(CFG, {id: c.id, store: 'browser', server_id: null, title: c.title});
+  history.replaceState(null, '', '#cfg=' + encodeURIComponent(c.id));
+  $('#cfg-msg').innerHTML = `<span class="st ok">✓ saved in this browser</span> · <a class="lnk" href="./">all configs</a>`; drawCfg();
+}
+async function saveAccount() {
+  const title = ($('#cfg-title').value || '').trim() || DCConfigs.defaultTitle(request());
+  const msg = $('#cfg-msg'); msg.textContent = 'saving to your account (the service generates the layout)…';
+  try {
+    const url = CFG.store === 'account' ? `/api/layouts/${encodeURIComponent(CFG.server_id)}` : '/api/layouts';
+    const r = await fetch(url, {method: CFG.store === 'account' ? 'PUT' : 'POST', credentials: 'include', headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({title, request: request()})});
+    if (!r.ok) throw new Error(`${r.status} ${(await r.text()).slice(0, 160)}`);
+    const j = await r.json(); Object.assign(CFG, {id: 'srv-' + j.id, server_id: j.id, store: 'account', title: j.title || title});
+    history.replaceState(null, '', '#layout=' + encodeURIComponent(j.id));
+    msg.innerHTML = `<span class="st ok">✓ saved to your account</span> · <a class="lnk" href="./">all configs</a>`; drawCfg();
+  } catch (e) { msg.innerHTML = `<span class="st bad">✕ ${esc(e.message)}</span>`; }
+}
+document.addEventListener('click', ev => {
+  const t = ev.target.closest('#cfg-save,#cfg-new,#cfg-save-acct'); if (!t) return;
+  if (t.id === 'cfg-save-acct') saveAccount(); else saveLocal(t.id === 'cfg-new');
+});
+document.addEventListener('input', ev => { if (ev.target.id === 'cfg-title') CFG.title = ev.target.value; });
 function suDef(a) {
   const d = (CAT.su_definitions || {})[a.id];
   if (d) return Object.assign({step: 1, min: 1}, d);
@@ -134,6 +214,7 @@ function step(n, title, pick, body) { return `<section class="step"><header><spa
 function request() {
   const hall = {containment: R.hall.containment, cold_aisle_mm: +R.hall.cold_aisle_mm, hot_aisle_mm: +R.hall.hot_aisle_mm};
   if (R.hall.racks_per_row) hall.racks_per_row = +R.hall.racks_per_row;
+  if (R.hall.max_row_length_m) hall.max_row_length_mm = Math.round(+R.hall.max_row_length_m * 1000);
   if (R.hall.floor_kg_m2 || R.hall.floor_point_kg) hall.floor = Object.assign({point_divisor: 3}, R.hall.floor_kg_m2 ? {rating_kg_m2: +R.hall.floor_kg_m2} : {}, R.hall.floor_point_kg ? {point_load_kg: +R.hall.floor_point_kg} : {}, R.hall.floor_kind ? {kind: R.hall.floor_kind} : {});
   const q = Object.assign({arch: R.arch, node: R.node, pack_basis: R.pack_basis, hall}, R.override ? {nodes: +R.nodes} : {sus: +R.sus});
   q.mgmt = Object.assign({deploy: R.mgmt.deploy, sizing: R.mgmt.sizing, ha: !!R.mgmt.ha}, R.mgmt.deploy === 'virtualised' ? {hypervisor: R.mgmt.hypervisor} : {});
@@ -149,7 +230,7 @@ function request() {
 }
 
 document.addEventListener('click', ev => {
-  const t = ev.target.closest('[data-arch],[data-plat],[data-node],[data-cont],[data-sus],[data-ovr],#go'); if (!t) return;
+  const t = ev.target.closest('[data-arch],[data-plat],[data-node],[data-cont],[data-sus],[data-ovr],[data-best],#go'); if (!t) return;
   const d = t.dataset;
   if (d.arch) { R.arch = d.arch; R.platform = R.node = null; R.nodes = null; R.sus = null; R.override = false;
     const plats = [...new Set(compat().filter(r => r.status !== 'incompatible').map(r => r.platform || r.gpu))]; if (plats.length === 1) R.platform = plats[0]; }
@@ -158,7 +239,8 @@ document.addEventListener('click', ev => {
   if (d.cont) { ev.preventDefault(); R.hall.containment = d.cont; }
   if (d.sus) { R.sus = +d.sus; R.override = false; }
   if (d.ovr) { R.override = t.checked; }
-  if (t.id === 'go') return run(JSON.parse(t.dataset.req));
+  if (d.best) { R.best_row = t.checked; }
+  if (t.id === 'go') return run(JSON.parse(t.dataset.req), R.best_row);
   draw();
 });
 document.addEventListener('change', ev => {
@@ -190,24 +272,31 @@ async function loadPy() {
   log(`Python ready (${files.length} files)`);
   return py;
 }
-async function run(req) {
+async function run(req, best) {
   const go = $('#go'); go.disabled = true; go.textContent = 'Generating…';
   try {
     const p = await loadPy();
     const t0 = performance.now();
     p.globals.set('REQ', JSON.stringify(req));
+    p.globals.set('BEST', !!best);
+    if (best) log('row length search: one layout per row length (8-16 racks per row and auto)…');
     const out = p.runPython(`
 import json, importlib
 try:
-    from refarch import core
+    from refarch import core, cabling
 except Exception:
-    import core
+    import core, cabling
 import upgrade
-lay = core.generate(json.loads(REQ), CAT)
+if BEST:
+    lay, table = cabling.shape_search(json.loads(REQ), CAT)
+    lay["shape_search"] = {"table": table, "basis": "cabling.shape_search: one generated and placed layout per racks_per_row candidate; hall.max_row_length_mm applies to each; best = fewest rows over the length, then links over reach, then placement energy"}
+else:
+    lay = core.generate(json.loads(REQ), CAT)
 upgrade.upgrade(lay)
 json.dumps(lay, default=str)`);
     const L = JSON.parse(out);
     log(`generated in ${((performance.now() - t0) / 1000).toFixed(1)} s: ${L.racks.length} racks, ${L.devices.length} devices, ${L.cables.length} cables`);
+    if (L.shape_search) L.shape_search.table.forEach(r => log(`  ${r.racks_per_row ?? 'auto'} per row -> ${r.racks_per_row_used} used (${r.limited_by}), ${r.rows} rows, longest ${r.longest_row_m} m: ${fmt(r.total_m, 0)} m of cable${r.same_as !== undefined ? ' (same split as ' + r.same_as + ')' : ''}${r.best ? '  ← best' : ''}`));
     show(L);
   } catch (e) {
     log(String(e.message || e).split('\n').slice(-3).join('\n'), 'err');

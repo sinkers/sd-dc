@@ -1368,22 +1368,48 @@ def _checks(layout, hall, rules, data, trays, over_n):
 
 def shape_search(request, catalogue, options=None, racks_per_row=None):
     """Generate the layout for several row lengths (hall.racks_per_row) and return (best layout, table). Each
-    candidate is optimised; the best has the fewest links over reach, then the lowest placement energy."""
+    candidate is optimised; the best has the fewest links over reach, then the lowest placement energy.
+
+    hall.max_row_length_mm in the request still applies to every candidate (core.plan_hall takes the stricter of the
+    count and the length), so no candidate's rows exceed it: a count the length cuts down is run once, at the split it
+    actually gets, and its table row says `limited_by: max_row_length_mm`. Rows that still exceed the length (one rack
+    plus its CDUs longer than the limit) are reported in `over_length` and rank after every candidate that fits."""
     from . import core  # noqa: local import keeps this module importable alone
     options = options or {}
     hall_req = dict(request.get("hall") or {})
+    lmax = hall_req.get("max_row_length_mm")
     cands = racks_per_row or [None, 8, 10, 12, 14, 16]
-    best, table = None, []
+    best, table, seen = None, [], {}
     for k in cands:
         req = dict(request, hall=dict(hall_req, racks_per_row=k))
-        lay = optimise(core.generate(req, catalogue), options)
+        if options:  # the generator runs cabling.optimise itself; pass the options through the request
+            req["cabling"] = _merge(dict(request.get("cabling") or {}), options)
+        lay = core.generate(req, catalogue)
+        if not lay.get("placement"):
+            lay = optimise(lay, options)
+        H = lay["hall"]
+        split = tuple((x["pod"], x["racks_per_row"]) for x in H.get("row_split") or [])
+        lengths = [r.get("length_mm") for r in H["rows"] if r.get("length_mm") is not None]
+        longest = max(lengths) if lengths else None
         p = lay["placement"]["after"]
-        row = {"racks_per_row": k, "rows": len(lay["hall"]["rows"]), "total_m": lay["cabling"]["total_m"],
-               "max_m": lay["cabling"]["max_m"], "over_reach": lay["cabling"]["over_reach"], "energy": p["energy"],
-               "area_m2": lay["hall"]["area_m2"]}
+        row = {"racks_per_row": k, "racks_per_row_used": max((x["racks_per_row"] for x in H.get("row_split") or []), default=None),
+               "limited_by": ",".join(sorted({x["constrained_by"] for x in H.get("row_split") or []})) or None,
+               "rows": len(H["rows"]), "longest_row_m": round(longest / 1000, 2) if longest else None,
+               "max_row_length_m": round(lmax / 1000, 2) if lmax else None,
+               "over_length": sum(1 for x in lengths if lmax and x > lmax + 1e-6),
+               "total_m": lay["cabling"]["total_m"], "max_m": lay["cabling"]["max_m"],
+               "over_reach": lay["cabling"]["over_reach"], "energy": p["energy"], "area_m2": H["area_m2"]}
+        if split and split in seen:
+            row["same_as"] = seen[split]
+            table.append(row)
+            continue
+        seen[split] = k if k is not None else "auto"
         table.append(row)
-        if best is None or (row["over_reach"], row["energy"]) < (best[1]["over_reach"], best[1]["energy"]):
-            best = (lay, row)
+        key = (row["over_length"], row["over_reach"], row["energy"])
+        if best is None or key < best[2]:
+            best = (lay, row, key)
+    for r in table:
+        r["best"] = r is best[1]
     return best[0], table
 
 

@@ -1,0 +1,53 @@
+{
+ "id": "helsinki",
+ "name": "HELSINKI VANTAA",
+ "station": "029740-99999 HELSINKI VANTAA",
+ "country": "FI",
+ "lat": 60.317,
+ "lon": 24.963,
+ "elevation_m": 54.6,
+ "tz_offset_h": 2,
+ "koppen": "Dfb",
+ "zone": "cold",
+ "years": [
+  2022,
+  2023,
+  2024
+ ],
+ "source": "NOAA ISD-Lite hourly observations",
+ "licence": "public domain (US Government work)",
+ "gaps_filled_h": 304,
+ "observed_h": 26000,
+ "hours": 26304,
+ "gaps_over_6h": [
+  {
+   "from_utc": "2023-03-02T22:00:00+00:00",
+   "hours": 9
+  },
+  {
+   "from_utc": "2023-09-19T14:00:00+00:00",
+   "hours": 11
+  },
+  {
+   "from_utc": "2024-03-26T20:00:00+00:00",
+   "hours": 7
+  },
+  {
+   "from_utc": "2024-03-27T18:00:00+00:00",
+   "hours": 120
+  },
+  {
+   "from_utc": "2024-04-02T05:00:00+00:00",
+   "hours": 17
+  },
+  {
+   "from_utc": "2024-04-30T22:00:00+00:00",
+   "hours": 24
+  },
+  {
+   "from_utc": "2024-08-11T21:00:00+00:00",
+   "hours": 25
+  }
+ ],
+ "pressure_kpa": 100.671
+}

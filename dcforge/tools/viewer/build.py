@@ -3,7 +3,8 @@
 
   tools/viewer/build.py out/<example> [out/<example> ...]   index.html + models/ next to layout.json
   tools/viewer/build.py --all                               every out/*/layout.json
-  tools/viewer/build.py --builder out/builder               the Pyodide builder page
+  tools/viewer/build.py --builder out/builder               the site: workflow home (index.html), the Pyodide builder
+                                                            (builder.html), review page, workflow plan (workflows.html)
 
 A layout folder keeps its layout.json (stream A's output, never rewritten here). index.html is self-contained
 (layout inlined); 3D models are copied to models/<equipment-id>/ so the folder works from `share`.
@@ -89,6 +90,7 @@ def build(folder, ontology=None, href=None):
         meta["glb"] = f"models/{eq_id}/model.glb"
         models[eq_id] = meta
     racks3d, hall3d = build_3d(folder, lay)
+    build_usd(folder)
     overlay = None
     ov = paths.overlay_file(lay.get('architecture', {}).get('id'))
     if ontology and ov.exists():
@@ -97,6 +99,23 @@ def build(folder, ontology=None, href=None):
     (folder / "index.html").write_text(render_html.render(lay, models=models, ontology=ontology, ontology_href=href, overlay=overlay,
                                                                 racks3d=racks3d, hall3d=hall3d))
     print(f"{folder}/index.html  ({len(lay.get('racks', []))} racks, {len(models)} 3D models)")
+
+
+def build_usd(folder):
+    """OpenUSD copies of the layout (tools/export_usd.py) in <folder>/usd/: hall.usdz (binary layer when usd-core is
+    installed, instanced), hall.usda (instanced, text) and hall-web.usdz (flat text, for the three.js reader on usd.html)."""
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("export_usd", HERE.parent / "export_usd.py")
+    eu = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(eu)
+    out = folder / "usd"
+    out.mkdir(exist_ok=True)
+    src = str(folder / "layout.json")
+    try:
+        for name, flat in (("hall.usdz", False), ("hall.usda", False), ("hall-web.usdz", True)):
+            eu.main([src, str(out / name)] + (["--flat", "--text"] if flat else []))
+    except Exception as e:  # an export failure must not stop the viewer build
+        print(f"  usd export skipped: {e}")
 
 
 def build_3d(folder, lay):
@@ -125,10 +144,16 @@ def build_builder(folder):
     folder = pathlib.Path(folder)
     (folder / "py").mkdir(parents=True, exist_ok=True)
     st = HERE / "static"
-    for f in ("app.css", "app.js", "views2.js", "views3.js", "views4.js", "views5.js", "views6.js", "views7.js", "builder.js", "review.html", "review.js"):
+    for f in ("app.css", "app.js", "views2.js", "views3.js", "views4.js", "views5.js", "views6.js", "views7.js", "builder.js",
+              "review.html", "review.js", "configs.js", "home.js"):
         shutil.copyfile(st / f, folder / f)
-    page = (st / "builder.html").read_text().replace("<!--HEAD_LIBS-->", render_html.HEAD_LIBS)
-    (folder / "index.html").write_text(page)
+    # index.html = the workflow home (WORKFLOWS.md); the builder is builder.html next to it
+    (folder / "builder.html").write_text((st / "builder.html").read_text().replace("<!--HEAD_LIBS-->", render_html.HEAD_LIBS))
+    for src, dst in (("home.html", "index.html"), ("workflows.html", "workflows.html"), ("usd.html", "usd.html")):
+        (folder / dst).write_text((st / src).read_text().replace("<!--HEAD_LIBS-->", render_html.HEAD_LIBS))
+    wf = ROOT / "docs" / "WORKFLOWS.md"
+    if wf.exists():
+        shutil.copyfile(wf, folder / "workflows.md")
     # generator sources for Pyodide: stream A's pure core (tools/refarch/ package or tools/refarch_core.py), plus upgrade.py
     files = [HERE / "upgrade.py"]
     pkg = paths.TOOLS / "refarch"
@@ -164,7 +189,40 @@ def build_builder(folder):
                 meta["glb"] = f"models/{eq_id}/model.glb"
                 models[eq_id] = meta
     (folder / "models.json").write_text(json.dumps(models))
+    (folder / "home.json").write_text(json.dumps(home_data(folder, cat), default=str))
     print(f"{folder}/index.html  builder ({len(manifest)} python files, catalogue {'yes' if cat.exists() else 'MISSING'}, {len(models)} models)")
+
+
+def home_data(folder, cat):
+    """home.json for the workflow home: catalogue summary and architectures, example viewers placed under
+    <folder>/examples/<name>/ (index.html + layout.json), and the construction options (dcforge-data
+    catalogue/construction/shell-options.yaml) for the site master plan mockup."""
+    out = {"catalogue": {}, "architectures": [], "examples": [], "construction": None}
+    if cat.exists():
+        c = json.loads(cat.read_text())
+        A, E = c.get("architectures") or {}, c.get("equipment") or {}
+        out["catalogue"] = {"built": c.get("built"), "items": len(E), "architectures": len(A)}
+        out["architectures"] = sorted(({"id": k, "title": v.get("title") or k, "publisher": v.get("publisher")} for k, v in A.items()),
+                                      key=lambda a: a["title"])
+    for lay in sorted(pathlib.Path(folder).glob("examples/*/layout.json")):
+        try:
+            L = json.loads(lay.read_text())
+        except ValueError:
+            continue
+        a, t = L.get("architecture") or {}, L.get("totals") or {}
+        deploy = (L.get("mgmt") or {}).get("deploy")
+        out["examples"].append({"name": lay.parent.name, "href": f"examples/{lay.parent.name}/",
+                                "title": a.get("title") or a.get("id") or lay.parent.name, "publisher": a.get("publisher"),
+                                "gpus": t.get("gpus"), "racks": t.get("racks"), "design_kw": t.get("design_kw"),
+                                "liquid_kw": t.get("to_liquid_kw"), "deploy": deploy})
+    f = paths.cat("construction", "shell-options.yaml")
+    if f.exists():
+        try:
+            import yaml
+            out["construction"] = yaml.safe_load(f.read_text())
+        except Exception as e:  # PyYAML missing or file mid-edit
+            print(f"  construction options not loaded: {e}")
+    return out
 
 
 def generate(folder, request):

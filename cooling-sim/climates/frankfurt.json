@@ -1,0 +1,69 @@
+{
+ "id": "frankfurt",
+ "name": "FRANKFURT MAIN",
+ "station": "106370-99999 FRANKFURT MAIN",
+ "country": "GM",
+ "lat": 50.026,
+ "lon": 8.543,
+ "elevation_m": 110.9,
+ "tz_offset_h": 1,
+ "koppen": "Cfb",
+ "zone": "temperate",
+ "years": [
+  2022,
+  2023,
+  2024
+ ],
+ "source": "NOAA ISD-Lite hourly observations",
+ "licence": "public domain (US Government work)",
+ "gaps_filled_h": 521,
+ "observed_h": 25783,
+ "hours": 26304,
+ "gaps_over_6h": [
+  {
+   "from_utc": "2023-03-02T22:00:00+00:00",
+   "hours": 10
+  },
+  {
+   "from_utc": "2023-09-19T14:00:00+00:00",
+   "hours": 12
+  },
+  {
+   "from_utc": "2024-03-26T20:00:00+00:00",
+   "hours": 8
+  },
+  {
+   "from_utc": "2024-03-27T18:00:00+00:00",
+   "hours": 82
+  },
+  {
+   "from_utc": "2024-03-31T05:00:00+00:00",
+   "hours": 38
+  },
+  {
+   "from_utc": "2024-04-02T05:00:00+00:00",
+   "hours": 17
+  },
+  {
+   "from_utc": "2024-04-30T22:00:00+00:00",
+   "hours": 24
+  },
+  {
+   "from_utc": "2024-08-11T21:00:00+00:00",
+   "hours": 25
+  },
+  {
+   "from_utc": "2024-08-20T00:00:00+00:00",
+   "hours": 7
+  },
+  {
+   "from_utc": "2024-09-13T12:00:00+00:00",
+   "hours": 8
+  },
+  {
+   "from_utc": "2024-11-17T22:00:00+00:00",
+   "hours": 96
+  }
+ ],
+ "pressure_kpa": 100.0
+}

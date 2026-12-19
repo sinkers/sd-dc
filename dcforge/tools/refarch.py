@@ -66,6 +66,10 @@ def request_from_args(a):
         hall["containment"] = a.containment
     if getattr(a, "racks_per_row", None):
         hall["racks_per_row"] = a.racks_per_row
+    if getattr(a, "max_row_length_m", None):
+        hall["max_row_length_mm"] = round(a.max_row_length_m * 1000, 1)
+    if getattr(a, "row_end_clearance_mm", None) is not None:
+        hall["row_end_clearance_mm"] = a.row_end_clearance_mm
     return req
 
 
@@ -183,6 +187,10 @@ def main(argv=None):
         g.add_argument("--library", choices=["models", "seed"])
         g.add_argument("--containment", choices=["hac", "cac", "open"])
         g.add_argument("--racks-per-row", type=int)
+        g.add_argument("--max-row-length-m", type=float,
+                       help="physical row limit in metres: racks + in-row CDUs + end clearances (the stricter of this "
+                            "and --racks-per-row wins)")
+        g.add_argument("--row-end-clearance-mm", type=float, help="clearance at each row end, inside the row length (default 0)")
         g.add_argument("--project")
         g.add_argument("--request", help="JSON request file; flags override it")
         g.add_argument("--catalogue", help="built catalogue.json (path or https URL); default: build from the data repo")

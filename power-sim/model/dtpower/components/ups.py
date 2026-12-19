@@ -64,12 +64,24 @@ class UPS:
               help="With ride-through on, sags deeper than this transfer anyway."),
         field("resync_s", "Resync time", default=60, unit="s", min=0, max=900, step=5,
               help="How long the input must be healthy before the UPS takes the load back from the battery."),
-        field("walk_in_s", "Walk-in time", default=10, unit="s", min=0, max=120, step=1, advanced=True,
+        field("walk_in_s", "Walk-in time", default=10, unit="s", min=0, max=300, step=1, advanced=True,
               help="The rectifier ramps the load back onto the grid over this time; the battery covers the rest."),
         field("recharge_pct", "Battery recharge rate", default=10, unit="% of rating", min=1, max=50, step=1),
         field("max_demand_enabled", "Limit UPS input to max demand", kind="toggle", default=False),
         field("max_demand_kw", "UPS max demand", default=200, unit="kW", min=20, max=3000, step=5,
               help="Recharge only uses the headroom below this. The load itself is never limited."),
+        field("smoothing_enabled", "Battery-assisted input smoothing", kind="toggle", default=False,
+              help="The UPS limits how fast its input power changes and the battery covers the difference, "
+                   "charging when the load drops and discharging when it rises. A modelled capability: check "
+                   "whether a given UPS offers it before relying on it."),
+        field("smoothing_ramp_up_pct_s", "Input ramp-up limit", default=10, unit="% of rating per s", min=0.5,
+              max=20, step=0.5, help="Range and default as the Galaxy VXL's AI load smoothing setting."),
+        field("smoothing_ramp_down_pct_s", "Input ramp-down limit", default=10, unit="% of rating per s", min=0.5,
+              max=20, step=0.5),
+        field("smoothing_soc_pct", "Target charge", default=85, unit="% SoC", min=40, max=90, step=1,
+              help="The battery is held here so it has room to absorb load drops as well as cover rises."),
+        field("smoothing_recentre_s", "Return to that SoC over", default=60, unit="s", min=5, max=3600, step=5,
+              advanced=True),
         *override(Battery.schema, {
             "capacity_kwh": {"label": "UPS battery capacity", "default": 45, "min": 5, "max": 1000, "step": 5},
             "soc_init_pct": {"default": 100},
@@ -83,7 +95,10 @@ class UPS:
 
     def __init__(self, params: dict | None = None):
         self.p = resolve(self.schema, params)
-        self.battery = Battery({**self.p, "self_discharge_pct_day": 0})
+        # With smoothing on, the battery sits at its target charge, not full, so
+        # it has room to absorb a load drop from the start.
+        soc0 = self.p["smoothing_soc_pct"] if self.p["smoothing_enabled"] else self.p["soc_init_pct"]
+        self.battery = Battery({**self.p, "soc_init_pct": soc0, "self_discharge_pct_day": 0})
         self.reset()
 
     def reset(self) -> None:
@@ -103,6 +118,8 @@ class UPS:
         self.min_soc_pct = self.battery.soc * 100
         self.peak_input_kw = 0.0
         self.over_demand_s = 0.0
+        self.grid_kw = None             # smoothed input, when smoothing is on
+        self.smoothing_kw = 0.0         # battery power the smoothing used (+ discharge)
 
     def loss_kw_at(self, load_kw: float) -> float:
         k0, k1, k2 = LOSS[self.p["topology"]]
@@ -179,6 +196,8 @@ class UPS:
                 self.status = "on battery" if self.healthy_s == 0 else "resync"
             else:
                 self.status = "walk-in"
+        elif p["smoothing_enabled"] and self.mode == "normal":
+            self._smooth(need, dt)
         else:
             # On the grid: recharge into whatever headroom max demand leaves.
             want = p["recharge_pct"] / 100 * p["rated_kw"]
@@ -193,8 +212,39 @@ class UPS:
 
         self.loss_kw = loss
         self.output_kw, self.unserved_kw = load_kw, 0.0
-        self.input_kw = from_grid + self.recharge_kw
+        if p["smoothing_enabled"] and self.mode == "normal":
+            self.input_kw = self.grid_kw
+        else:
+            self.smoothing_kw = 0.0
+            if self.mode != "normal":
+                self.grid_kw = None
+            self.input_kw = from_grid + self.recharge_kw
         return self._account(dt)
+
+    def _smooth(self, need: float, dt: float) -> None:
+        """Input follows the load at a limited ramp rate; the battery covers the gap
+        and is pulled back to its set SoC, which is its recharge."""
+        p, b = self.p, self.battery
+        secs = dt * 3600
+        if self.grid_kw is None:
+            self.grid_kw = need
+        up = p["smoothing_ramp_up_pct_s"] / 100 * p["rated_kw"] * secs
+        down = p["smoothing_ramp_down_pct_s"] / 100 * p["rated_kw"] * secs
+        soc_err_kwh = (p["smoothing_soc_pct"] / 100 - b.soc) * b.p["capacity_kwh"]
+        # pulling the battery back to its target is its recharge, and is held to the
+        # same rate as an ordinary recharge
+        lim = p["recharge_pct"] / 100 * p["rated_kw"]
+        target = need + min(lim, max(-lim, soc_err_kwh / (p["smoothing_recentre_s"] / 3600)))
+        grid = min(max(target, self.grid_kw - down), self.grid_kw + up)
+        if p["max_demand_enabled"]:
+            grid = min(grid, p["max_demand_kw"])
+        grid = max(0.0, grid)
+        got = b.exchange(need - grid, dt)          # + discharge covers a rise, - charge absorbs a drop
+        grid = need - got                          # whatever the battery could not do, the input does
+        self.grid_kw = grid
+        self.smoothing_kw = got
+        self.recharge_kw = max(0.0, -got)
+        self.status = "smoothing" if abs(got) > 0.05 else "online"
 
     def _account(self, dt: float) -> float:
         self.min_soc_pct = min(self.min_soc_pct, self.battery.soc * 100)
@@ -236,4 +286,5 @@ class UPS:
             "ride_through": p["ride_through"],
             "transfers": self.transfers,
             "on_battery_s": self.on_battery_s,
+            "smoothing_kw": self.smoothing_kw,
         }

@@ -27,6 +27,43 @@ python3 -m dtcool golden  <private sites dir>                     # V1-V4, or se
 
 The standard library only. A year is about 0.4 s for two loops.
 
+## Technologies and climates
+
+Heat-rejection units are one file each behind `units/base.Unit`, listed in
+`units.REGISTRY` (the site file's `units.type`):
+
+| Type | What it is | Rejects to |
+|---|---|---|
+| `fc_chiller` | Air-cooled chiller with a free-cooling coil (`approach_band`) | dry bulb |
+| `dry_cooler` | Dry cooler; supply floats in hot hours | dry bulb |
+| `air_chiller` | Air-cooled chiller, no free cooling | dry bulb |
+| `water_cooled_chiller` | Water-cooled chillers, open cooling towers, optional waterside economiser | wet bulb |
+| `evap_fluid_cooler` | Closed-circuit cooler: dry in cool weather, sprayed above; supply floats when even wet it cannot hold | dry, then wet bulb |
+
+Adiabatic pads wrap the air-cooled types. Condenser water and spray pumps are
+reported as unit auxiliary power; tower and spray water as evaporation plus
+blowdown plus drift (`units/evaporative.py`).
+
+`data/technologies.json` defines the options compared: which unit each loop
+gets, and the site-level constants of each technology, every one with its
+source and grade (most are typical values, grade L, until vendor data
+replaces them).
+
+`climates/` holds three years (2022-2024) of hourly weather for eleven public
+stations, from Singapore to Helsinki, built from NOAA ISD-Lite (public domain)
+by `tools/fetch_isd.py`: gaps interpolated and counted, wet bulb from the
+dew point at station pressure, local years whole.
+
+```bash
+python3 -m dtcool compare ../../reference-sites/rs-50.brief.json                  # every option x every climate
+python3 -m dtcool compare <site> --options A,W --climates phoenix,singapore -o out/cmp
+```
+
+Each row holds annual PUE (mean year), design-point and worst-hour PUE,
+compressor hours and energy, water (WUE, ML a year, peak day), the liquid
+loop's hours over target and over limit, and unit counts. Design dry and wet
+bulb for sizing are the highest of the station's years.
+
 ## What it computes
 
 Per hour and loop: loop heat (IT share plus parasitic heat landing in the loop),

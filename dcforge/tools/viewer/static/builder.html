@@ -45,9 +45,14 @@
 <div id="builder">
 <header class="bar"><div class="top"><div><div class="eyebrow"><span>dcforge</span><span id="cat-meta"></span></div><h1>Cluster builder</h1>
 <div class="sub">Architecture → GPU platform → server (any vendor that fits) → count. The generator runs in your browser (Pyodide) against the research database.</div></div>
-<div class="tools"><button class="ibtn" data-act="theme" title="Light / dark">◐</button></div></div><div style="height:14px"></div></header>
+<div class="tools"><a class="ibtn" href="./" style="display:grid;place-items:center;text-decoration:none" title="Workflow home: entry approaches and your saved configs">← Home</a><button class="ibtn" data-act="theme" title="Light / dark">◐</button></div></div><div style="height:14px"></div></header>
 <main><div class="bwrap"><div id="steps"></div><aside class="summary"><div class="card"><h3>Request</h3><div class="kv" id="req"></div>
-<button class="go" id="go" style="margin-top:14px" disabled>Generate layout</button><div class="log" id="log"></div></div></aside></div></main>
+<button class="go" id="go" style="margin-top:14px" disabled>Generate layout</button>
+<div id="cfgbox" style="margin-top:12px;border-top:1px solid var(--rule);padding-top:10px"><div class="note" style="margin-bottom:6px">Config <span id="cfg-where"></span></div>
+<div style="display:flex;gap:6px"><input id="cfg-title" placeholder="config name" style="flex:1;min-width:0;height:32px;border:1px solid var(--rule);border-radius:3px;padding:0 8px;background:var(--sheet);color:var(--ink)">
+<button class="chip click" id="cfg-save" style="height:32px" disabled>Save</button></div>
+<div style="display:flex;gap:6px;margin-top:6px;flex-wrap:wrap"><button class="chip click" id="cfg-save-acct" style="display:none">Save to account</button><button class="chip click" id="cfg-new" title="Save this one as a new config">Save as new</button></div>
+<div class="note" id="cfg-msg" style="margin-top:6px"></div></div><div class="log" id="log"></div></div></aside></div></main>
 </div>
 <div id="app" style="display:none"></div>
 <script src="app.js"></script>
@@ -57,5 +62,6 @@
 <script src="views5.js"></script>
 <script src="views6.js"></script>
 <script src="views7.js"></script>
+<script src="configs.js"></script>
 <script src="builder.js"></script>
 </body></html>
