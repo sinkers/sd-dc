@@ -420,3 +420,12 @@ table.soe tr.sev-alarm td:nth-child(3) { color: var(--alarm); font-weight: 500; 
   .sld .flow { display: none; }
   a { color: inherit; }
 }
+
+/* Collapsible sections (ui/collapse.js) */
+.fold-head { cursor: pointer; user-select: none; }
+.fold-head::before { content: "▾"; display: inline-block; width: 1.1em; color: var(--muted); transition: transform .15s; }
+.fold-head.folded::before { transform: rotate(-90deg); }
+.fold-head:focus-visible { outline: 2px solid var(--accent, #4a8); outline-offset: 2px; border-radius: 3px; }
+.is-folded { display: none !important; }
+.fold-all-bar { display: inline-flex; gap: 6px; }
+button.fold-all { font-size: 12px; padding: 2px 8px; }
