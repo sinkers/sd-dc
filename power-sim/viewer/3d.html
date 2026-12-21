@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Power Sim: site in 3D</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Condensed:wght@500;600&family=JetBrains+Mono:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="ui/theme.css">
+<style>
+  html, body { height: 100%; }
+  body { margin: 0; display: flex; flex-direction: column; background: var(--bg); color: var(--ink); font-family: var(--font-ui); }
+  .bar { flex: none; }
+  .s3 { flex: 1; display: flex; min-height: 0; }
+  .s3-main { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+  .crumbs { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; padding: 8px 12px; font-size: 14px;
+    border-bottom: 1px solid var(--line); background: var(--panel); }
+  .crumbs button { all: unset; cursor: pointer; color: var(--accent); padding: 4px 2px; }
+  .crumbs button[aria-current] { color: var(--ink); font-weight: 600; cursor: default; }
+  .crumbs .sep { color: var(--muted); }
+  .stage { position: relative; flex: 1; min-height: 0; touch-action: none; }
+  .stage canvas { display: block; width: 100%; height: 100%; }
+  .tip { position: absolute; pointer-events: none; background: var(--panel); border: 1px solid var(--line); border-radius: 4px;
+    padding: 3px 7px; font-size: 12px; white-space: nowrap; display: none; z-index: 2; }
+  .tools { position: absolute; left: 8px; bottom: 8px; display: flex; gap: 6px; flex-wrap: wrap; z-index: 2; }
+  .tools button, .panel button { font: inherit; font-size: 13px; padding: 7px 11px; border-radius: var(--r); border: 1px solid var(--line);
+    background: var(--panel); color: var(--ink); cursor: pointer; min-height: 36px; }
+  .tools button:disabled { opacity: .45; cursor: default; }
+  .legend { position: absolute; right: 8px; bottom: 8px; background: color-mix(in srgb, var(--panel) 88%, transparent);
+    border: 1px solid var(--line); border-radius: var(--r); padding: 6px 8px; font-size: 11px; z-index: 2; }
+  .legend .ramp { width: 120px; height: 8px; border-radius: 3px; margin: 3px 0;
+    background: linear-gradient(90deg, #4e7fa8, #e3c14d 60%, #e0582f); }
+  .legend .row { display: flex; justify-content: space-between; color: var(--muted); }
+  .panel { width: 340px; flex: none; overflow-y: auto; border-left: 1px solid var(--line); background: var(--panel); padding: 12px 14px;
+    font-size: 14px; }
+  .panel h2 { font-family: var(--font-label); font-size: 18px; margin: 0 0 2px; }
+  .panel .k { color: var(--muted); font-size: 12px; }
+  .panel table { width: 100%; border-collapse: collapse; margin: 8px 0; }
+  .panel td { padding: 4px 2px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  .panel td:last-child { text-align: right; font-family: var(--font-num); font-size: 13px; }
+  .panel .note { color: var(--muted); font-size: 12px; line-height: 1.4; }
+  .panel .est { color: var(--discharge); font-size: 11px; }
+  .gpus { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; margin: 8px 0; }
+  .gpus button { padding: 6px 2px; font-family: var(--font-num); font-size: 12px; color: #111; border: 2px solid transparent; }
+  .gpus button[aria-pressed="true"] { border-color: var(--ink); }
+  .msg { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; color: var(--muted); padding: 20px; text-align: center; }
+  @media (max-width: 760px) {
+    .s3 { flex-direction: column; overflow-y: auto; }
+    .s3-main { flex: none; height: 62vh; height: 62svh; }
+    .panel { width: auto; border-left: none; border-top: 1px solid var(--line); overflow: visible; }
+    .bar .sub.hide-sm { display: none; }
+    .legend { display: none; }
+  }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<header class="bar">
+  <div class="bar-inner">
+    <div class="title">
+      <h1 id="title">Site in 3D</h1>
+      <span class="sub hide-sm" id="sub">Tap an area to go in: site, building, block, rack, tray, GPU</span>
+    </div>
+    <span class="grow"></span>
+    <span id="clock" class="status"></span>
+    <a href="live.html" class="sub">Live site</a>
+  </div>
+</header>
+<div class="s3">
+  <div class="s3-main">
+    <nav class="crumbs" id="crumbs" aria-label="Where you are"></nav>
+    <div class="stage" id="stage">
+      <div class="tip" id="tip"></div>
+      <div class="tools">
+        <button id="up" title="Up one level">Up</button>
+        <button id="home" title="Whole site">Site</button>
+        <button id="glb" title="Show the FreeCAD export (site.glb) instead">FreeCAD GLB</button>
+      </div>
+      <div class="legend" id="legend">
+        <div>Load, % of rating</div><div class="ramp"></div>
+        <div class="row"><span>0</span><span>60</span><span>100</span></div>
+        <div style="margin-top:4px"><span style="color:#d6402f">■</span> failed / tripped &nbsp;<span style="color:#e0a23a">■</span> running gen</div>
+      </div>
+      <div class="msg" id="msg">Loading…</div>
+    </div>
+  </div>
+  <aside class="panel" id="panel"></aside>
+</div>
+<script type="module" src="views/site3d.js"></script>
+</body>
+</html>

@@ -8,10 +8,12 @@ graph continues into the racks; inside a rack it is generated (see rack.py).
 from __future__ import annotations
 
 import json
+import os
 from collections import defaultdict, deque
 from pathlib import Path
 
-DATA = Path(__file__).resolve().parents[1] / "data" / "site" / "rd110_40mw.json"
+# the site to load: DTPOWER_SITE names another graph file (a private site kept outside this repo)
+DATA = Path(os.environ.get("DTPOWER_SITE") or Path(__file__).resolve().parents[1] / "data" / "site" / "rd110_40mw.json")
 
 
 class SiteGraph:
@@ -23,6 +25,9 @@ class SiteGraph:
         self.racks: list[dict] = g["racks"]
         self.support: list[dict] = g["support"]
         self.rack_index = {r["id"]: i for i, r in enumerate(self.racks)}
+        # a rack entry may stand for `count` identical racks run in lock-step (large sites)
+        self.count = [int(r.get("count", 1)) for r in self.racks]
+        self.profile: dict = g.get("profile", {})
 
         # which sources are carrying load: the normal ones, until switching changes it
         self.closed: set[tuple[str, str]] = set()     # (child, source) standby sources switched in
@@ -56,7 +61,7 @@ class SiteGraph:
         self.busway_racks: dict[str, list[tuple[int, float]]] = defaultdict(list)
         for i, r in enumerate(self.racks):
             for f in r["feeds"]:
-                self.busway_racks[f["node"]].append((i, f["feeds"] / r["shelves"]))
+                self.busway_racks[f["node"]].append((i, self.count[i] * f["feeds"] / r["shelves"]))
         self.busway_support: dict[str, list[tuple[int, float]]] = defaultdict(list)
         for j, s in enumerate(self.support):
             for b in s["busways"]:

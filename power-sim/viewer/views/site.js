@@ -44,6 +44,7 @@ const dayFmt = (days) => (i) => { const d = days[Math.round(i)]; return d ? d.sl
 function render() {
   const r = state.result, y = r.year, P = y.prices, S = y.strategies, it = y.it, site = r.site;
   $('#current-scenario').textContent = r.scenario.label;
+  if (state.desc?.title) { $('header h1').textContent = state.desc.title; document.title = `Power Sim: ${state.desc.title}`; }
   $('#desc').textContent = r.scenario.description;
 
   // the answer
@@ -65,7 +66,7 @@ function render() {
   $('#site').textContent = site.source;
   const L = y.losses_at_training;
   table($('#site-table'), ['', 'Value'], [
-    ['RD110 blocks', fix(site.blocks)],
+    [site.block_label || 'Blocks', fix(site.blocks)],
     ['GB300 NVL72 racks / GPUs', `${fix(r.params.racks)} / ${fix(it.gpus)}`],
     ['Rack maximum, all racks', `${fix(it.max_kw / 1000, 2)} MW`],
     ['Steady training (with GPU floor if on)', `${fix(it.train_kw / 1000, 2)} MW (${fix(it.train_frac * 100, 1)} % of max)`],
@@ -96,6 +97,51 @@ function render() {
       { label: 'Cap, pause and shave', color: COL.combined, x: xi, y: S.combined.daily.map((d) => d.cost) },
     ],
   });
+
+  // ambient over the same days
+  const W = y.weather;
+  $('#weather-panel').hidden = !W;
+  if (W) {
+    const wd = W.daily.map((d) => d.day), wx = wd.map((_, i) => i);
+    const h = W.hottest;
+    $('#weather-note').textContent =
+      `${W.label}. ${fix(W.days)} of ${fix(W.days_in_year)} price days have weather. Hottest: ${h.day}, ` +
+      `${fix(h.t_max, 1)} °C, cooling ${fix(h.mech_pct, 2)} % of IT that day. ` +
+      (W.used_for_cooling ? 'The cooling load uses this weather hour by hour. '
+        : 'Shown for comparison: the cooling setting does not use it. ') +
+      `Correlation of daily mean temperature with daily mean price ${fix(W.corr_temp_price, 2)}` +
+      (W.corr_temp_demand != null ? `, with Tasmanian demand ${fix(W.corr_temp_demand, 2)}` : '') + `. Source: ${W.source}.`;
+    plot($('#weather-t'), {
+      unit: '°C', xFmt: dayFmt(wd), height: 200, series: [
+        { label: 'Daily highest', color: COL.flat, x: wx, y: W.daily.map((d) => d.t_max) },
+        { label: 'Daily mean', color: '#9aa5aa', x: wx, y: W.daily.map((d) => d.t_mean), width: 1 },
+        { label: 'Daily lowest', color: COL.hi, x: wx, y: W.daily.map((d) => d.t_min) },
+      ],
+    });
+    const fd2 = new Map(S.flat.daily.map((d) => [d.day, d.mw]));
+    plot($('#weather-mw'), {
+      unit: 'MW', xFmt: dayFmt(wd), height: 160, series: [
+        { label: 'Site grid draw, train flat out (daily mean)', color: COL.combined, x: wx, y: W.daily.map((d) => fd2.get(d.day)) },
+      ],
+    });
+    plot($('#weather-cool'), {
+      unit: 'MW', xFmt: dayFmt(wd), height: 160, series: [
+        { label: 'Site cooling power at training load (daily mean)', color: COL.hi, x: wx, y: W.daily.map((d) => d.cooling_mw) },
+      ],
+    });
+    if (W.daily.some((d) => d.demand_mw != null)) {
+      plot($('#weather-dem'), {
+        unit: 'MW', xFmt: dayFmt(wd), height: 160, series: [
+          { label: 'Tasmanian demand (daily mean)', color: '#7d6bb5', x: wx, y: W.daily.map((d) => d.demand_mw) },
+        ],
+      });
+    } else $('#weather-dem').replaceChildren();
+    plot($('#weather-p'), {
+      unit: '$/MWh', xFmt: dayFmt(wd), height: 160, yMin: Math.min(0, ...W.daily.map((d) => d.price)), series: [
+        { label: 'TAS1 daily mean price', color: COL.price, x: wx, y: W.daily.map((d) => d.price) },
+      ],
+    });
+  }
 
   // price duration and months
   $('#price-note').textContent =

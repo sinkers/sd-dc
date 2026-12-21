@@ -31,6 +31,7 @@ from . import rack as rackmod
 from .electrical import SQRT3, Electrical
 from .graph import SiteGraph
 from .job import LiveJob
+from .workloads import Workloads
 
 DEFAULTS = {
     "dt_s": 0.05,
@@ -56,14 +57,16 @@ HISTORY_HZ = 10
 
 class LiveSite:
     def __init__(self, params: dict | None = None, graph: SiteGraph | None = None):
-        self.p = {**DEFAULTS, **(params or {})}
         self.g = graph or SiteGraph()
+        # the site's own defaults (its graph's profile), then the caller's settings
+        self.p = {**DEFAULTS, **self.g.profile.get("live", {}), **(params or {})}
         self.el = Electrical(self.g)
         self.t = 0.0
         self.lock = threading.RLock()
-        n = len(self.g.racks)
-        self.job = LiveJob(n, params={k: self.p[k] for k in ("iteration_s", "desync_ms", "init_s", "ckpt_every_s",
-                                                            "ckpt_s", "restart_s")} | self._gpu())
+        # what each pod runs (one training job over every pod unless the site's profile says otherwise)
+        self.wl = Workloads(self.g.racks, self.g.count, self._job_params(),
+                            self.g.profile.get("live", {}).get("workloads"))
+        self._logs_seen: dict[int, tuple] = {}      # workload object -> the last log entry copied
         self.shelves = [PowerShelf({"racks": 1, "shelves_per_rack": r["shelves"],
                                     "shelf_kw": r["psus_per_shelf"] * r["psu_kw"],
                                     "storage_enabled": self.p["shelf_storage"]}) for r in self.g.racks]
@@ -94,6 +97,9 @@ class LiveSite:
         self.oltc = [k for k in self.g.order if self.g.nodes[k]["kind"] == "transformer"
                      and self.g.nodes[k]["rating"].get("power_kva", 0) > 10000]
         self._oltc_t = {k: 0.0 for k in self.oltc}
+        # the MV buses the transmission transformers feed, for the summary's voltages
+        self.mv_buses = sorted(k for k, n in self.g.nodes.items() if n["kind"] == "switchboard"
+                               and n["v_nom"] > 1000 and not n.get("block"))
         # settle: idle site, a few seconds so the UPS and shelves start from steady state
         for _ in range(int(12.0 / self.p["dt_s"])):
             self.step()
@@ -102,7 +108,46 @@ class LiveSite:
         self.events.clear()
         self.event("site at idle: job not started")
 
+    def _wsum(self, per_rack: list[float]) -> float:
+        """A per-rack-entry list summed over real racks (an entry can stand for several)."""
+        return sum(v * c for v, c in zip(per_rack, self.g.count))
+
     # ── settings ─────────────────────────────────────────────────────────────
+
+    @property
+    def job(self) -> LiveJob:
+        """The first training job: what the single-job views and commands show."""
+        return self.wl.primary()
+
+    def _job_params(self) -> dict:
+        return {k: self.p[k] for k in ("iteration_s", "desync_ms", "init_s", "ckpt_every_s", "ckpt_s",
+                                       "restart_s")} | self._gpu()
+
+    def _job_summary(self) -> dict:
+        """The first training job, for the single-job readouts: its own racks and GPUs, not the site's."""
+        j = self.job
+        w = next((w for w in self.wl.w.values() if w.get("obj") is j), None)
+        ris = w["racks"] if w else []
+        racks = sum(self.g.count[i] for i in ris)
+        fg = None
+        if j.failed_gpu and j.failed_gpu[0] < len(ris):
+            fg = {"rack": self.g.racks[ris[j.failed_gpu[0]]]["id"], "gpu": j.failed_gpu[1]}
+        return {"state": j.state, "phase": j.phase(self.t), "iteration": j.iteration, "failed_gpu": fg,
+                "racks": racks, "gpus": racks * rackmod.GPUS}
+
+    def _workload_logs(self) -> None:
+        """Copy new lines from every workload's own log into the site's events."""
+        for w in self.wl.w.values():
+            o = w.get("obj")
+            if o is None:
+                continue
+            if not o.log or self._logs_seen.get(id(o)) is o.log[-1]:
+                continue
+            last = self._logs_seen.get(id(o))
+            start = next((k + 1 for k in range(len(o.log) - 1, -1, -1) if o.log[k] is last), 0)
+            for _, text in o.log[start:]:
+                self.event(f"{w['label']}: {text}" if len(self.wl.w) > 1 else text)
+            self._logs_seen[id(o)] = o.log[-1]
 
     def _gpu(self) -> dict:
         return dict(GPU_SMOOTH if self.p["gpu_smoothing"] else GPU_RAW)
@@ -117,8 +162,8 @@ class LiveSite:
     def configure(self, **kw) -> None:
         with self.lock:
             self.p.update({k: v for k, v in kw.items() if k in DEFAULTS})
-            self.job.set(**{k: self.p[k] for k in ("iteration_s", "desync_ms", "init_s", "ckpt_every_s", "ckpt_s",
-                                                   "restart_s")}, **self._gpu())
+            for w in self.wl.of_kind("training"):
+                w["obj"].set(**self._job_params())
             for sh in self.shelves:
                 sh.p["storage_enabled"] = self.p["shelf_storage"]
                 sh.capacity_kj = sh.p["storage_kj_per_shelf"] * sh.shelves if self.p["shelf_storage"] else 0.0
@@ -137,15 +182,40 @@ class LiveSite:
     def command(self, cmd: str, **a) -> dict:
         with self.lock:
             t = self.t
-            if cmd == "start":
-                self.job.start(t)
-            elif cmd == "stop":
-                self.job.stop(t)
-            elif cmd == "checkpoint":
-                self.job.checkpoint(t)
+            wid = a.get("workload")
+            if cmd in ("start", "stop") and wid and wid in self.wl.w and self.wl.w[wid]["type"] == "inference":
+                o = self.wl.w[wid]["obj"]
+                o.start(t) if cmd == "start" else o.stop(t)
+            elif cmd in ("start", "stop", "checkpoint"):
+                for w in self.wl.of_kind("training", wid):
+                    getattr(w["obj"], cmd)(t)
             elif cmd == "fail":
                 rack = self.g.rack_index.get(a.get("rack")) if a.get("rack") else None
-                self.job.fail(t, rack, a.get("gpu"))
+                if rack is not None:
+                    wid, k = self.wl.where[rack]
+                    if self.wl.w[wid]["type"] == "training":
+                        self.wl.w[wid]["obj"].fail(t, k, a.get("gpu"))
+                else:
+                    for w in self.wl.of_kind("training", wid):
+                        if w["obj"].n:
+                            w["obj"].fail(t, None, a.get("gpu"))
+                            break
+            elif cmd == "serve":            # start (on) or drain (off) inference workloads
+                for w in self.wl.of_kind("inference", wid):
+                    w["obj"].start(t) if a.get("on", True) else w["obj"].stop(t)
+            elif cmd == "load":             # offered load, % of the serving racks' capacity
+                for w in self.wl.of_kind("inference", wid):
+                    w["obj"].p["load_pct"] = max(0.0, min(150.0, float(a.get("load_pct", 60))))
+                self.event(f"inference load set to {a.get('load_pct')} % of capacity" + (f" on {wid}" if wid else ""))
+            elif cmd == "surge":
+                for w in self.wl.of_kind("inference", wid):
+                    w["obj"].set_surge(t, float(a.get("pct", 50)), float(a.get("duration_s", 60)))
+            elif cmd == "assign":
+                try:
+                    msg = self.wl.assign(int(a["pod"]), a["workload"], a.get("type"), a.get("label"))
+                except (KeyError, ValueError) as e:
+                    return {"ok": False, "error": str(e)}
+                self.event(msg + " (a real scheduler would restart a training job that changes size)")
             elif cmd == "sag":
                 dur = float(a.get("duration_ms", 150)) / 1000
                 self.sags.append((t, t + dur, float(a.get("residual_pct", 70))))
@@ -174,14 +244,12 @@ class LiveSite:
                 return {"ok": True}
             else:
                 return {"ok": False, "error": f"unknown command {cmd!r}"}
-            if self.job.log:
-                self.event(self.job.log[-1][1])
+            self._workload_logs()
             return {"ok": True}
 
     def trip(self, tx: str) -> None:
         """Lose a 110/11 kV transformer: its incomer opens and the bus coupler closes."""
         sec = tx[-1]
-        other = "A" if sec == "B" else "B"
         self.el.out_of_service |= {tx, f"CB-MV-INC-{sec}", f"GRID-{sec}"}
         self.tripped.add(tx)
         board = f"MV-SWBD-{sec}"
@@ -189,7 +257,9 @@ class LiveSite:
         if tie_from:
             self.g.switch(board, tie_from[0]["id"], True)
             self.g.switch(board, f"CB-MV-INC-{sec}", False)
-            self.event(f"{tx} tripped: 11 kV bus coupler closed, section {other} carries the whole site")
+            tie_src = self.g.nodes[tie_from[0]["id"]]["sources"]
+            other = tie_src[0]["id"][-1] if tie_src else "?"
+            self.event(f"{tx} tripped: MV bus coupler closed, section {other} also carries section {sec}")
         else:
             self.event(f"{tx} tripped: section {sec} has no tie in this direction; its blocks run on UPS battery")
 
@@ -199,7 +269,7 @@ class LiveSite:
         self.g.opened.clear()
         self.g.rebuild()
         self.tripped.clear()
-        self.event("intake restored: both 110/11 kV transformers in service, bus coupler open")
+        self.event("intake restored: all transmission transformers in service, bus couplers open")
 
     # ── stepping ─────────────────────────────────────────────────────────────
 
@@ -244,16 +314,17 @@ class LiveSite:
             supply = self._grid()
             self._frequency(dt)
             # 1-2: racks
-            self.job.step(self.t, dt)
+            self.wl.step(self.t, dt)
+            self._workload_logs()
             for i, r in enumerate(self.g.racks):
-                dc = self.job.rack_level(i) * r["max_kw"]
+                dc = self.wl.level(i) * r["max_kw"]
                 self.rack_dc[i] = dc
                 self.rack_ac[i] = self.shelves[i].step(dc, dth, True)
             sf = self.p["support_factor"]
             for j, s in enumerate(self.g.support):
                 self.support_kw[j] = s["typical_kw"] * sf
             # 3: plant follows the heat
-            heat = sum(self.rack_ac) + sum(self.support_kw)
+            heat = self._wsum(self.rack_ac) + sum(self.support_kw)
             target = heat * self.p["mech_pct"] / 100
             self.mech_kw += (target - self.mech_kw) * min(1.0, dt / self.p["mech_tau_s"])
             tot = sum(self.g.nodes[k]["plant_kw"] for k in self.g.plant) or 1.0
@@ -316,9 +387,9 @@ class LiveSite:
                 self._oltc_t[tx] = 0.0
 
     def _hist_row(self, grid_kw: float) -> list:
-        return [round(self.t, 2), round(grid_kw, 1), round(sum(self.rack_dc), 1), round(sum(self.rack_ac), 1),
+        return [round(self.t, 2), round(grid_kw, 1), round(self._wsum(self.rack_dc), 1), round(self._wsum(self.rack_ac), 1),
                 round(self.mech_kw, 1), round(self.freq, 4), round(self.ffr_kw, 1),
-                round(self.el.V.get("MV-SWBD-A", 0), 1), self.job.state]
+                round(self.el.V.get(self.mv_buses[0], 0) if self.mv_buses else 0, 1), self.job.state]
 
     # ── views ────────────────────────────────────────────────────────────────
 
@@ -329,7 +400,8 @@ class LiveSite:
             p = sum(el.P[r] for r in grid)
             q = sum(el.Q[r] for r in grid)
             s = math.hypot(p, q)
-            losses = {"shelves": sum(sh.loss_kw for sh in self.shelves),
+            mv = self.mv_buses
+            losses = {"shelves": self._wsum([sh.loss_kw for sh in self.shelves]),
                       "busways_cables": sum(el.loss[k] for k in g.order if g.nodes[k]["kind"] not in ("ups", "transformer")),
                       "ups": sum(el.loss[k] for k in g.ups),
                       "transformers": sum(el.loss[k] for k in g.order if g.nodes[k]["kind"] == "transformer")}
@@ -338,26 +410,24 @@ class LiveSite:
                 ris = [i for i, r in enumerate(g.racks) if r["block"] == b]
                 ups = [u for u in g.ups if g.nodes[u]["block"] == b]
                 blocks[f"B{b}"] = {
-                    "rack_dc_kw": sum(self.rack_dc[i] for i in ris), "rack_ac_kw": sum(self.rack_ac[i] for i in ris),
+                    "rack_dc_kw": sum(self.rack_dc[i] * g.count[i] for i in ris),
+                    "rack_ac_kw": sum(self.rack_ac[i] * g.count[i] for i in ris),
                     "support_kw": sum(self.support_kw[j] for j, x in enumerate(g.support) if x["block"] == b),
                     "mech_kw": sum(self.plant_kw[k] for k in g.plant if g.nodes[k]["block"] == b),
                     "ups_soc_pct": sum(self.ups[u].battery.soc for u in ups) / len(ups) * 100 if ups else None,
                     "ups_status": sorted({self.ups[u].status for u in ups}),
                 }
-            it = sum(self.rack_ac) + sum(self.support_kw)
+            it = self._wsum(self.rack_ac) + sum(self.support_kw)
             return {
                 "t": round(self.t, 2), "speed": self.p["speed"],
-                "job": {"state": self.job.state, "phase": self.job.phase(self.t), "iteration": self.job.iteration,
-                        "failed_gpu": ({"rack": g.racks[self.job.failed_gpu[0]]["id"], "gpu": self.job.failed_gpu[1]}
-                                       if self.job.failed_gpu else None),
-                        "racks": len(g.racks), "gpus": len(g.racks) * rackmod.GPUS},
+                "job": self._job_summary(),
                 "grid": {"kw": p, "kvar": q, "kva": s, "pf": p / s if s else 1.0, "freq_hz": self.freq,
-                         "v_110kv": el.V.get("GRID-A", 0), "v_11kv_a": el.V.get("MV-SWBD-A", 0),
-                         "v_11kv_b": el.V.get("MV-SWBD-B", 0), "ffr_kw": self.ffr_kw,
+                         "v_110kv": el.V.get(grid[0], 0) if grid else 0, "v_11kv_a": el.V.get(mv[0], 0) if mv else 0,
+                         "v_11kv_b": el.V.get(mv[-1], 0) if mv else 0, "ffr_kw": self.ffr_kw,
                          "freq_event": self.freq_replay["name"] if self.freq_replay else None,
                          "tripped": sorted(self.tripped), "sag": self.grid_v_pu < 0.999},
-                "it": {"gpu_dc_kw": sum(self.rack_dc), "rack_ac_kw": sum(self.rack_ac),
-                       "shelf_store_kw": sum(sh.store_kw for sh in self.shelves),
+                "it": {"gpu_dc_kw": self._wsum(self.rack_dc), "rack_ac_kw": self._wsum(self.rack_ac),
+                       "shelf_store_kw": self._wsum([sh.store_kw for sh in self.shelves]),
                        "support_kw": sum(self.support_kw), "it_kw": it},
                 "mech_kw": self.mech_kw, "losses_kw": losses,
                 "ups_battery_kw": {"recharge": sum(u.recharge_kw for u in self.ups.values()),
@@ -365,6 +435,7 @@ class LiveSite:
                                    "frequency_response": self.ffr_delivered_kw,
                                    "frequency_response_target": self.ffr_kw},
                 "pue": p / it if it else None,
+                "workloads": self.wl.summary(self.t, self.rack_dc, rackmod.GPUS),
                 "blocks": blocks,
                 "smoothing": {k: self.p[k] for k in ("gpu_smoothing", "shelf_storage", "ups_smoothing")},
                 "energy_mwh": self.energy_kwh / 1000,
@@ -394,19 +465,30 @@ class LiveSite:
     def racks(self) -> list:
         """Every AI rack: [id, DC kW, AC kW, % of max, lowest feed V, state]."""
         with self.lock:
-            fg = self.job.failed_gpu[0] if self.job.failed_gpu and self.job.state == "failed" else None
-            st = "halted" if self.job.state == "failed" else self.job.state
-            return [[r["id"], round(self.rack_dc[i], 2), round(self.rack_ac[i], 2),
-                     round(100 * self.rack_dc[i] / r["max_kw"], 1), round(min(self.el.rack_feed_v[i]), 1),
-                     "failed" if i == fg else st] for i, r in enumerate(self.g.racks)]
+            out = []
+            for i, r in enumerate(self.g.racks):
+                wid, st, failed = self.wl.rack_state(i)
+                out.append([r["id"], round(self.rack_dc[i], 2), round(self.rack_ac[i], 2),
+                            round(100 * self.rack_dc[i] / r["max_kw"], 1), round(min(self.el.rack_feed_v[i]), 1),
+                            "failed" if failed else st, wid])
+            return out
 
     def rack(self, rid: str) -> dict:
         with self.lock:
             i = self.g.rack_index[rid]
-            fg = self.job.failed_gpu[1] if self.job.failed_gpu and self.job.failed_gpu[0] == i else None
+            wid, k = self.wl.where[i]
+            w = self.wl.w[wid]
+            o = w.get("obj")
+            if w["type"] == "training":
+                fg = o.failed_gpu[1] if o.failed_gpu and o.failed_gpu[0] == k else None
+                state, phase = o.state, o.phase(self.t)
+            else:
+                fg, state = None, (o.state if o else "idle")
+                phase = "serving" if state == "serving" else state
             d = rackmod.detail(self.g.racks[i], self.rack_dc[i], self.rack_ac[i], self.shelves[i],
-                               [v for v in self.el.rack_feed_v[i]], self.job.state, fg)
-            d["phase"] = self.job.phase(self.t)
+                               [v for v in self.el.rack_feed_v[i]], state, fg)
+            d["phase"] = phase
+            d["workload"] = {"id": wid, "type": w["type"], "label": w["label"]}
             d["upstream"] = sorted({u for f in self.g.racks[i]["feeds"] for u in [f["node"], *self.g.upstream(f["node"])]})
             return d
 
@@ -419,11 +501,12 @@ class LiveSite:
                        "group": r["group"]}[level]
                 o = out.setdefault(key, {"racks": 0, "gpus": 0, "dc_kw": 0.0, "ac_kw": 0.0, "max_kw": 0.0,
                                          "min_feed_v": 1e9})
-                o["racks"] += 1
-                o["gpus"] += rackmod.GPUS
-                o["dc_kw"] += self.rack_dc[i]
-                o["ac_kw"] += self.rack_ac[i]
-                o["max_kw"] += r["max_kw"]
+                c = self.g.count[i]
+                o["racks"] += c
+                o["gpus"] += rackmod.GPUS * c
+                o["dc_kw"] += self.rack_dc[i] * c
+                o["ac_kw"] += self.rack_ac[i] * c
+                o["max_kw"] += r["max_kw"] * c
                 o["min_feed_v"] = min(o["min_feed_v"], min(self.el.rack_feed_v[i]))
             for o in out.values():
                 o["load_pct"] = 100 * o["dc_kw"] / o["max_kw"]

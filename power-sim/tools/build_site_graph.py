@@ -220,6 +220,7 @@ def build(model_path, racks_path):
             "plant": "plant kW from the feeding breaker rating",
         },
         "nodes": nodes, "racks": racks, "support": support,
+        "profile": {"view": {"title": "40 MW site, live", "subtitle": "Four RD110 blocks, 192 GB300 NVL72 racks, every pod training or serving"}},
     }
 
 

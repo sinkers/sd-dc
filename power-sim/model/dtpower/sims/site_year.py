@@ -49,14 +49,51 @@ SITE = {
     "source": "reference-sites/rd110-40mw: four Schneider Electric RD110 blocks laid out by dcforge "
               "(racks.json); UPS and transformer ratings from the RD110 one-line",
 }
+# Defaults for the settings below; a site profile replaces them (see _site_profile)
+DEFAULTS = {"rack": "gb300-nvl72-142", "racks": 192, "support_kw": 1514, "mech_pct": 10, "ffr_mw": 20,
+            "battery_min": 5}
+EXTRA_SCENARIOS: list = []
+MECH_PROFILES: dict = {}     # climate id -> {"label", "source", "pct": [12 months][24 local hours], "max_pct"}
+MECH_SERIES: dict = {}       # climate id -> {"label", "source", "hours": {"YYYY-MM-DD HH" local: [t_db_c, mech_pct]}}
+
+
+def _site_profile() -> None:
+    """Another site: DTPOWER_SITE names a live site graph whose "profile" carries a "site_year" block
+    ({"site": {...}, "defaults": {...}, "title", "description", "scenarios"}). The site file may be private."""
+    import json
+    import os
+    global SITE, TITLE, DESCRIPTION, ID
+    f = os.environ.get("DTPOWER_SITE")
+    if not f:
+        return
+    prof = json.loads(Path(f).read_text()).get("profile", {}).get("site_year")
+    if not prof:
+        return
+    SITE = prof["site"]
+    DEFAULTS.update(prof.get("defaults", {}))
+    TITLE = prof.get("title", TITLE)
+    DESCRIPTION = prof.get("description", DESCRIPTION)
+    ID = prof.get("id", ID)
+    EXTRA_SCENARIOS.extend(prof.get("scenarios", []))
+    mp = prof.get("mech_profiles")
+    if mp:
+        MECH_PROFILES.update(json.loads((Path(f).parent / mp).read_text()) if isinstance(mp, str) else mp)
+    ms = prof.get("mech_series")
+    if ms:
+        MECH_SERIES.update(json.loads((Path(f).parent / ms).read_text()) if isinstance(ms, str) else ms)
+
+
+_site_profile()
+_RACK_MAX = max(400, 2 * DEFAULTS["racks"])
 
 SCHEMA = [
     # IT
-    field("rack", "Rack type", kind="select", default="gb300-nvl72-142",
+    field("rack", "Rack type", kind="select", default=DEFAULTS["rack"],
           options=[{"value": k, "label": v["label"]} for k, v in RACKS.items() if v["gpus"] == 72]),
-    field("racks", "GB300 NVL72 racks", default=192, unit="racks", min=8, max=400, step=8,
-          help="192 = four RD110 blocks of 48 AI racks"),
-    field("support_kw", "Network, storage and management racks", default=1514, unit="kW", min=0, max=6000, step=10,
+    field("racks", "NVL72 racks", default=DEFAULTS["racks"], unit="racks", min=8, max=_RACK_MAX, step=8,
+          help=DEFAULTS.get("racks_help", "192 = four RD110 blocks of 48 AI racks")),
+    field("support_kw", "Network, storage and management racks", default=DEFAULTS["support_kw"], unit="kW", min=0,
+          max=max(6000, 3 * DEFAULTS["support_kw"]), step=10,
           help="172 racks at 8.8 kW typical (dcforge, NVIDIA DGX SuperPOD GB300 RA); 3,599 kW at design"),
     field("gpu_floor", "GPU power floor and ramp limits", kind="toggle", default=True,
           help="The training-grid GPU smoothing settings: 65 % floor, 50 %/s up, 20 %/s down. Raises average "
@@ -67,9 +104,17 @@ SCHEMA = [
     field("restart_min", "Restart time after an interruption", default=15, unit="min", min=1, max=120, step=1,
           help="Racks idle while the job restarts and reloads its checkpoint. Assumption"),
     # facility
-    field("mech_pct", "Cooling and mechanical load", default=10, unit="% of IT", min=0, max=50, step=1,
+    field("mech_pct", "Cooling and mechanical load", default=DEFAULTS["mech_pct"], unit="% of IT", min=0, max=50, step=1,
           help="Liquid-cooled with free cooling most of the year in a cool climate. Assumption; RD110 provides "
                "2 x 2,500 kVA mechanical transformers per block"),
+    *([field("climate", "Cooling load from the weather", kind="select", default=DEFAULTS.get("climate", "flat"),
+             options=[{"value": "flat", "label": "Flat: the setting above"}]
+             + [{"value": k, "label": v["label"]} for k, v in MECH_SERIES.items()]
+             + [{"value": k, "label": v["label"]} for k, v in MECH_PROFILES.items()],
+             help="An hourly cooling-plant model (dtcool) run on recorded weather: either the weather of the very "
+                  "hour being priced (a recorded year), or a station's typical years as the mean by month and hour "
+                  "of day. % of IT. Replaces the flat setting above when chosen")]
+      if MECH_PROFILES or MECH_SERIES else []),
     field("ups_mode", "UPS operating mode", kind="select", default="double-conversion",
           options=[{"value": "double-conversion", "label": "Double conversion"},
                    {"value": "eco", "label": "Eco / eConversion (no AI load smoothing)"}],
@@ -83,7 +128,7 @@ SCHEMA = [
     field("pause_price", "Pause training: price trigger", default=1000, unit="$/MWh", min=0, max=20000, step=50),
     field("gpu_hour_value", "Value of a GPU-hour", default=3.0, unit="$/GPU-h", min=0, max=20, step=0.25,
           help="What an hour of lost training is worth. Assumption: set to your own rental or internal rate"),
-    field("battery_min", "UPS battery autonomy at rated load", default=5, unit="min", min=1, max=30, step=1,
+    field("battery_min", "UPS battery autonomy at rated load", default=DEFAULTS["battery_min"], unit="min", min=1, max=30, step=1,
           help="Per 1 MW Galaxy VXL. Assumption; RD110 battery autonomy is not on the one-line"),
     field("shave_price", "UPS peak shaving: price trigger", default=300, unit="$/MWh", min=0, max=20000, step=10,
           help="Galaxy VXL Peak Shaving over Modbus: registers 57380 enable, 57381 grid-draw cap, 57382 minimum "
@@ -99,7 +144,7 @@ SCHEMA = [
           help="Bottom of the normal operating frequency band"),
     field("ffr_full_hz", "FFR full response at", default=49.5, unit="Hz", min=48.0, max=49.9, step=0.05),
     field("ffr_ramp_s", "FFR ramp-in", default=0.5, unit="s", min=0.1, max=10, step=0.1),
-    field("ffr_mw", "FFR offered", default=20, unit="MW", min=0, max=40, step=1),
+    field("ffr_mw", "FFR offered", default=DEFAULTS["ffr_mw"], unit="MW", min=0, max=max(40, 2 * DEFAULTS["ffr_mw"]), step=1),
 ]
 
 SCENARIOS = [
@@ -118,7 +163,7 @@ SCENARIOS = [
     {"id": "aggressive", "label": "Aggressive price response",
      "description": "Cap the GPUs from $150/MWh and pause from $500/MWh, with GPU-hours valued at $2.",
      "params": {"cap_price": 150, "pause_price": 500, "gpu_hour_value": 2.0}},
-]
+] + EXTRA_SCENARIOS
 
 
 def describe() -> dict:
@@ -280,9 +325,71 @@ def _losses(p: dict, it_kw: float) -> tuple[float, float, float]:
     return shelf, ups, tx
 
 
-def _grid_kw(p: dict, it_kw: float) -> float:
+def _mech_pct(p: dict, t: str | None = None) -> float:
+    """Cooling as % of IT: the flat setting, or the chosen climate's month-and-hour mean at time t
+    ("YYYY-MM-DD HH:MM", local); with no time, the climate's annual mean."""
+    ser = MECH_SERIES.get(p.get("climate", "flat"))
+    if ser:
+        if t is not None and (h := ser["hours"].get(t[:13])):
+            return h[1]
+        return _series_mean(p["climate"])
+    prof = MECH_PROFILES.get(p.get("climate", "flat"))
+    if not prof:
+        return p["mech_pct"]
+    if t is None:
+        cells = [x for row in prof["pct"] for x in row if x is not None]
+        return sum(cells) / len(cells)
+    return prof["pct"][int(t[5:7]) - 1][int(t[11:13]) % 24]
+
+
+@lru_cache(maxsize=None)
+def _series_mean(cid: str) -> float:
+    v = [h[1] for h in MECH_SERIES[cid]["hours"].values()]
+    return sum(v) / len(v)
+
+
+def weather(p: dict, times: list[str], rrp: list[float], demand: list[float], it_kw: float) -> dict | None:
+    """Recorded ambient over the price year, by day, lined up with the day's mean price: from the chosen
+    recorded-weather climate, or the first one the site has. None when the site has none."""
+    cid = p.get("climate") if p.get("climate") in MECH_SERIES else next(iter(MECH_SERIES), None)
+    if not cid:
+        return None
+    H = MECH_SERIES[cid]["hours"]
+    days: dict = {}
+    for t, price, dem in zip(times, rrp, demand):
+        d = days.setdefault(t[:10], {"t": [], "m": [], "p": [], "d": []})
+        d["p"].append(price)
+        if dem == dem:
+            d["d"].append(dem)
+        if (h := H.get(t[:13])):
+            d["t"].append(h[0])
+            d["m"].append(h[1])
+    daily = [{"day": k, "t_min": min(v["t"]), "t_max": max(v["t"]), "t_mean": sum(v["t"]) / len(v["t"]),
+              "mech_pct": sum(v["m"]) / len(v["m"]), "price": sum(v["p"]) / len(v["p"]),
+              "cooling_mw": sum(v["m"]) / len(v["m"]) * it_kw / 100 / 1000,
+              "demand_mw": sum(v["d"]) / len(v["d"]) if v["d"] else None}
+             for k, v in days.items() if v["t"]]
+
+    def corr(a, b):
+        n = len(a)
+        ma, mb = sum(a) / n, sum(b) / n
+        sa = math.sqrt(sum((x - ma) ** 2 for x in a))
+        sb = math.sqrt(sum((y - mb) ** 2 for y in b))
+        return sum((x - ma) * (y - mb) for x, y in zip(a, b)) / (sa * sb) if sa and sb else 0.0
+
+    hot = max(daily, key=lambda d: d["t_max"]) if daily else None
+    return {"id": cid, "label": MECH_SERIES[cid]["label"], "source": MECH_SERIES[cid]["source"],
+            "used_for_cooling": cid == p.get("climate"), "days": len(daily), "days_in_year": len(days),
+            "daily": daily, "hottest": hot,
+            "corr_temp_price": corr([d["t_mean"] for d in daily], [d["price"] for d in daily]) if len(daily) > 2 else None,
+            "corr_temp_demand": (corr([d["t_mean"] for d in daily if d["demand_mw"] is not None],
+                                      [d["demand_mw"] for d in daily if d["demand_mw"] is not None])
+                                 if sum(d["demand_mw"] is not None for d in daily) > 2 else None)}
+
+
+def _grid_kw(p: dict, it_kw: float, t: str | None = None) -> float:
     shelf, ups, tx = _losses(p, it_kw)
-    return it_kw + shelf + ups + tx + it_kw * p["mech_pct"] / 100
+    return it_kw + shelf + ups + tx + it_kw * _mech_pct(p, t) / 100
 
 
 STRATEGIES = [
@@ -335,7 +442,7 @@ def run_year(p: dict) -> dict:
             gpu = gpu * up + idle_kw * (1 - up)
             work += tput * up
             it = gpu + p["support_kw"]
-            g = _grid_kw(p, it)
+            g = _grid_kw(p, it, times[i])
             if sid in ("shave", "combined"):
                 if price >= p["shave_price"] and soc > floor_kwh + 1e-6:
                     # carry the UPS load from battery, down to the minimum charge
@@ -381,6 +488,10 @@ def run_year(p: dict) -> dict:
                "down_fraction": sum(down) / n},
         "losses_at_training": dict(zip(("shelf_kw", "ups_kw", "tx_kw"), _losses(p, train_kw + p["support_kw"]))),
         "grid_at_training_kw": _grid_kw(p, train_kw + p["support_kw"]),
+        "mech_pct_mean": _mech_pct(p),
+        "climate": (MECH_SERIES.get(p.get("climate", "flat")) or MECH_PROFILES.get(p.get("climate", "flat"))
+                    or {}).get("source", "flat setting"),
+        "weather": weather(p, times, rrp, demand, train_kw + p["support_kw"]),
         "battery": {"kwh": batt_kwh, "floor_kwh": floor_kwh, "recharge_kw": rech_kw},
         "prices": price_stats(times, rrp, demand),
     }
@@ -470,7 +581,7 @@ def run_frequency(p: dict, grid_kw: float, it_kw: float, batt_kwh: float) -> dic
 
 # ── sub-second swing at site scale ──────────────────────────────────────────
 
-CELL_RACKS = 4            # 192 racks on 48 UPS: four racks' worth of load per 1 MW UPS
+CELL_RACKS = max(1, round(SITE["ai_racks"] / SITE["ups_units"]))   # RD110: 192 racks on 48 UPS, four per UPS
 
 
 @lru_cache(maxsize=4)
@@ -479,7 +590,7 @@ def site_swing(rack: str, racks: int, battery_min: float) -> dict:
     scale = racks / CELL_RACKS
     cell = {"TRAIN-1": {"rack": rack, "racks": CELL_RACKS},
             "UPS-1": {"rated_kw": SITE["ups_kw"], "capacity_kwh": SITE["ups_kw"] * battery_min / 60},
-            "UTIL": {"capacity_kw": 2000}}
+            "UTIL": {"capacity_kw": max(2000, 2 * SITE["ups_kw"])}}
     rows = []
     for sid in ("steady", "steady-smoothed", "lifecycle", "failure-smoothed"):
         r = tg.simulate(sid, cell)
@@ -492,7 +603,8 @@ def site_swing(rack: str, racks: int, battery_min: float) -> dict:
                                  "osc_hz": L.get("osc_hz"), "osc_mw": (L.get("osc_kw") or 0) * scale / 1000}
                                 for L in r["layers"]]})
     return {"cell_racks": CELL_RACKS, "scale": scale, "rows": rows,
-            "note": "One UPS cell (4 racks, one 1 MW UPS) from the training-grid simulation, multiplied by "
+            "note": f"One UPS cell ({CELL_RACKS} racks, one {SITE['ups_kw'] / 1000:g} MW UPS) from the training-grid "
+                    "simulation, multiplied by "
                     f"{scale:g}. Exact while every rack is in lock-step; out-of-step racks would swing less."}
 
 

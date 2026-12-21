@@ -2,6 +2,7 @@
 // Zoom from the site to a block, a hall, a rack and one GPU; every asset's volts and amps;
 // the SLD sheets with live values on them (once the drawings are built, see drawings/README).
 
+import { siteOverview } from '../ui/overview.js';
 import { fix, plot, mmss } from '../ui/plot.js';
 import { sitePlan } from '../ui/siteplan.js';
 
@@ -38,6 +39,7 @@ function streamUrl() {
   if (S.sel.rack) q.set('rack', S.sel.rack);
   if (S.tab === 'sld' && S.sheet) { q.set('assets', '1'); q.set('sheet', sheetOf(S.sheet)?.sheet || ''); }
   if (S.tab === 'assets') q.set('assets', '1');
+  if ((S.tab || 'site') === 'site' && S.ov?.ids.length) { q.set('assets', '1'); q.set('ids', S.ov.ids.join(',')); }
   if (S.tab === 'floor') q.set('rollup', S.sel.hall ? 'row' : 'hall');
   return `${API}/stream?${q}`;
 }
@@ -60,6 +62,7 @@ function onFrame() {
   if (S.hist.length > 1 && S.hist[S.hist.length - 2][0] > m.t) S.hist = [S.hist.at(-1)];   // site was reset
   $('#clock').textContent = `t = ${mmss(m.t)} · ${m.speed}× · step ${fix(f.step_ms, 1)} ms`;
   renderKpis(m);
+  renderWorkloads(m.workloads || []);
   renderEvents(m.events);
   syncControls(m);
   renderCrumbs();
@@ -95,12 +98,26 @@ function ensurePlan() {
 
 // ── header figures and controls ──────────────────────────────────────────────
 
+// a site's own wording and nominal values (the graph's profile.view); RD110 when it has none
+function mvNom() { return S.topo?.view?.mv_v || 11000; }
+
+function applyView(v) {
+  if (v.title) { $('#site-title').textContent = v.title; document.title = `Power Sim: ${v.title}`; }
+  if (v.subtitle) $('#site-sub').textContent = v.subtitle;
+  if (v.floor_note) $('#floor-note').textContent = v.floor_note;
+  if (v.trip_tx) {
+    const b = $('#trip-btn');
+    b.dataset.args = JSON.stringify({ tx: v.trip_tx });
+    b.textContent = `Trip ${v.trip_tx}`;
+  }
+}
+
 function renderKpis(m) {
   const g = m.grid;
   const items = [
     [kwf(g.kw), 'Grid import'], [`${fix(g.kva / 1000, 2)} MVA`, `pf ${fix(g.pf, 3)}`],
     [`${fix(g.freq_hz, 3)} Hz`, g.freq_event ? `replaying ${g.freq_event.split('_')[2] || ''}` : 'Grid frequency', g.freq_hz < 49.85],
-    [kv(g.v_11kv_a), '11 kV bus A', Math.abs(g.v_11kv_a - 11000) > 550],
+    [kv(g.v_11kv_a), `${fix(mvNom() / 1000, 0)} kV bus A`, Math.abs(g.v_11kv_a - mvNom()) > 0.05 * mvNom()],
     [kwf(m.it.gpu_dc_kw), 'GPU racks, DC'], [kwf(m.mech_kw), 'Cooling plant'],
     [fix(m.pue, 3), 'PUE, now'],
     [`${m.job.state}${m.job.state === 'train' ? ` · ${m.job.phase}` : ''}`, `iteration ${m.job.iteration} · ${fix(m.job.gpus, 0)} GPUs`, m.job.state === 'failed'],
@@ -108,6 +125,117 @@ function renderKpis(m) {
   ];
   if (g.tripped.length) items.push([g.tripped.join(', '), 'out of service', true]);
   $('#kpis').innerHTML = items.map(([v, l, a]) => `<div class="k${a ? ' alarm' : ''}"><div class="v">${v}</div><div class="l">${l}</div></div>`).join('');
+}
+
+// ── pods and workloads ───────────────────────────────────────────────────────
+const NEW_WL = { '+vllm': ['inference', 'vLLM serving'], '+train': ['training', 'Training job'] };
+let podSig = '';
+
+function nextId(kind, ws) {
+  const pre = kind === 'inference' ? 'vllm' : 'train';
+  let n = 1;
+  while (ws.some((w) => w.id === `${pre}-${n}`)) n += 1;
+  return `${pre}-${n}`;
+}
+
+function renderWorkloads(ws) {
+  const mw = (kw) => `${fix(kw / 1000, 1)} MW`;
+  const act = document.activeElement;
+  if (!($('#workloads').contains(act) && act.type === 'range')) $('#workloads').innerHTML = ws.map((w) => {
+    const pods = w.pods.length > 6 ? `${w.pods.length} pods` : `pod${w.pods.length === 1 ? '' : 's'} ${w.pods.join(', ') || 'none'}`;
+    let body = '', btns = '';
+    if (w.type === 'inference') {
+      body = `<dl><dt>Requests</dt><dd>${fix(w.rps, 0)} /s of ${fix(w.capacity_rps, 0)}</dd>
+        <dt>Output</dt><dd>${fix(w.tok_out_s / 1e6, 2)} M tok/s</dd>
+        <dt>TTFT</dt><dd>${fix(w.ttft_ms, 0)} ms</dd><dt>ITL</dt><dd>${fix(w.itl_ms, 1)} ms</dd>
+        <dt>Prefill / decode</dt><dd>${fix(100 * w.prefill_util, 0)} % / ${fix(100 * w.decode_util, 0)} %</dd>
+        <dt>Queued</dt><dd>${fix(w.queue_tok / 1e3, 0)} k tokens</dd></dl>
+        <label class="field"><span>Offered load ${fix(w.load_pct, 0)} % of capacity</span>
+          <input type="range" min="0" max="150" step="5" value="${w.load_pct}" data-wl="${w.id}" data-load></label>`;
+      btns = `<button data-wcmd="serve" data-wl="${w.id}">Serve</button><button data-wcmd="drain" data-wl="${w.id}">Drain</button>
+        <button data-wcmd="surge" data-wl="${w.id}" class="warn">Surge +50 %, 60 s</button>`;
+    } else if (w.type === 'training') {
+      body = `<dl><dt>Phase</dt><dd>${w.state === 'train' ? w.phase : w.state}</dd><dt>Iteration</dt><dd>${w.iteration}</dd></dl>`;
+      btns = ['start', 'checkpoint', 'fail', 'stop'].map((c) => `<button data-wcmd="${c}" data-wl="${w.id}"${c === 'fail' ? ' class="warn"' : ''}>${c[0].toUpperCase() + c.slice(1)}</button>`).join('');
+    }
+    return `<div class="w"><header><span>${w.label}</span><span class="pill ${w.state === 'failed' ? 'alarm' : 'ok'}">${w.state}</span></header>
+      <div class="meta">${w.type} · ${pods} · ${fix(w.racks, 0)} racks · ${mw(w.dc_kw)}${w.model ? `<br>${w.model}` : ''}</div>${body}
+      ${btns ? `<div class="btns">${btns}</div>` : ''}</div>`;
+  }).join('');
+  const sig = JSON.stringify(ws.map((w) => [w.id, w.pods]));
+  if (sig !== podSig) {
+    podSig = sig;
+    renderSizes(ws);
+    const pods = ws.flatMap((w) => w.pods.map((p) => [p, w.id])).sort((a, b) => a[0] - b[0]);
+    const opts = (cur) => ws.map((w) => `<option value="${w.id}"${w.id === cur ? ' selected' : ''}>${w.id}</option>`).join('')
+      + '<option value="+vllm">new vLLM pool</option><option value="+train">new training job</option><option value="+idle">idle</option>';
+    $('#pod-assign').innerHTML = pods.map(([p, cur]) => `<label>Pod ${p}<select data-pod="${p}">${opts(cur)}</select></label>`).join('');
+    for (const sel of document.querySelectorAll('#pod-assign select')) {
+      sel.onchange = async () => {
+        let workload = sel.value, type, label;
+        if (workload === '+idle') { workload = 'idle'; type = 'idle'; label = 'Idle'; }
+        else if (NEW_WL[workload]) { [type, label] = NEW_WL[workload]; workload = nextId(type, ws); }
+        await post('/command', { cmd: 'assign', pod: +sel.dataset.pod, workload, type, label });
+      };
+    }
+  }
+}
+
+// ── block and cluster sizes, from the site file ─────────────────────────────
+function renderSizes(ws) {
+  const gpr = S.topo.rack_inside?.gpus || 72;
+  const blk = new Map();
+  for (const r of S.topo.racks) {
+    const b = blk.get(r.block) || { racks: 0, kw: 0, su: new Map() };
+    const n = r.count ?? 1;
+    b.racks += n; b.kw += n * r.max_kw;
+    b.su.set(r.su ?? 1, (b.su.get(r.su ?? 1) || 0) + n);
+    blk.set(r.block, b);
+  }
+  const wOf = new Map(ws.flatMap((w) => w.pods.map((p) => [p, w.id])));
+  const types = new Map();
+  for (const [id, b] of blk) {
+    const sus = [...b.su.values()];
+    const key = `${b.racks}|${sus.length}|${sus.join(',')}`;
+    const t = types.get(key) || { racks: b.racks, kw: b.kw, sus, blocks: [], wl: new Set() };
+    t.blocks.push(id);
+    if (wOf.has(id)) t.wl.add(wOf.get(id));
+    types.set(key, t);
+  }
+  const rows = [...types.values()].sort((a, b) => b.racks - a.racks);
+  const span = (ids) => ids.length > 4 ? `${ids.length} blocks` : ids.map((i) => `B${i}`).join(', ');
+  const cl = (t) => {
+    const u = [...new Set(t.sus)];
+    return t.sus.length === 1 ? '1 (whole block)'
+      : `${t.sus.length} × ${u.length === 1 ? u[0] : u.join('/')} racks`;
+  };
+  const tot = rows.reduce((a, t) => ({ n: a.n + t.blocks.length, r: a.r + t.racks * t.blocks.length, kw: a.kw + t.kw * t.blocks.length }), { n: 0, r: 0, kw: 0 });
+  $('#sizes').innerHTML = `<table><tr><th>Block size</th><th>Blocks</th><th>Racks per block</th><th>Clusters per block</th>
+    <th>GPUs per cluster</th><th>GPUs per block</th><th>Max IT per block</th><th>Running</th></tr>` +
+    rows.map((t) => `<tr><td>${t.racks} racks <span class="muted">${span(t.blocks)}</span></td><td>${t.blocks.length}</td><td>${t.racks}</td>
+      <td>${cl(t)}</td><td>${[...new Set(t.sus)].map((n) => fix(n * gpr, 0)).join(' / ')}</td><td>${fix(t.racks * gpr, 0)}</td>
+      <td>${fix(t.kw / 1000, 2)} MW</td><td>${[...t.wl].join(', ') || '–'}</td></tr>`).join('') +
+    `<tr><td><b>Site</b></td><td><b>${tot.n}</b></td><td><b>${fix(tot.r, 0)} racks</b></td><td></td><td></td>
+      <td><b>${fix(tot.r * gpr, 0)}</b></td><td><b>${fix(tot.kw / 1000, 1)} MW</b></td><td></td></tr></table>
+    <p class="note">${S.topo.racks[0]?.max_kw ?? ''} kW max per rack, ${gpr} GPUs per rack. A cluster is a scalable unit (SU) as the site file groups racks; each rack is its own ${gpr}-GPU NVLink domain. Where the file has no SUs, the whole block is one cluster.</p>`;
+}
+
+function wireWorkloads() {
+  const box = $('#workloads');
+  box.onclick = (e) => {
+    const b = e.target.closest('[data-wcmd]');
+    if (!b) return;
+    const workload = b.dataset.wl, c = b.dataset.wcmd;
+    const body = c === 'serve' ? { cmd: 'serve', workload, on: true }
+      : c === 'drain' ? { cmd: 'serve', workload, on: false }
+      : c === 'surge' ? { cmd: 'surge', workload, pct: 50, duration_s: 60 }
+      : { cmd: c, workload };
+    post('/command', body);
+  };
+  box.onchange = (e) => {
+    const r = e.target.closest('[data-load]');
+    if (r) post('/command', { cmd: 'load', workload: r.dataset.wl, load_pct: +r.value });
+  };
 }
 
 function renderEvents(evs) {
@@ -139,8 +267,12 @@ function wireControls() {
   $('#freq-event').innerHTML = S.topo.freq_events.map((e) => `<option value="${e.name}">${e.start.slice(0, 16)} · ${fix(e.min_hz, 3)} Hz</option>`).join('');
   $('#freq-go').onclick = () => post('/command', { cmd: 'freq_event', name: $('#freq-event').value });
   $('#reset').onclick = async () => { S.hist = []; await post('/reset', {}); };
-  for (const b of document.querySelectorAll('#tabs button')) b.onclick = () => go({ tab: b.dataset.tab });
+  for (const b of document.querySelectorAll('#tabs button')) b.onclick = () => {
+    go({ tab: b.dataset.tab });
+    if (matchMedia('(max-width: 900px)').matches) $('#tabs').scrollIntoView({ block: 'start', behavior: 'smooth' });
+  };
   $('#filter').oninput = () => renderAssets(S.frame?.assets || {});
+  wireWorkloads();
 }
 
 // ── navigation ───────────────────────────────────────────────────────────────
@@ -184,6 +316,7 @@ function renderCrumbs() {
 // ── site ─────────────────────────────────────────────────────────────────────
 
 function renderSite(m) {
+  S.ov?.update(S.frame?.assets || {}, m);
   const x = S.hist.map((r) => r[0]);
   const col = (i, k = 1e-3) => S.hist.map((r) => r[i] * k);
   plot($('#p-grid'), { unit: 'MW', height: 200, xFmt: mmss, series: [
@@ -291,8 +424,11 @@ function renderRack(d) {
 const SLD_DIR = 'drawings/rd110_40mw';
 
 async function loadSldIndex() {
+  const dir = S.topo?.view && 'sld_dir' in S.topo.view ? S.topo.view.sld_dir : SLD_DIR;
+  S.sldDir = dir;
   try {
-    const r = await fetch(`${SLD_DIR}/index.json`);
+    if (!dir) throw new Error();
+    const r = await fetch(`${dir}/index.json`);
     if (!r.ok) throw new Error();
     S.svgIndex = await r.json();
   } catch {
@@ -300,7 +436,11 @@ async function loadSldIndex() {
   }
   const sel = $('#sheet');
   if (!S.svgIndex) {
-    $('#sld-note').textContent = 'Drawings not built: run power-sim/tools/build_live_drawings.sh';
+    const tb = document.querySelector('#tabs button[data-tab=sld]');
+    if (tb && !dir) tb.hidden = true;
+    sel.closest('label').hidden = true;
+    $('#sld-note').textContent = dir ? 'Drawings not built: run power-sim/tools/build_live_drawings.sh'
+      : 'No single-line drawings for this site: use the layout, or All assets, for live values.';
     return;
   }
   sel.innerHTML = S.svgIndex.sheets.map((s) => `<option value="${s.file}">${s.number}. ${s.title}</option>`).join('');
@@ -329,7 +469,7 @@ async function openSheet(file) {
   S.sheet = file;
   $('#sheet').value = file;
   host.dataset.file = file;
-  host.innerHTML = await (await fetch(`${SLD_DIR}/${file}`)).text();
+  host.innerHTML = await (await fetch(`${S.sldDir}/${file}`)).text();
   const svg = host.querySelector('svg');
   svg.removeAttribute('width'); svg.removeAttribute('height');
   S.labels = {};
@@ -485,6 +625,9 @@ window.addEventListener('hashchange', () => {
 
 (async function init() {
   S.topo = await get('/topology');
+  applyView(S.topo.view || {});
+  S.ov = siteOverview($('#overview'), S.topo);
+  renderSizes([]);
   wireControls();
   await loadSldIndex();
   const hist = await get('/history');
