@@ -206,3 +206,19 @@ def test_losing_a_grid_transformer_closes_the_bus_coupler(site):
     site.command("restore_tx")
     run(site, 2)
     assert site.assets(["TX-HV-B"])["TX-HV-B"][0] > 0
+
+
+def test_rack_detail_losses_stay_positive_while_the_shelf_store_gives(site):
+    """AC in may sit below DC out while the capacitor store covers a rising edge;
+    the drill-down must report that as store power, not as a negative loss."""
+    site.command("start")
+    rid = site.g.racks[0]["id"]
+    seen_store = False
+    for _ in range(round(30 / DT)):
+        site.step()
+        d = site.rack(rid)
+        assert d["loss_kw"] >= 0
+        assert d["ac_kw"] == pytest.approx(d["dc_kw"] - d["store_kw"] + d["loss_kw"], abs=1e-6)
+        assert all(sh["eff_pct"] <= 100 for sh in d["shelves"])
+        seen_store |= d["store_kw"] > 0.05 and d["ac_kw"] < d["dc_kw"]
+    assert seen_store, "expected the store to carry part of a rising edge"

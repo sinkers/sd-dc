@@ -191,7 +191,8 @@ class PowerShelf:
             "input_kw": self.input_kw,
             "output_kw": self.output_kw,
             "loss_kw": self.loss_kw,
-            "eff_pct": self.output_kw / self.input_kw * 100 if self.input_kw > 0 else 0.0,
+            # conversion efficiency of the PSUs alone; the store's share is store_kw
+            "eff_pct": self.dc_in_kw / (self.dc_in_kw + self.loss_kw) * 100 if self.dc_in_kw and self.loss_kw >= 0 and self.dc_in_kw + self.loss_kw > 0 else 0.0,
             "store_kw": self.store_kw,
             "store_pct": self.energy_kj / self.capacity_kj * 100 if self.capacity_kj > 0 else None,
             "store_kj": self.energy_kj,

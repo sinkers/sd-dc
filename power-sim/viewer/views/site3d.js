@@ -636,6 +636,7 @@ function rackPanel(P) {
       + row('Voltage', `${fix(t?.v, 2)} V`) + row('Current', `${fix(t?.a, 1)} A`) + '</table>';
   } else {
     h += '<table>' + row('DC power', kw(d.dc_kw)) + row('AC power', kw(d.ac_kw)) + row('Shelf losses', kw(d.loss_kw))
+      + (Math.abs(d.store_kw || 0) > 0.05 ? row(d.store_kw > 0 ? 'Shelf store giving' : 'Shelf store taking', kw(Math.abs(d.store_kw))) : '')
       + row('Busbar', `${fix(d.busbar_v, 1)} V, ${fix(d.busbar_a)} A`) + row('Phase', esc(d.phase))
       + row('Workload', esc(d.workload?.label || d.workload?.id || '–'))
       + Object.entries(d.parts_kw || {}).map(([k, v]) => row(`  ${k.replace('_', ' ')}`, kw(v))).join('') + '</table>';

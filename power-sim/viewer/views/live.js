@@ -388,7 +388,7 @@ function renderRack(d) {
   const failed = d.gpus.find((x) => x.state === 'failed');
   host.innerHTML = `
     <h2>Rack ${d.id} <span class="pill ${failed ? 'alarm' : 'ok'}">${failed ? 'job halted: a GPU here failed' : d.phase}</span></h2>
-    <p class="note">${kwf(d.dc_kw)} on the 50 V busbar (${fix(d.busbar_a, 0)} A) from ${kwf(d.ac_kw)} AC; the shelves lose ${kwf(d.loss_kw)}.</p>
+    <p class="note">${kwf(d.dc_kw)} on the 50 V busbar (${fix(d.busbar_a, 0)} A) from ${kwf(d.ac_kw)} AC; the shelves lose ${kwf(d.loss_kw)}${Math.abs(d.store_kw || 0) > 0.05 ? `, and their capacitor stores are ${d.store_kw > 0 ? 'giving' : 'taking'} ${kwf(Math.abs(d.store_kw))}` : ''}.</p>
     <h2>72 GPUs, live</h2>
     <p class="note">18 compute trays (columns) of 4 GPUs. Each tile is one GPU's board power in kW; colour is % of 1.4 kW. Click a GPU.</p>
     <div class="gpus">${Array.from({ length: 4 }, (_, row) => Array.from({ length: 18 }, (_, t) => {
