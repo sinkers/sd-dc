@@ -508,9 +508,10 @@ class LiveSite:
                 o["ac_kw"] += self.rack_ac[i] * c
                 o["max_kw"] += r["max_kw"] * c
                 o["min_feed_v"] = min(o["min_feed_v"], min(self.el.rack_feed_v[i]))
+                o["lv_v"] = self.g.nodes[r["feeds"][0]["node"]].get("v_nom", 400.0) if r.get("feeds") else 400.0
             for o in out.values():
                 o["load_pct"] = 100 * o["dc_kw"] / o["max_kw"]
-                o["amps_at_400v"] = o["ac_kw"] * 1000 / (SQRT3 * 400 * 0.99)
+                o["amps"] = o["ac_kw"] * 1000 / (SQRT3 * o["lv_v"] * 0.99)
             return out
 
 

@@ -40,7 +40,7 @@ class Electrical:
         self.loss = dict.fromkeys(ids, 0.0)  # kW lost in the asset and its feeding cable(s)
         self.out_P = dict.fromkeys(ids, 0.0) # kW leaving a UPS or transformer, to the board below
         self.out_Q = dict.fromkeys(ids, 0.0)
-        self.rack_feed_v = [[400.0] * len(r["feeds"]) for r in graph.racks]
+        self.rack_feed_v = [[graph.nodes[f["node"]].get("v_nom", 400.0) if f.get("node") in graph.nodes else 400.0 for f in r["feeds"]] for r in graph.racks]
         self.generators_on: set[str] = set()
         # transformer taps, % boost on the secondary: grid transformers have an on-load tap
         # changer (stepped by the runtime); block transformers a fixed +2.5 % off-load tap (estimate)

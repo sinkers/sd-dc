@@ -12,13 +12,13 @@ is in this file.
 
 Spec (JSON, schema "dtpower/modular-site@1"):
 
-    intake        {"sections": ["A","B","C"], "lines"?: ["1","2"], "hv_v", "mv_v", "tx_kva", "tx_z_pct", "basis"}
+    intake        {"sections": ["A","B","C"], "lines"?: ["1","2"], "hv_v", "mv_v", "lv_v"? (default 400), "tx_kva", "tx_z_pct", "basis"}
                   a transmission transformer and MV switchboard per section, each fed from its own utility
                   supply, or from the incoming lines in turn when "lines" is given;
                   each MV board has a normally open alternative incomer from the next section's
                   transformer (N-1 on the transformers)
     module_types  {name: {"label", "racks", "rack": {max_kw, idle_kw, shelves, psus_per_shelf, psu_kw},
-                          "support_kw", "ptu": {"count", "spare", "kva", "battery_kw", "z_pct"},
+                          "support_kw", "ptu": {"count", "spare", "kva", "battery_kw", "z_pct", "label", "plural"},
                           "plant": [{"kind", "label", "count", "duty_kw", "elec_kw", "where": "north|roof|south"}]}}
     buildings     [{"id", "label", "x", "y", "w", "h", "bay_m", "end_bay_m", "end_bay": "east|west",
                     "yard_north_m", "yard_south_m", "modules": [type, ...]}]   (positions in metres, site frame)
@@ -71,6 +71,7 @@ def build(spec: dict) -> tuple[dict, dict]:
     it = spec["intake"]
     secs = it["sections"]
     hv, mv = float(it["hv_v"]), float(it["mv_v"])
+    LV = float(it.get("lv_v", 400.0))       # LV distribution, line to line
     nodes = []
     lines = it.get("lines") or secs
     for ln in lines:
@@ -110,32 +111,33 @@ def build(spec: dict) -> tuple[dict, dict]:
             mid = f"{bid}-M{mi:02d}"
             sheet = f"{bid} M{mi:02d}"
             P = T["ptu"]
+            pn = P.get("label", "PTU")
             kva, bkw = float(P["kva"]), float(P.get("battery_kw", P["kva"] * 0.9))
-            amps_lv = kva * 1000 / (math.sqrt(3) * 400)
+            amps_lv = kva * 1000 / (math.sqrt(3) * LV)
             buses = []
             for k in range(1, P["count"] + 1):
                 sec = secs[ptu_i % len(secs)]
                 ptu_i += 1
                 p = f"{mid}-P{k}"
-                nodes.append({"id": f"CB-{p}", "name": f"{mid} PTU {k} MV feeder", "kind": "breaker", "v_nom": mv,
+                nodes.append({"id": f"CB-{p}", "name": f"{mid} {pn} {k} MV feeder", "kind": "breaker", "v_nom": mv,
                               "block": block, "sheet": sheet, "rating": {}, "sources": [src(f"MV-SWBD-{sec}")]})
-                nodes.append(tx_node(f"TX-{p}", f"{mid} PTU {k} transformer", kva, mv, 400.0, P.get("z_pct", 6.0),
+                nodes.append(tx_node(f"TX-{p}", f"{mid} {pn} {k} transformer", kva, mv, LV, P.get("z_pct", 6.0),
                                      block, sheet, [src(f"CB-{p}", [AL_400_33KV[0] * MV_FEEDER_KM, AL_400_33KV[1] * MV_FEEDER_KM],
                                                         f"estimate: 400 mm2 Al 33 kV, {MV_FEEDER_KM * 1000:g} m")]))
-                nodes.append({"id": f"GEN-{p}", "name": f"{mid} PTU {k} generator", "kind": "generator", "v_nom": 400.0,
+                nodes.append({"id": f"GEN-{p}", "name": f"{mid} {pn} {k} generator", "kind": "generator", "v_nom": LV,
                               "block": block, "sheet": sheet, "rating": {"power_kva": kva, "power_kw": kva * 0.8},
                               "sources": []})
                 z, basis = lv_cable(amps_lv, 10)
-                nodes.append({"id": f"SWBD-{p}", "name": f"{mid} PTU {k} LV board", "kind": "switchboard",
-                              "v_nom": 400.0, "block": block, "sheet": sheet, "rating": {"rating_a": round(amps_lv)},
+                nodes.append({"id": f"SWBD-{p}", "name": f"{mid} {pn} {k} LV board", "kind": "switchboard",
+                              "v_nom": LV, "block": block, "sheet": sheet, "rating": {"rating_a": round(amps_lv)},
                               "sources": [src(f"TX-{p}", z, basis), src(f"GEN-{p}", z, basis, standby=True)]})
-                z, basis = lv_cable(bkw * 1000 / (math.sqrt(3) * 400), 5)
-                nodes.append({"id": f"UPS-{p}", "name": f"{mid} PTU {k} battery inverter", "kind": "ups",
-                              "v_nom": 400.0, "block": block, "sheet": sheet, "rating": {"power_kw": bkw},
+                z, basis = lv_cable(bkw * 1000 / (math.sqrt(3) * LV), 5)
+                nodes.append({"id": f"UPS-{p}", "name": f"{mid} {pn} {k} battery inverter", "kind": "ups",
+                              "v_nom": LV, "block": block, "sheet": sheet, "rating": {"power_kw": bkw},
                               "sources": [src(f"SWBD-{p}", z, basis)]})
-                z, basis = lv_cable(bkw * 1000 / (math.sqrt(3) * 400), 20)
-                nodes.append({"id": f"BUS-{p}", "name": f"{mid} PTU {k} IT busway", "kind": "busbar_section",
-                              "v_nom": 400.0, "block": block, "sheet": sheet, "rating": {"rating_a": round(amps_lv)},
+                z, basis = lv_cable(bkw * 1000 / (math.sqrt(3) * LV), 20)
+                nodes.append({"id": f"BUS-{p}", "name": f"{mid} {pn} {k} IT busway", "kind": "busbar_section",
+                              "v_nom": LV, "block": block, "sheet": sheet, "rating": {"rating_a": round(amps_lv)},
                               "sources": [src(f"UPS-{p}", z, basis)], "z_ohm": [0.000080 * 30, 0.000030 * 30],
                               "z_basis": "estimate: busway, 30 m", "rack_group": mid})
                 buses.append(f"BUS-{p}")
@@ -147,9 +149,9 @@ def build(spec: dict) -> tuple[dict, dict]:
                     board = f"SWBD-{mid}-P{j % P['count'] + 1}"
                     j += 1
                     nid = f"{pl['kind'].upper().replace('_', '-')}-{mid}-{c}"
-                    z, basis = lv_cable(pl["elec_kw"] * 1000 / (math.sqrt(3) * 400 * 0.9), 40)
+                    z, basis = lv_cable(pl["elec_kw"] * 1000 / (math.sqrt(3) * LV * 0.9), 40)
                     nodes.append({"id": nid, "name": f"{mid} {pl['label']} {c}", "kind": pl.get("node_kind", pl["kind"]),
-                                  "v_nom": 400.0, "block": block, "sheet": sheet,
+                                  "v_nom": LV, "block": block, "sheet": sheet,
                                   "rating": {"power_kw": float(pl["elec_kw"])}, "sources": [src(board, z, basis)],
                                   "plant_kw": float(pl["elec_kw"]),
                                   "plant_basis": f"estimate: {pl['elec_kw']} kW electrical for {pl['duty_kw']} kW duty"})
@@ -187,7 +189,7 @@ def build(spec: dict) -> tuple[dict, dict]:
             for k in range(1, H["gens_per_group"] + 1):
                 nid = f"HOUSE-GEN-{g}{LETTERS[k - 1]}"
                 nodes.append({"id": nid, "name": f"House generator group {g} {LETTERS[k - 1]}", "kind": "generator",
-                              "v_nom": 400.0, "block": None, "sheet": "HOUSE",
+                              "v_nom": LV, "block": None, "sheet": "HOUSE",
                               "rating": {"power_kva": float(H["kva"]), "power_kw": H["kva"] * 0.8}, "sources": []})
                 house.append(nid)
 
@@ -220,6 +222,7 @@ def module_area(mi, mid, mt, T, plant_items, x, bay, yn, bh, ys, racks, support)
     """One bay as a column: north yard (plant, half the trains), the hall bay, south yard (the other trains)."""
     ch = []
     P = T["ptu"]
+    tt = f"{P.get('label', 'power train')}: transformer, generator and battery"
     north = [p for p in plant_items if p[1].get("where", "north") == "north"]
     roof = [p for p in plant_items if p[1].get("where") == "roof"]
     m = 0.6
@@ -237,7 +240,7 @@ def module_area(mi, mid, mt, T, plant_items, x, bay, yn, bh, ys, racks, support)
     ph = max(4.0, (yn - y - 1.0) / max(1, math.ceil(len(tn) / cols)) - m)
     for i, p in enumerate(tn):
         ch.append(_it(f"UPS-{p}", p.rsplit("-", 1)[1], "ups", m + (i % cols) * (w + m), y + (i // cols) * (ph + m),
-                      w, ph, asset=f"UPS-{p}", title="power train: transformer, generator and battery"))
+                      w, ph, asset=f"UPS-{p}", title=tt))
     # hall bay
     hy = yn
     rk = [r for r in racks if r["group"] == mid]
@@ -257,10 +260,10 @@ def module_area(mi, mid, mt, T, plant_items, x, bay, yn, bh, ys, racks, support)
     ph = max(4.0, (ys - 2.5) / max(1, math.ceil(len(ts) / cols)) - m)
     for i, p in enumerate(ts):
         ch.append(_it(f"UPS-{p}", p.rsplit("-", 1)[1], "ups", m + (i % cols) * (w + m), sy + (i // cols) * (ph + m),
-                      w, ph, asset=f"UPS-{p}", title="power train: transformer, generator and battery"))
+                      w, ph, asset=f"UPS-{p}", title=tt))
     return {"id": mid, "label": f"M{mi:02d} · {T.get('short', mt)}", "kind": "area", "x": round(x, 2), "y": 0,
             "w": bay, "h": round(yn + bh + ys, 2), "children": ch,
-            "note": f"{T['label']}: {T['racks']} racks, {P['count']} power trains ({P.get('spare', 0)} spare). "
+            "note": f"{T['label']}: {T['racks']} racks, {P['count']} {P.get('plural', 'power trains')} ({P.get('spare', 0)} spare). "
                     "North yard: dry coolers and trains; hall bay; roof chillers; south yard: trains."}
 
 

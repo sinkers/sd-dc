@@ -374,9 +374,9 @@ function renderFloor(f) {
     const o = ru[s.dataset.sum];
     if (o) s.textContent = `${kwf(o.dc_kw)} · ${fix(o.load_pct, 0)} % · ${fix(o.gpus, 0)} GPUs`;
   }
-  $('#rollup').innerHTML = `<tr><th>${S.sel.hall ? 'Row' : 'Hall'}</th><th>Racks</th><th>GPUs</th><th>DC kW</th><th>AC kW</th><th>% of max</th><th>Lowest feed V</th><th>Amps at 400 V</th></tr>` +
+  $('#rollup').innerHTML = `<tr><th>${S.sel.hall ? 'Row' : 'Hall'}</th><th>Racks</th><th>GPUs</th><th>DC kW</th><th>AC kW</th><th>% of max</th><th>Lowest feed V</th><th>Amps at ${fix(Object.values(ru)[0]?.lv_v ?? 400, 0)} V</th></tr>` +
     Object.entries(ru).filter(([k]) => !S.sel.hall || k.startsWith(S.sel.hall)).map(([k, o]) =>
-      `<tr><td>${k}</td><td>${o.racks}</td><td>${fix(o.gpus, 0)}</td><td>${fix(o.dc_kw, 0)}</td><td>${fix(o.ac_kw, 0)}</td><td>${fix(o.load_pct, 1)}</td><td>${fix(o.min_feed_v, 1)}</td><td>${fix(o.amps_at_400v, 0)}</td></tr>`).join('');
+      `<tr><td>${k}</td><td>${o.racks}</td><td>${fix(o.gpus, 0)}</td><td>${fix(o.dc_kw, 0)}</td><td>${fix(o.ac_kw, 0)}</td><td>${fix(o.load_pct, 1)}</td><td>${fix(o.min_feed_v, 1)}</td><td>${fix(o.amps, 0)}</td></tr>`).join('');
 }
 
 // ── one rack ─────────────────────────────────────────────────────────────────
