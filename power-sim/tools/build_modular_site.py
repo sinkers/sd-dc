@@ -12,7 +12,7 @@ is in this file.
 
 Spec (JSON, schema "dtpower/modular-site@1"):
 
-    intake        {"sections": ["A","B","C"], "lines"?: ["1","2"], "hv_v", "mv_v", "lv_v"? (default 400), "tx_kva", "tx_z_pct", "basis"}
+    intake        {"sections": ["A","B","C"], "lines"?: ["1","2"], "hv_v", "mv_v", "lv_v"? (default 400), "split_secondary"? (bool), "tx_kva", "tx_z_pct", "basis"}
                   a transmission transformer and MV switchboard per section, each fed from its own utility
                   supply, or from the incoming lines in turn when "lines" is given;
                   each MV board has a normally open alternative incomer from the next section's
@@ -77,23 +77,50 @@ def build(spec: dict) -> tuple[dict, dict]:
     for ln in lines:
         nodes.append({"id": f"GRID-{ln}", "name": f"{hv / 1000:g} kV supply {ln}", "kind": "utility_supply",
                       "v_nom": hv, "block": None, "sheet": "INTAKE", "rating": {}, "sources": []})
+    # Each transformer feeds one 33 kV board, or two with split secondaries
+    # (220/33/33 kV, each winding half the rating). A board's normally open
+    # alternative incomer comes from a different transformer: the next one for a
+    # single winding; for split windings, winding 1 pairs with the next unit's
+    # winding 2 and winding 2 with the one after's winding 1, so a trip shares
+    # the lost boards between both survivors.
+    split = bool(it.get("split_secondary"))
+    nw = 2 if split and len(secs) > 1 else 1
+    wkva = float(it["tx_kva"]) / nw
+    boards = []                                  # (board section, transformer unit, winding node)
     for i, s in enumerate(secs):
         ln = lines[i % len(lines)]
-        nodes.append(tx_node(f"TX-HV-{s}", f"{hv / 1000:g}/{mv / 1000:g} kV transformer {s}", it["tx_kva"], hv, mv,
-                             it.get("tx_z_pct", 12.0), None, "INTAKE", [src(f"GRID-{ln}", basis="line entry: not modelled")]))
-        nodes.append({"id": f"CB-MV-INC-{s}", "name": f"MV incomer {s}", "kind": "breaker", "v_nom": mv, "block": None,
-                      "sheet": "INTAKE", "rating": {}, "sources": [src(f"TX-HV-{s}")]})
-    for i, s in enumerate(secs):
-        alt = secs[(i + 1) % len(secs)]
-        if len(secs) > 1:
-            nodes.append({"id": f"CB-MV-ALT-{s}", "name": f"MV alternative incomer {s} (from {alt})", "kind": "breaker",
-                          "v_nom": mv, "block": None, "sheet": "INTAKE", "rating": {}, "sources": [src(f"TX-HV-{alt}")]})
-        board_src = [src(f"CB-MV-INC-{s}")]
-        if len(secs) > 1:
-            board_src.append(src(f"CB-MV-ALT-{s}", basis="normally open alternative incomer", standby=True,
+        unit = f"TX-HV-{s}"
+        for w in range(nw):
+            b = f"{s}{w + 1}" if nw > 1 else s
+            wid = f"{unit}{w + 1}" if nw > 1 else unit
+            name = (f"{hv / 1000:g}/{mv / 1000:g}/{mv / 1000:g} kV transformer {s}, winding {w + 1}" if nw > 1
+                    else f"{hv / 1000:g}/{mv / 1000:g} kV transformer {s}")
+            tx = tx_node(wid, name, wkva, hv, mv, it.get("tx_z_pct", 12.0), None, "INTAKE",
+                         [src(f"GRID-{ln}", basis="line entry: not modelled")])
+            if nw > 1:
+                tx["unit"] = unit
+            nodes.append(tx)
+            nodes.append({"id": f"CB-MV-INC-{b}", "name": f"MV incomer {b}", "kind": "breaker", "v_nom": mv, "block": None,
+                          "sheet": "INTAKE", "rating": {}, "sources": [src(wid)]})
+            boards.append((b, i, w))
+    n = len(secs)
+    for b, i, w in boards:
+        if n > 1:
+            if nw > 1:
+                j, aw = (i + 1 + w) % n, 1 - w
+                alt, alt_node = f"{secs[j]}{aw + 1}", f"TX-HV-{secs[j]}{aw + 1}"
+            else:
+                alt = secs[(i + 1) % n]
+                alt_node = f"TX-HV-{alt}"
+            nodes.append({"id": f"CB-MV-ALT-{b}", "name": f"MV alternative incomer {b} (from {alt})", "kind": "breaker",
+                          "v_nom": mv, "block": None, "sheet": "INTAKE", "rating": {}, "sources": [src(alt_node)]})
+        board_src = [src(f"CB-MV-INC-{b}")]
+        if n > 1:
+            board_src.append(src(f"CB-MV-ALT-{b}", basis="normally open alternative incomer", standby=True,
                                  normally_open=True))
-        nodes.append({"id": f"MV-SWBD-{s}", "name": f"{mv / 1000:g} kV switchboard {s}", "kind": "switchboard",
+        nodes.append({"id": f"MV-SWBD-{b}", "name": f"{mv / 1000:g} kV switchboard {b}", "kind": "switchboard",
                       "v_nom": mv, "block": None, "sheet": "INTAKE", "rating": {}, "sources": board_src})
+    secs = [b for b, _, _ in boards]             # trains spread over the boards
 
     racks, support = [], []
     plan_buildings = []
@@ -292,12 +319,19 @@ def plan(spec, plan_buildings, house, racks, support) -> dict:
         ln = lines[i % len(lines)]
         first = [(f"GRID-{ln}", "utility_supply", f"Line {ln}")] if (i < len(lines) or lines is secs) else \
             [(f"GRID-{ln}#{s}", "area", "")]
-        for j, (nid, kind, lab) in enumerate(first + [(f"TX-HV-{s}", "transformer", f"TX {s}"),
-                                              (f"MV-SWBD-{s}", "switchboard", f"MV {s}")]):
-            if kind == "area":
-                continue
-            ich.append(_it(nid, lab, kind, 1.0 + i * sw + 0.5, 3.0 + j * (sub["h"] - 6.0) / 3, sw - 1.0,
-                           (sub["h"] - 6.0) / 3 - 1.5, asset=nid))
+        split = bool(spec["intake"].get("split_secondary")) and len(secs) > 1
+        rows = first + [(f"TX-HV-{s}1" if split else f"TX-HV-{s}", "transformer", f"TX {s}"),
+                        [(f"MV-SWBD-{s}{w}", "switchboard", f"MV {s}{w}") for w in (1, 2)] if split
+                        else (f"MV-SWBD-{s}", "switchboard", f"MV {s}")]
+        rh = (sub["h"] - 6.0) / 3
+        for j, row in enumerate(rows):
+            items = row if isinstance(row, list) else [row]
+            iw = (sw - 1.0) / len(items)
+            for k, (nid, kind, lab) in enumerate(items):
+                if kind == "area":
+                    continue
+                ich.append(_it(nid, lab, kind, 1.0 + i * sw + 0.5 + k * iw, 3.0 + j * rh, iw - (0.5 if len(items) > 1 else 0),
+                               rh - 1.5, asset=nid))
     kids.append({"id": "INTAKE", "label": "Substation", "kind": "area", **{k: sub[k] for k in ("x", "y", "w", "h")},
                  "children": ich, "note": spec["intake"].get("basis", "")})
     if house:

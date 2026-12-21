@@ -108,8 +108,35 @@ def test_trip_closes_the_alternative_incomer(built):
     a = s.assets(["TX-HV-A", "TX-HV-B", "MV-SWBD-A"])
     assert a["TX-HV-A"][0] == 0
     assert a["MV-SWBD-A"][2] > 0.9 * 33000                       # section A still alive, now from B
-    assert "section B also carries section A" in s.summary()["events"][-1]["text"] or any(
-        "section B also carries section A" in e["text"] for e in s.summary()["events"])
+    assert any("MV board A moved to TX-HV-B" in e["text"] for e in s.summary()["events"])
+
+
+def test_split_secondaries_share_a_tripped_transformer_between_both_survivors(tmp_path):
+    import copy
+    import json
+
+    from dtpower.live.graph import SiteGraph
+    from dtpower.live.runtime import LiveSite
+
+    spec = copy.deepcopy(SPEC)
+    spec["intake"]["split_secondary"] = True
+    g, _ = bms.build(spec)
+    N = {n["id"]: n for n in g["nodes"]}
+    boards = sorted(k for k in N if k.startswith("MV-SWBD-"))
+    assert boards == ["MV-SWBD-A1", "MV-SWBD-A2", "MV-SWBD-B1", "MV-SWBD-B2", "MV-SWBD-C1", "MV-SWBD-C2"]
+    assert N["TX-HV-A1"]["unit"] == "TX-HV-A" and N["TX-HV-A1"]["rating"]["power_kva"] == 30000
+    alt = {b: N[f"CB-MV-ALT-{b[8:]}"]["sources"][0]["id"] for b in boards}
+    assert alt["MV-SWBD-A1"] == "TX-HV-B2" and alt["MV-SWBD-A2"] == "TX-HV-C1"   # one board to each survivor
+    f = tmp_path / "split.json"
+    f.write_text(json.dumps(g))
+    s = LiveSite(graph=SiteGraph(f))
+    s.trip("TX-HV-A")
+    for _ in range(20):
+        s.step()
+    a = s.assets(["TX-HV-A1", "TX-HV-A2", "MV-SWBD-A1", "MV-SWBD-A2", "TX-HV-B2", "TX-HV-C1"])
+    assert a["TX-HV-A1"][0] == 0 and a["TX-HV-A2"][0] == 0
+    assert a["MV-SWBD-A1"][2] > 0.9 * 33000 and a["MV-SWBD-A2"][2] > 0.9 * 33000
+    assert a["TX-HV-B2"][0] > 0 and a["TX-HV-C1"][0] > 0
 
 
 def test_year_simulation_takes_the_site_profile(built, tmp_path):

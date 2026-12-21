@@ -248,20 +248,36 @@ class LiveSite:
             return {"ok": True}
 
     def trip(self, tx: str) -> None:
-        """Lose a 110/11 kV transformer: its incomer opens and the bus coupler closes."""
-        sec = tx[-1]
-        self.el.out_of_service |= {tx, f"CB-MV-INC-{sec}", f"GRID-{sec}"}
+        """Lose a transmission transformer (every winding of it): each board it fed
+        opens its incomer and closes its normally open alternative incomer."""
+        N = self.g.nodes
+        windings = [k for k, n in N.items() if k == tx or n.get("unit") == tx]
+        out = set(windings)
+        sec = tx.rsplit("-", 1)[-1]
+        if f"GRID-{sec}" in N and len(sec) == 1 and not any(n.get("unit") for n in N.values()):
+            out.add(f"GRID-{sec}")          # one line per transformer: the line goes with it
+        moved = []
+        for w in windings:
+            for inc in [k for k, n in N.items() if n["kind"] == "breaker" and k.startswith("CB-MV-INC-")
+                        and any(x["id"] == w for x in n["sources"])]:
+                out.add(inc)
+                for board in [k for k, n in N.items() if any(x["id"] == inc for x in n["sources"])]:
+                    tie = [x for x in N[board]["sources"] if x.get("normally_open")]
+                    if tie:
+                        self.g.switch(board, tie[0]["id"], True)
+                        self.g.switch(board, inc, False)
+                        via = N[tie[0]["id"]]["sources"]
+                        moved.append((board, via[0]["id"] if via else "?"))
+                    else:
+                        moved.append((board, None))
+        self.el.out_of_service |= out
         self.tripped.add(tx)
-        board = f"MV-SWBD-{sec}"
-        tie_from = [s for s in self.g.nodes[board]["sources"] if s.get("normally_open")]
-        if tie_from:
-            self.g.switch(board, tie_from[0]["id"], True)
-            self.g.switch(board, f"CB-MV-INC-{sec}", False)
-            tie_src = self.g.nodes[tie_from[0]["id"]]["sources"]
-            other = tie_src[0]["id"][-1] if tie_src else "?"
-            self.event(f"{tx} tripped: MV bus coupler closed, section {other} also carries section {sec}")
-        else:
-            self.event(f"{tx} tripped: section {sec} has no tie in this direction; its blocks run on UPS battery")
+        if not moved:
+            self.event(f"{tx} tripped")
+        for board, via in moved:
+            b = board.removeprefix("MV-SWBD-")
+            self.event(f"{tx} tripped: MV board {b} moved to {via}" if via else
+                       f"{tx} tripped: board {b} has no alternative incomer; its blocks run on battery")
 
     def restore(self) -> None:
         self.el.out_of_service.clear()
