@@ -38,9 +38,15 @@ A job is a state machine: idle, init (loading weights), train, checkpoint, faile
     </div>
     <h3 data-info="A pod is one block of the site (an RD110 block, a Hypercube). Every pod runs one workload: a training job, a vLLM inference pool, or nothing (idle at the rack&#x27;s idle power). Move pods between workloads under Assign pods.
 
+A starting scenario replaces every workload with a mix (all training, training with serving and idle pods, two training jobs, an inference fleet, early ramp-up) and starts what it runs. The mixes are illustrative, not measured fleet data.
+
 vLLM inference is one aggregate per pool, stepped every 50 ms. Requests arrive as a Poisson stream at the offered load (% of the pool&#x27;s sustainable rate), with a slow random swing and optional surges. Prompts queue for prefill, then decode with continuous batching up to max_num_seqs. Rack power = idle + (max − idle) × (prefill share × 0.95 + decode share × 0.65). TTFT = queue wait + prefill time, and ITL comes from the batch size.
 
 Throughput and power figures per rack are estimates (70B-class model, FP8, TP8, 9 engines per NVL72). Replace them with a measured vllm bench serve run before quoting them.">Pods and workloads</h3>
+    <label class="field"><span>Starting scenario</span>
+      <select id="scenario"></select></label>
+    <p id="scenario-note" class="note"></p>
+    <div class="btns"><button id="scenario-go">Load scenario</button></div>
     <div id="workloads" class="wl"></div>
     <details class="wl-pods"><summary>Assign pods</summary><div id="pod-assign"></div></details>
     <h3 data-info="Sag: the supply voltage drops to the residual for the duration. The UPS rides through on battery and the racks see nothing.

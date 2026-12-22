@@ -63,6 +63,7 @@ function onFrame() {
   $('#clock').textContent = `t = ${mmss(m.t)} · ${m.speed}× · step ${fix(f.step_ms, 1)} ms`;
   renderKpis(m);
   renderWorkloads(m.workloads || []);
+  renderScenarios(m);
   renderEvents(m.events);
   syncControls(m);
   renderCrumbs();
@@ -220,7 +221,21 @@ function renderSizes(ws) {
     <p class="note">${S.topo.racks[0]?.max_kw ?? ''} kW max per rack, ${gpr} GPUs per rack. A cluster is a scalable unit (SU) as the site file groups racks; each rack is its own ${gpr}-GPU NVLink domain. Where the file has no SUs, the whole block is one cluster.</p>`;
 }
 
+let scenSig = '';
+function renderScenarios(m) {
+  const sel = $('#scenario'), list = m.scenarios || [];
+  const sig = JSON.stringify([list.map((x) => x.id), m.scenario]);
+  if (sig !== scenSig && document.activeElement !== sel) {
+    scenSig = sig;
+    sel.innerHTML = (m.scenario ? '' : '<option value="">(custom)</option>')
+      + list.map((x) => `<option value="${x.id}"${x.id === m.scenario ? ' selected' : ''}>${x.label}</option>`).join('');
+  }
+  $('#scenario-note').textContent = list.find((x) => x.id === sel.value)?.note || '';
+}
+
 function wireWorkloads() {
+  $('#scenario').onchange = () => renderScenarios(S.frame.summary);
+  $('#scenario-go').onclick = () => { if ($('#scenario').value) post('/command', { cmd: 'scenario', name: $('#scenario').value }); };
   const box = $('#workloads');
   box.onclick = (e) => {
     const b = e.target.closest('[data-wcmd]');

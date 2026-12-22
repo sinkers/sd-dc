@@ -31,6 +31,7 @@ from . import rack as rackmod
 from .electrical import SQRT3, Electrical
 from .graph import SiteGraph
 from .job import LiveJob
+from .scenarios import DEFAULT as DEFAULT_SCENARIO, catalogue, expand
 from .workloads import Workloads
 
 DEFAULTS = {
@@ -63,10 +64,8 @@ class LiveSite:
         self.el = Electrical(self.g)
         self.t = 0.0
         self.lock = threading.RLock()
-        # what each pod runs (one training job over every pod unless the site's profile says otherwise)
-        self.wl = Workloads(self.g.racks, self.g.count, self._job_params(),
-                            self.g.profile.get("live", {}).get("workloads"))
-        self._logs_seen: dict[int, tuple] = {}      # workload object -> the last log entry copied
+        # what each pod runs: a starting scenario (scenarios.py, or the site profile's own)
+        self.load_scenario(self.p.get("scenario"), announce=False, start=False)
         self.shelves = [PowerShelf({"racks": 1, "shelves_per_rack": r["shelves"],
                                     "shelf_kw": r["psus_per_shelf"] * r["psu_kw"],
                                     "storage_enabled": self.p["shelf_storage"]}) for r in self.g.racks]
@@ -106,13 +105,53 @@ class LiveSite:
         self.t = 0.0
         self.history.clear()
         self.events.clear()
-        self.event("site at idle: job not started")
+        if self._to_start:
+            label = self.scenarios()[self.scenario]["label"] if self.scenario else "site profile workloads"
+            self._start_scenario()
+            self.event(f"scenario: {label}")
+            self._workload_logs()
+        else:
+            self.event("site at idle: job not started")
 
     def _wsum(self, per_rack: list[float]) -> float:
         """A per-rack-entry list summed over real racks (an entry can stand for several)."""
         return sum(v * c for v, c in zip(per_rack, self.g.count))
 
     # ── settings ─────────────────────────────────────────────────────────────
+
+    def scenarios(self) -> dict[str, dict]:
+        return catalogue(self.g.profile.get("live", {}).get("scenarios"))
+
+    def load_scenario(self, name: str | None = None, announce: bool = True, start: bool = True) -> None:
+        """Replace every workload with a scenario's mix and start the ones it says are running.
+
+        With no name, a site profile's explicit `live.workloads` list wins (no scenario), then the
+        profile's `live.scenario`, then the built-in default."""
+        live = self.g.profile.get("live", {})
+        if name is None and live.get("workloads"):
+            spec, self.scenario = live["workloads"], None
+        else:
+            cat = self.scenarios()
+            name = name or live.get("scenario") or DEFAULT_SCENARIO
+            if name not in cat:
+                raise KeyError(f"no scenario {name!r}: one of {', '.join(cat)}")
+            blocks = sorted({r["block"] for r in self.g.racks})
+            spec, self.scenario = expand(cat[name], blocks), name
+        self.wl = Workloads(self.g.racks, self.g.count, self._job_params(), spec)
+        self._logs_seen: dict[int, tuple] = {}      # workload object -> the last log entry copied
+        self._to_start = [s["id"] for s in spec if s.get("start")]
+        if start:
+            self._start_scenario()
+        if announce:
+            self.event(f"scenario: {self.scenarios()[name]['label']}" if self.scenario else "workloads from the site profile")
+            self._workload_logs()
+
+    def _start_scenario(self) -> None:
+        for wid in self._to_start:
+            w = self.wl.w.get(wid)
+            if w and w.get("obj") is not None:
+                w["obj"].start(self.t)
+        self._to_start = []
 
     @property
     def job(self) -> LiveJob:
@@ -210,6 +249,12 @@ class LiveSite:
             elif cmd == "surge":
                 for w in self.wl.of_kind("inference", wid):
                     w["obj"].set_surge(t, float(a.get("pct", 50)), float(a.get("duration_s", 60)))
+            elif cmd == "scenario":
+                try:
+                    self.load_scenario(a.get("name"))
+                except KeyError as e:
+                    return {"ok": False, "error": str(e.args[0])}
+                return {"ok": True, "scenario": self.scenario}
             elif cmd == "assign":
                 try:
                     msg = self.wl.assign(int(a["pod"]), a["workload"], a.get("type"), a.get("label"))
@@ -452,6 +497,9 @@ class LiveSite:
                                    "frequency_response_target": self.ffr_kw},
                 "pue": p / it if it else None,
                 "workloads": self.wl.summary(self.t, self.rack_dc, rackmod.GPUS),
+                "scenario": self.scenario,
+                "scenarios": [{"id": k, "label": v.get("label", k), "note": v.get("note", "")}
+                              for k, v in self.scenarios().items()],
                 "blocks": blocks,
                 "smoothing": {k: self.p[k] for k in ("gpu_smoothing", "shelf_storage", "ups_smoothing")},
                 "energy_mwh": self.energy_kwh / 1000,

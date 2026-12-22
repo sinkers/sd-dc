@@ -10,7 +10,8 @@
     GET  /api/live/history             the last 10 minutes at 10 Hz
     GET  /api/live/stream?...          server-sent events: the views above, pushed at ?hz= (default 4),
                                        chosen by ?assets=1&sheet=..., ?racks=1, ?rack=<id>, ?rollup=<level>
-    POST /api/live/command             {"cmd": start|stop|checkpoint|fail|sag|freq_event|trip_tx|restore_tx, ...}
+    POST /api/live/command             {"cmd": start|stop|checkpoint|fail|sag|freq_event|trip_tx|restore_tx|scenario, ...}
+                                       scenario: {"name": "mixed"} replaces every workload (scenarios.py)
     POST /api/live/configure           {"gpu_smoothing": true, "speed": 2, ...}
     POST /api/live/reset               a fresh site, job not started
 

@@ -162,7 +162,7 @@ class Workloads:
             raise ValueError(f"workload type must be one of {TYPES}")
         w = {"id": wid, "type": kind, "label": label or wid, "params": dict(params or {}), "racks": []}
         if kind == "training":
-            w["obj"] = LiveJob(0, self.rack_type, params=self.job_params)
+            w["obj"] = LiveJob(0, self.rack_type, params={**self.job_params, **(params or {})})
         elif kind == "inference":
             w["obj"] = LiveInference(0, self.idle, params, seed=len(self.w) + 1)
         self.w[wid] = w

@@ -222,3 +222,29 @@ def test_rack_detail_losses_stay_positive_while_the_shelf_store_gives(site):
         assert all(sh["eff_pct"] <= 100 for sh in d["shelves"])
         seen_store |= d["store_kw"] > 0.05 and d["ac_kw"] < d["dc_kw"]
     assert seen_store, "expected the store to carry part of a rising edge"
+
+
+def test_scenario_split_gives_every_workload_a_pod_and_uses_every_pod():
+    from dtpower.live.scenarios import BUILTIN, expand
+    for n in (1, 3, 4, 36):
+        blocks = list(range(1, n + 1))
+        for name, sc in BUILTIN.items():
+            ws = expand(sc, blocks)
+            got = [b for w in ws for b in w["blocks"]]
+            assert sorted(got) == blocks, (name, n)
+            if n >= len(sc["workloads"]):
+                assert len(ws) == len(sc["workloads"]), (name, n)
+
+
+def test_mixed_scenario_runs_training_and_serving_side_by_side():
+    s = LiveSite(params={"scenario": "mixed"})
+    for _ in range(int(40 / s.p["dt_s"])):
+        s.step()
+    m = s.summary()
+    states = {w["type"]: w["state"] for w in m["workloads"]}
+    assert m["scenario"] == "mixed"
+    assert states == {"training": "train", "inference": "serving", "idle": "idle"}
+    assert {x["id"] for x in m["scenarios"]} >= {"training", "mixed", "inference"}
+    assert s.command("scenario", name="inference")["ok"]
+    assert {w["type"] for w in s.summary()["workloads"]} == {"inference"}
+    assert not s.command("scenario", name="no-such")["ok"]
