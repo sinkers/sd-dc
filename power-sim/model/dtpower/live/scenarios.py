@@ -8,7 +8,8 @@ gets at least one pod while there are pods to give.
 
 A site can add its own or replace these under `profile.live.scenarios` (same shape), and pick the
 one it opens with in `profile.live.scenario`. The mixes below are illustrative operating states,
-not measured fleet data.
+not measured fleet data. Inference pools with "traffic" follow a measured time-of-day curve in their
+users' time zones (traffic.py); their load_pct is the load at the busiest hour of the week.
 """
 
 from __future__ import annotations
@@ -25,7 +26,7 @@ BUILTIN: dict[str, dict] = {
         "workloads": [
             {"id": "train-1", "type": "training", "label": "Training job", "share": 0.55, "start": True},
             {"id": "vllm-1", "type": "inference", "label": "vLLM serving", "share": 0.35, "start": True,
-             "params": {"load_pct": 60}},
+             "params": {"load_pct": 80, "traffic": {"shape": "office", "regions": "au"}}},
             {"id": "idle", "type": "idle", "label": "Idle", "share": 0.10},
         ],
     },
@@ -37,17 +38,37 @@ BUILTIN: dict[str, dict] = {
             {"id": "train-2", "type": "training", "label": "Training job B", "share": 0.30, "start": True,
              "params": {"iteration_s": 2.7}},
             {"id": "vllm-1", "type": "inference", "label": "vLLM serving", "share": 0.30, "start": True,
-             "params": {"load_pct": 50}},
+             "params": {"load_pct": 80, "traffic": {"shape": "office", "regions": "au"}}},
         ],
     },
     "inference": {
-        "label": "Inference fleet",
-        "note": "Every pod serves: a busy chat pool and a lighter batch pool. Smooth, lower-power load.",
+        "label": "Inference fleet, Australian users",
+        "note": "Every pod serves Australian users: a chat pool on the office-hours curve and a batch pool on the API curve, each in the users' own time zones.",
         "workloads": [
             {"id": "vllm-1", "type": "inference", "label": "vLLM chat pool", "share": 0.65, "start": True,
-             "params": {"load_pct": 75}},
+             "params": {"load_pct": 85, "traffic": {"shape": "office", "regions": "au"}}},
             {"id": "vllm-2", "type": "inference", "label": "vLLM batch pool", "share": 0.35, "start": True,
-             "params": {"load_pct": 40, "prompt_tokens": 4000, "output_tokens": 800}},
+             "params": {"load_pct": 60, "prompt_tokens": 4000, "output_tokens": 800,
+                        "traffic": {"shape": "api", "regions": "au"}}},
+        ],
+    },
+    "inference-au-sea": {
+        "label": "Inference fleet, Australia and South-East Asia",
+        "note": "As the Australian fleet, but half the users are in South-East Asia (UTC+7 to +8), so the daily peak is later and wider.",
+        "workloads": [
+            {"id": "vllm-1", "type": "inference", "label": "vLLM chat pool", "share": 0.65, "start": True,
+             "params": {"load_pct": 85, "traffic": {"shape": "office", "regions": {"au": 0.5, "sea": 0.5}}}},
+            {"id": "vllm-2", "type": "inference", "label": "vLLM batch pool", "share": 0.35, "start": True,
+             "params": {"load_pct": 60, "prompt_tokens": 4000, "output_tokens": 800,
+                        "traffic": {"shape": "api", "regions": {"au": 0.5, "sea": 0.5}}}},
+        ],
+    },
+    "inference-global": {
+        "label": "Inference fleet, global chat service",
+        "note": "Every pod serves a multi-region chat service: the flattest curve (Azure conversation trace, about 1.9x peak to trough).",
+        "workloads": [
+            {"id": "vllm-1", "type": "inference", "label": "vLLM chat pool", "share": 1.0, "start": True,
+             "params": {"load_pct": 85, "traffic": {"shape": "global-chat"}}},
         ],
     },
     "serving-idle": {
@@ -55,9 +76,10 @@ BUILTIN: dict[str, dict] = {
         "note": "Some pods serve (one busy pool, one light pool), the rest sit idle at rack idle power.",
         "workloads": [
             {"id": "vllm-1", "type": "inference", "label": "vLLM chat pool", "share": 0.35, "start": True,
-             "params": {"load_pct": 70}},
+             "params": {"load_pct": 80, "traffic": {"shape": "office", "regions": "au"}}},
             {"id": "vllm-2", "type": "inference", "label": "vLLM batch pool", "share": 0.15, "start": True,
-             "params": {"load_pct": 40, "prompt_tokens": 4000, "output_tokens": 800}},
+             "params": {"load_pct": 60, "prompt_tokens": 4000, "output_tokens": 800,
+                        "traffic": {"shape": "api", "regions": "au"}}},
             {"id": "idle", "type": "idle", "label": "Idle", "share": 0.50},
         ],
     },
@@ -67,7 +89,7 @@ BUILTIN: dict[str, dict] = {
         "workloads": [
             {"id": "train-1", "type": "training", "label": "Training job", "share": 0.20, "start": True},
             {"id": "vllm-1", "type": "inference", "label": "vLLM serving", "share": 0.15, "start": True,
-             "params": {"load_pct": 50}},
+             "params": {"load_pct": 80, "traffic": {"shape": "office", "regions": "au"}}},
             {"id": "idle", "type": "idle", "label": "Idle", "share": 0.65},
         ],
     },

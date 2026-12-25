@@ -248,3 +248,30 @@ def test_mixed_scenario_runs_training_and_serving_side_by_side():
     assert s.command("scenario", name="inference")["ok"]
     assert {w["type"] for w in s.summary()["workloads"]} == {"inference"}
     assert not s.command("scenario", name="no-such")["ok"]
+
+
+def test_traffic_follows_the_users_local_day_and_a_second_region_widens_the_peak():
+    import datetime as dt
+    from zoneinfo import ZoneInfo
+    from dtpower.live.traffic import Traffic
+    syd = ZoneInfo("Australia/Sydney")
+    def day(tr, d=22):
+        return [tr.multiplier(dt.datetime(2026, 12, d, h, 30, tzinfo=syd)) for h in range(24)]
+    au, mix = day(Traffic("office", "au")), day(Traffic("office", {"au": 0.5, "sea": 0.5}))
+    assert max(au) <= 1.0 + 1e-9 and max(mix) <= 1.0 + 1e-9
+    assert 12 <= au.index(max(au)) <= 16 and au[3] < 0.2 * max(au)        # afternoon peak, quiet night
+    assert mix[19] > au[19] + 0.2                                           # SE Asia keeps the evening busy
+    assert max(day(Traffic("office", "au"), 27)) < 0.5                      # Sunday is far quieter
+    assert min(day(Traffic("global-chat"))) > 0.4                           # multi-region: flat
+
+
+def test_a_chat_pool_draws_less_at_night_than_in_the_afternoon():
+    def pool_kw(hour):
+        s = LiveSite(params={"scenario": "inference", "clock_utc": f"2026-12-22T{hour:02d}:00:00+11:00"})
+        for _ in range(int(30 / s.p["dt_s"])):
+            s.step()
+        w = next(w for w in s.summary()["workloads"] if w["id"] == "vllm-1")
+        return w["dc_kw"], w["traffic_pct"]
+    (night, tn), (day, td) = pool_kw(3), pool_kw(14)
+    assert tn < 25 < 80 < td
+    assert night < 0.8 * day

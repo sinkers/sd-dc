@@ -159,6 +159,9 @@ def get(h, path: str, query: str) -> None:
             return h._json(s.racks())
         if sub.startswith("rack/"):
             return h._json(s.rack(sub.split("/", 1)[1]))
+        if sub.startswith("component/"):
+            from urllib.parse import unquote
+            return h._json(s.component(unquote(sub.split("/", 1)[1])))
         if sub.startswith("rollup/"):
             return h._json(s.rollup(sub.split("/", 1)[1]))
         if sub == "model3d":

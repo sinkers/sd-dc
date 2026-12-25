@@ -472,3 +472,4 @@ button.fold-all { font-size: 12px; padding: 2px 8px; }
   [data-info].fold-head { display: flex; flex-wrap: nowrap; align-items: center; position: relative; }
   [data-info] > button.info-btn { width: 28px; height: 28px; line-height: 26px; margin-left: auto; }
 }
+.siteplan .sp-area-tag { fill: var(--ink); font-family: var(--font-label, sans-serif); font-weight: 600; pointer-events: none; }

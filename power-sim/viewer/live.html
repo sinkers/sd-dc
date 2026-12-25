@@ -40,6 +40,8 @@ A job is a state machine: idle, init (loading weights), train, checkpoint, faile
 
 A starting scenario replaces every workload with a mix (all training, training with serving and idle pods, two training jobs, an inference fleet, early ramp-up) and starts what it runs. The mixes are illustrative, not measured fleet data.
 
+Inference pools follow a measured time-of-day curve in their users' time zones: office hours (Azure LLM inference trace 2024, code service), API/batch (BurstGPT) or a global chat service (Azure, conversation service). A pool serving Australia and South-East Asia adds the curves at each zone's local hour. The offered-load slider is the load at the busiest hour of the week. Region user shares are estimates. The site clock runs from real time; jump it to see another hour.
+
 vLLM inference is one aggregate per pool, stepped every 50 ms. Requests arrive as a Poisson stream at the offered load (% of the pool&#x27;s sustainable rate), with a slow random swing and optional surges. Prompts queue for prefill, then decode with continuous batching up to max_num_seqs. Rack power = idle + (max − idle) × (prefill share × 0.95 + decode share × 0.65). TTFT = queue wait + prefill time, and ITL comes from the batch size.
 
 Throughput and power figures per rack are estimates (70B-class model, FP8, TP8, 9 engines per NVL72). Replace them with a measured vllm bench serve run before quoting them.">Pods and workloads</h3>
@@ -47,6 +49,9 @@ Throughput and power figures per rack are estimates (70B-class model, FP8, TP8, 
       <select id="scenario"></select></label>
     <p id="scenario-note" class="note"></p>
     <div class="btns"><button id="scenario-go">Load scenario</button></div>
+    <label class="field"><span id="site-clock">Site clock</span>
+      <select id="clock-hour"></select></label>
+    <div class="btns"><button id="clock-go">Jump to that hour</button></div>
     <div id="workloads" class="wl"></div>
     <details class="wl-pods"><summary>Assign pods</summary><div id="pod-assign"></div></details>
     <h3 data-info="Sag: the supply voltage drops to the residual for the duration. The UPS rides through on battery and the racks see nothing.
@@ -84,6 +89,7 @@ Replay: a recorded Tasmanian frequency event (AEMO high-speed data) is played in
       <button data-tab="rack">Rack</button>
       <button data-tab="sld">SLD</button>
       <button data-tab="assets">All assets</button>
+      <button data-tab="model">Model</button>
     </nav>
     <section class="panel tab" id="tab-site">
       <h2 data-info="The site as a one-line, traced from the site file: grid supplies, intake transformers, MV boards, the blocks each board feeds, and site-level (house) generators. Block generators sit on each block&#x27;s LV board as its standby source: in the simulation they stay on standby, because the UPS batteries carry a grid sag and a transformer trip is covered by the normally open coupler or alternative incomer.
@@ -122,6 +128,9 @@ Identical racks in lock-step are held once and weighted by their count, so a 340
       <div class="sld-bar"><label class="field-inline"><span>Sheet</span><select id="sheet"></select></label>
         <span class="note" id="sld-note"></span></div>
       <div id="sld"></div>
+    </section>
+    <section class="panel tab" id="tab-model" hidden>
+      <div id="model"></div>
     </section>
     <section class="panel tab" id="tab-assets" hidden>
       <div class="sld-bar"><input id="filter" placeholder="Filter by id, name or kind"></div>

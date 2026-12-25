@@ -106,3 +106,17 @@ main.lv { max-width: 1440px; margin: 0 auto; padding: 12px 16px 40px; display: g
   #overview { overflow-x: auto; -webkit-overflow-scrolling: touch; }
   #overview svg { min-width: 760px; }
 }
+.ov-node:not(.grp):not(.gen):hover rect { stroke: var(--accent); stroke-width: 2; }
+.ov-blk { cursor: pointer; }
+.ov-blk rect { fill: #c8ced6; stroke: var(--ink); stroke-width: .6; }
+.ov-blk:hover rect { stroke: var(--accent); stroke-width: 2; }
+.ov-blk text { font: 600 10px var(--font-num, monospace); fill: #10151a; pointer-events: none; }
+.lv .halls.one { grid-template-columns: 1fr; }
+.lv .hall text { fill: var(--ink); font-family: var(--font-num, monospace); pointer-events: none; }
+.lv .hall text.blk { pointer-events: auto; cursor: pointer; fill: var(--accent); font-weight: 600; }
+.lv a.lnk { color: var(--accent); cursor: pointer; text-decoration: none; }
+.lv a.lnk:hover { text-decoration: underline; }
+.lv .hall svg { max-height: 62vh; }
+.lv .halls.one .hall svg { max-width: 720px; }
+.ov-fdr { font: 10px var(--font-num, monospace); fill: var(--muted); }
+.ov-pat { font: 11px var(--font-num, monospace); fill: var(--muted); }

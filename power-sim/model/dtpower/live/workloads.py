@@ -19,6 +19,7 @@ import random
 
 from ..components.training_job import RACKS
 from .job import LiveJob
+from .traffic import Traffic
 
 TYPES = ("training", "inference", "idle")
 
@@ -36,6 +37,8 @@ INFER_DEFAULTS = {
     "output_tokens": 300,
     "load_pct": 60.0,             # offered requests as % of the rack's sustainable request rate
     "burst_pct": 15.0,            # slow random swing in the arrival rate, +- % (traffic is not Poisson-flat)
+    "traffic": None,              # time of day: {"shape": "office", "regions": "au" | {"au": .5, "sea": .5}};
+                                  # with it, load_pct is the load at the week's busiest hour (traffic.py)
     "prefill_power": 0.95,        # fraction of rack max (above idle) with prefill saturated (estimate)
     "decode_power": 0.65,         # fraction of rack max (above idle) with decode saturated (estimate)
 }
@@ -58,6 +61,9 @@ class LiveInference:
         self.m = {"rps": 0.0, "tok_out_s": 0.0, "ttft_ms": 0.0, "itl_ms": 0.0, "prefill_util": 0.0,
                   "decode_util": 0.0, "queue_tok": 0.0, "active_seqs": 0.0}
         self.log: list[tuple[float, str]] = []
+        tr = self.p.get("traffic")
+        self.traffic = Traffic(tr.get("shape", "office"), tr.get("regions", "au")) if tr else None
+        self.m["traffic_pct"] = 100.0
 
     def capacity_rps(self) -> float:
         """Requests per second one rack sustains: the tighter of prefill and decode."""
@@ -89,8 +95,10 @@ class LiveInference:
             prod *= self.rng.random()
         return float(k)
 
-    def step(self, t: float, dt: float) -> float:
+    def step(self, t: float, dt: float, utc=None) -> float:
         p, R = self.p, self.racks
+        tf = self.traffic.multiplier(utc) if (self.traffic and utc is not None) else 1.0
+        self.m["traffic_pct"] = 100 * tf
         if R <= 0:
             self.level = self.idle
             return self.level
@@ -104,7 +112,7 @@ class LiveInference:
                 f *= self.surge[1]
             elif self.surge:
                 self.surge = None
-            rate = p["load_pct"] / 100 * self.capacity_rps() * R * f
+            rate = p["load_pct"] / 100 * self.capacity_rps() * R * f * tf
         arr = self._arrivals(rate * dt)
         self.queue_tok += arr * p["prompt_tokens"]
         # prefill, limited by the batch room
@@ -143,6 +151,7 @@ class Workloads:
         self.rack_type = rack_type
         self.idle = RACKS[rack_type]["idle_kw"] / RACKS[rack_type]["max_kw"]
         self.blocks = sorted({r["block"] for r in racks})
+        self.clock = None             # t -> UTC datetime, for time-of-day traffic
         spec = spec or [{"id": "train-1", "type": "training", "label": "Training job", "blocks": self.blocks}]
         self.w: dict[str, dict] = {}
         self.pod: dict[int, str] = {}
@@ -214,9 +223,12 @@ class Workloads:
     # ── stepping ─────────────────────────────────────────────────────────────
 
     def step(self, t: float, dt: float) -> None:
+        utc = self.clock(t) if self.clock else None
         for w in self.w.values():
-            if w["type"] in ("training", "inference"):
+            if w["type"] == "training":
                 w["obj"].step(t, dt)
+            elif w["type"] == "inference":
+                w["obj"].step(t, dt, utc)
 
     def level(self, i: int) -> float:
         wid, k = self.where[i]
@@ -254,6 +266,7 @@ class Workloads:
                 d.update(state=o.state, phase=o.phase(t), iteration=o.iteration)
             elif w["type"] == "inference":
                 d.update(state=o.state, load_pct=o.p["load_pct"], model=o.p["model"],
+                         traffic=o.traffic.describe() if o.traffic else None,
                          capacity_rps=o.capacity_rps() * o.racks, **{k: round(v, 3) for k, v in o.m.items()})
             else:
                 d.update(state="idle")

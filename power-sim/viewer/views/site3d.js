@@ -4,6 +4,7 @@
 
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { componentPanel } from '../ui/component.js';
 
 const $ = (s) => document.querySelector(s);
 const API = 'api/live';
@@ -386,6 +387,7 @@ function leaveRack() {
 
 // ── navigation ──────────────────────────────────────────────────────────────
 function goTo(path, sel = null) {
+  S.model = null;
   if (S.rack) { S.rack = null; rackGroup.visible = false; rackGroup.clear(); siteGroup.visible = true; }
   if (S.glb) toggleGlb(false);
   S.path = path;
@@ -555,9 +557,25 @@ function areaStats(n) {
   }
   return { racks, dc, max, wl, states, blocks: [...new Set(rs.map((r) => S.rackDef.get(r.rack)?.block).filter((b) => b != null))] };
 }
+// a component's electrical model, in the panel (same view as the live page's Model tab)
+function openModel(id) { S.model = id; panel(); }
+const liveLink = (hash, text) => `<a class="lnk" href="live.html#${hash}">${text}</a>`;
+function modelPanel(P) {
+  if (!P.querySelector('#cmp-host')) {
+    P.innerHTML = `<p><button id="model-back">‹ Back</button> <span id="model-live"></span></p><div id="cmp-host"></div>`;
+    $('#model-back').onclick = () => { S.model = null; panel(); };
+    S.cp = componentPanel($('#cmp-host'), { api: API, onLink: openModel,
+      onRack: (rid) => { location.href = `live.html#tab=rack&rack=${encodeURIComponent(rid)}`; } });
+  }
+  $('#model-live').innerHTML = liveLink(`tab=model&asset=${encodeURIComponent(S.model)}`, 'Open on the live site');
+  S.cp.open(S.model);
+}
 function panel() {
   crumbs();
   const P = $('#panel');
+  P.classList.toggle('wide', !!S.model);
+  if (S.model) return modelPanel(P);
+  if (S.cp?.id) S.cp.close();
   const gpr = S.topo.rack_inside.gpus;
   if (S.rack) return rackPanel(P);
   const n = S.sel?.node || focus();
@@ -596,7 +614,9 @@ function panel() {
     if (def) h += row('Maximum / idle', `${fix(def.max_kw)} / ${fix(def.idle_kw, 1)} kW`) + row('Block', fix(def.block));
     h += row('GPUs', fix(gpr)) + '</table>';
     if ((n.count || 1) > 1) h += `<p class="note">The simulation lumps these ${fix(n.count)} racks: they run in lock-step, so every rack in the group shows the same readings. Positions in the group are arranged, not surveyed.</p>`;
-    h += '<button id="open-rack">Inside this rack: trays and GPUs</button>';
+    h += '<p><button id="open-rack">Inside this rack: trays and GPUs</button></p>'
+      + `<p><button data-model="${esc(n.rack)}/shelves">Power shelf electrical model</button></p>`
+      + `<p class="k">${liveLink(`tab=rack&rack=${encodeURIComponent(n.rack)}`, 'This rack on the live site: feeds, shelves, GPUs')}</p>`;
   } else {
     const a = n.asset && S.assets[n.asset];
     const t = n.asset && S.nodeInfo.get(n.asset);
@@ -609,11 +629,13 @@ function panel() {
       if (a[7] != null) h += row('Battery charge', `${fix(a[7], 1)} %`);
     } else if (n.asset) h += row('Live data', 'waiting…');
     h += '</table>';
+    if (t) h += `<p><button data-model="${esc(n.asset)}">Electrical model: equations, curve, trace</button></p>`;
   }
   if (n.h_src) h += `<p class="est">Height: ${esc(n.h_src)}</p>`;
   h += `<p class="note">${esc(S.M.basis)}</p>`;
   h += `<p class="k">Model files (FreeCAD): <a href="${API}/model3d/site.FCStd">FCStd</a> · <a href="${API}/model3d/site.step">STEP</a> · <a href="${API}/model3d/site.glb">GLB</a></p>`;
   P.innerHTML = h;
+  P.querySelectorAll('[data-model]').forEach((b) => { b.onclick = () => openModel(b.dataset.model); });
   const ob = $('#open-rack');
   if (ob) ob.onclick = () => enterRack(S.sel.node, S.sel.unit);
 }
@@ -641,6 +663,12 @@ function rackPanel(P) {
       + row('Workload', esc(d.workload?.label || d.workload?.id || '–'))
       + Object.entries(d.parts_kw || {}).map(([k, v]) => row(`  ${k.replace('_', ' ')}`, kw(v))).join('') + '</table>';
     h += `<p class="k">Tap a compute tray to zoom in, then a GPU. ${fix(inside.trays)} compute trays, ${fix(inside.switch_trays)} switch trays, ${fix(d.shelves?.length)} power shelves.</p>`;
+    h += `<h3 class="sub">Power shelves <button data-model="${esc(R.node.rack)}/shelves">model</button></h3><table>`
+      + (d.shelves || []).map((x) => row(x.id.split('-').pop(), `${fix(x.in_kw, 2)} → ${fix(x.out_kw, 2)} kW · ${fix(x.eff_pct, 2)} %`)).join('') + '</table>';
+    h += '<h3 class="sub">AC feeds</h3><table>'
+      + (d.feeds || []).map((f) => `<tr><td><a class="lnk" data-model="${esc(f.busway_node)}">${esc(f.id.split('-').pop())} · ${esc(f.busway)}</a></td><td>${fix(f.v, 1)} V · ${fix(f.a, 1)} A · ${fix(f.load_pct, 0)} %</td></tr>`).join('') + '</table>';
+    h += `<h3 class="sub">Fed from</h3><p class="k">${(d.upstream || []).map((u) => `<a class="lnk" data-model="${esc(u)}">${esc(u)}</a>`).join(' · ')}</p>`;
+    h += `<p class="k">${liveLink(`tab=rack&rack=${encodeURIComponent(R.node.rack)}`, 'This rack on the live site')}</p>`;
   }
   const tray = R.tray ?? (R.gpu != null ? R.gpus[R.gpu].tray : null);
   if (tray != null) {
@@ -656,6 +684,7 @@ function rackPanel(P) {
   h += `<p class="est">Tray layout and exploded spacing are drawn for reading, not to scale. ${esc(inside.basis)}</p>`;
   if ((R.node.count || 1) > 1) h += `<p class="note">One of ${fix(R.node.count)} lumped racks: all show the simulated rack ${esc(R.node.rack)}.</p>`;
   P.innerHTML = h;
+  P.querySelectorAll('[data-model]').forEach((b) => { b.onclick = () => openModel(b.dataset.model); });
   P.querySelectorAll('[data-gpu]').forEach((b) => { b.onclick = () => { R.gpu = +b.dataset.gpu; setTray(R.gpus[R.gpu].tray); rackColours(); render(); }; });
 }
 

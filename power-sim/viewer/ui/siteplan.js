@@ -109,6 +109,14 @@ export function sitePlan(host, plan, { actions = [], onPath = () => {} } = {}) {
           const t = el('text', { x: x + 0.2 * fs, y: y - 0.35 * fs, 'font-size': fs, class: 'sp-area-label' }, grp);
           t.textContent = n.label;
           if (n.w * pxPerM > 150) sub = el('tspan', { class: 'sp-area-sub', dx: fs * 0.6, 'font-size': fs * 0.85 }, t);
+        } else if (depth === 2 && n.w * pxPerM >= 9 && n.h * pxPerM >= 40) {
+          // a narrow area inside a building (a bay, a block): its short name up the middle, so the blocks
+          // can be told apart and tapped from the site view
+          const px = Math.min(11, n.w * pxPerM * 0.75), f = px / pxPerM;
+          const cx = x + n.w / 2, cy = y + Math.min(n.h / 2, (n.label.split(' · ')[0].length * f * 0.7) + f);
+          const t = el('text', { x: cx, y: cy + f * 0.35, 'font-size': f, 'text-anchor': 'middle', class: 'sp-area-tag',
+            transform: `rotate(-90 ${cx} ${cy})` }, grp);
+          t.textContent = n.label.split(' · ')[0];
         }
         el('title', {}, grp).textContent = `${n.label}: tap to open`;
         if (depth > 0) {
@@ -122,7 +130,8 @@ export function sitePlan(host, plan, { actions = [], onPath = () => {} } = {}) {
       const r = el('rect', { x, y, width: n.w, height: n.h, rx: Math.min(n.w, n.h) * 0.08 }, grp);
       // A label only where it reads at 8 px or more; tall narrow boxes (racks) carry it sideways.
       const len = Math.max(3, n.label.length), tall = n.h > n.w * 1.5;
-      const fs = tall ? Math.min(n.w * 0.45, (n.h * 1.6) / len) : Math.min(n.h * 0.4, (n.w * 1.6) / len);
+      // ~0.62 em per character in the UI font, with a margin either side, so neighbours never overlap
+      const fs = tall ? Math.min(n.w * 0.45, (n.h * 1.3) / len) : Math.min(n.h * 0.4, (n.w * 1.3) / len);
       if (fs * pxPerM >= 8) {
         const cx = x + n.w / 2, cy = y + n.h / 2;
         const t = el('text', { x: cx, y: cy + fs * 0.35, 'font-size': fs, 'text-anchor': 'middle',

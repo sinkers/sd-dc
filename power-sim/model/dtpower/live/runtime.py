@@ -19,15 +19,18 @@ commands (start, checkpoint, fail a GPU, stop).
 
 from __future__ import annotations
 
+import datetime as dt
 import math
 import threading
 import time
 from collections import deque
+from zoneinfo import ZoneInfo
 
 from ..components.power_shelf import PowerShelf
 from ..components.supply import Supply
 from ..components.ups import UPS
 from . import rack as rackmod
+from .component import Watch, describe as describe_component
 from .electrical import SQRT3, Electrical
 from .graph import SiteGraph
 from .job import LiveJob
@@ -62,8 +65,12 @@ class LiveSite:
         # the site's own defaults (its graph's profile), then the caller's settings
         self.p = {**DEFAULTS, **self.g.profile.get("live", {}), **(params or {})}
         self.el = Electrical(self.g)
+        self.watch = Watch()      # traces for the components someone has open
         self.t = 0.0
         self.lock = threading.RLock()
+        # the site clock: UTC at t = 0 (settings "clock_utc", ISO), else the wall clock now
+        cu = self.p.get("clock_utc")
+        self.clock0 = (dt.datetime.fromisoformat(cu) if cu else dt.datetime.now(dt.timezone.utc)).astimezone(dt.timezone.utc)
         # what each pod runs: a starting scenario (scenarios.py, or the site profile's own)
         self.load_scenario(self.p.get("scenario"), announce=False, start=False)
         self.shelves = [PowerShelf({"racks": 1, "shelves_per_rack": r["shelves"],
@@ -138,6 +145,7 @@ class LiveSite:
             blocks = sorted({r["block"] for r in self.g.racks})
             spec, self.scenario = expand(cat[name], blocks), name
         self.wl = Workloads(self.g.racks, self.g.count, self._job_params(), spec)
+        self.wl.clock = self.utc
         self._logs_seen: dict[int, tuple] = {}      # workload object -> the last log entry copied
         self._to_start = [s["id"] for s in spec if s.get("start")]
         if start:
@@ -146,12 +154,19 @@ class LiveSite:
             self.event(f"scenario: {self.scenarios()[name]['label']}" if self.scenario else "workloads from the site profile")
             self._workload_logs()
 
+    def utc(self, t: float | None = None) -> dt.datetime:
+        return self.clock0 + dt.timedelta(seconds=self.t if t is None else t)
+
     def _start_scenario(self) -> None:
         for wid in self._to_start:
             w = self.wl.w.get(wid)
             if w and w.get("obj") is not None:
                 w["obj"].start(self.t)
         self._to_start = []
+
+    def _local_str(self) -> str:
+        tzn = self.g.profile.get("live", {}).get("tz", "UTC")
+        return self.utc().astimezone(ZoneInfo(tzn)).strftime("%a %H:%M ") + tzn
 
     @property
     def job(self) -> LiveJob:
@@ -249,6 +264,21 @@ class LiveSite:
             elif cmd == "surge":
                 for w in self.wl.of_kind("inference", wid):
                     w["obj"].set_surge(t, float(a.get("pct", 50)), float(a.get("duration_s", 60)))
+            elif cmd == "clock":            # jump the site clock: {"utc": ISO} or {"local_hour": 14.5}
+                try:
+                    if a.get("utc"):
+                        new = dt.datetime.fromisoformat(a["utc"]).astimezone(dt.timezone.utc)
+                    else:
+                        tz = ZoneInfo(self.g.profile.get("live", {}).get("tz", "UTC"))
+                        loc = self.utc().astimezone(tz)
+                        h = float(a.get("local_hour", 12)) % 24
+                        new = loc.replace(hour=int(h), minute=int(h % 1 * 60), second=0, microsecond=0)
+                        new = new.astimezone(dt.timezone.utc)
+                except (ValueError, KeyError) as e:
+                    return {"ok": False, "error": str(e)}
+                self.clock0 = new - dt.timedelta(seconds=self.t)
+                self.event(f"site clock set to {self._local_str()}")
+                return {"ok": True}
             elif cmd == "scenario":
                 try:
                     self.load_scenario(a.get("name"))
@@ -426,6 +456,7 @@ class LiveSite:
             if self.t >= self._next_hist:
                 self._next_hist = self.t + 1 / HISTORY_HZ
                 self.history.append(self._hist_row(grid_kw))
+            self.watch.sample(self)
 
     def _tap_changers(self, dt: float) -> None:
         """On-load tap changers: one 1.25 % step after the 11 kV bus has been out of a
@@ -498,6 +529,8 @@ class LiveSite:
                 "pue": p / it if it else None,
                 "workloads": self.wl.summary(self.t, self.rack_dc, rackmod.GPUS),
                 "scenario": self.scenario,
+                "clock": {"utc": self.utc().isoformat(timespec="seconds"), "local": self._local_str(),
+                          "tz": self.g.profile.get("live", {}).get("tz", "UTC")},
                 "scenarios": [{"id": k, "label": v.get("label", k), "note": v.get("note", "")}
                               for k, v in self.scenarios().items()],
                 "blocks": blocks,
@@ -555,6 +588,10 @@ class LiveSite:
             d["workload"] = {"id": wid, "type": w["type"], "label": w["label"]}
             d["upstream"] = sorted({u for f in self.g.racks[i]["feeds"] for u in [f["node"], *self.g.upstream(f["node"])]})
             return d
+
+    def component(self, cid: str) -> dict:
+        """One component's model, parameters, state, characteristic curve and trace (component.py)."""
+        return describe_component(self, cid)
 
     def rollup(self, level: str) -> dict:
         """Totals at a zoom level: site | block | hall | row | group."""
