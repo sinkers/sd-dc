@@ -2,6 +2,7 @@
 
     python3 tools/fetch_isd.py                 # every station in climates/stations.json
     python3 tools/fetch_isd.py singapore perth # some of them
+    python3 tools/fetch_isd.py --dir <folder>  # another stations.json and output folder (e.g. a private one)
 
 For each station: download the ISD-Lite files covering its local years (UTC
 files either side, so a local year is whole), parse dry bulb, dew point and
@@ -140,6 +141,9 @@ def build(st: dict, years: list[int]) -> tuple[list, dict]:
 
 
 def main(argv: list[str]) -> int:
+    global CLIM
+    if argv[:1] == ["--dir"]:
+        CLIM, argv = Path(argv[1]).resolve(), argv[2:]
     cfg = json.loads((CLIM / "stations.json").read_text())
     years = cfg["years"]
     for st in cfg["stations"]:

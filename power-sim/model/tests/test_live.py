@@ -206,3 +206,72 @@ def test_losing_a_grid_transformer_closes_the_bus_coupler(site):
     site.command("restore_tx")
     run(site, 2)
     assert site.assets(["TX-HV-B"])["TX-HV-B"][0] > 0
+
+
+def test_rack_detail_losses_stay_positive_while_the_shelf_store_gives(site):
+    """AC in may sit below DC out while the capacitor store covers a rising edge;
+    the drill-down must report that as store power, not as a negative loss."""
+    site.command("start")
+    rid = site.g.racks[0]["id"]
+    seen_store = False
+    for _ in range(round(30 / DT)):
+        site.step()
+        d = site.rack(rid)
+        assert d["loss_kw"] >= 0
+        assert d["ac_kw"] == pytest.approx(d["dc_kw"] - d["store_kw"] + d["loss_kw"], abs=1e-6)
+        assert all(sh["eff_pct"] <= 100 for sh in d["shelves"])
+        seen_store |= d["store_kw"] > 0.05 and d["ac_kw"] < d["dc_kw"]
+    assert seen_store, "expected the store to carry part of a rising edge"
+
+
+def test_scenario_split_gives_every_workload_a_pod_and_uses_every_pod():
+    from dtpower.live.scenarios import BUILTIN, expand
+    for n in (1, 3, 4, 36):
+        blocks = list(range(1, n + 1))
+        for name, sc in BUILTIN.items():
+            ws = expand(sc, blocks)
+            got = [b for w in ws for b in w["blocks"]]
+            assert sorted(got) == blocks, (name, n)
+            if n >= len(sc["workloads"]):
+                assert len(ws) == len(sc["workloads"]), (name, n)
+
+
+def test_mixed_scenario_runs_training_and_serving_side_by_side():
+    s = LiveSite(params={"scenario": "mixed"})
+    for _ in range(int(40 / s.p["dt_s"])):
+        s.step()
+    m = s.summary()
+    states = {w["type"]: w["state"] for w in m["workloads"]}
+    assert m["scenario"] == "mixed"
+    assert states == {"training": "train", "inference": "serving", "idle": "idle"}
+    assert {x["id"] for x in m["scenarios"]} >= {"training", "mixed", "inference"}
+    assert s.command("scenario", name="inference")["ok"]
+    assert {w["type"] for w in s.summary()["workloads"]} == {"inference"}
+    assert not s.command("scenario", name="no-such")["ok"]
+
+
+def test_traffic_follows_the_users_local_day_and_a_second_region_widens_the_peak():
+    import datetime as dt
+    from zoneinfo import ZoneInfo
+    from dtpower.live.traffic import Traffic
+    syd = ZoneInfo("Australia/Sydney")
+    def day(tr, d=22):
+        return [tr.multiplier(dt.datetime(2026, 12, d, h, 30, tzinfo=syd)) for h in range(24)]
+    au, mix = day(Traffic("office", "au")), day(Traffic("office", {"au": 0.5, "sea": 0.5}))
+    assert max(au) <= 1.0 + 1e-9 and max(mix) <= 1.0 + 1e-9
+    assert 12 <= au.index(max(au)) <= 16 and au[3] < 0.2 * max(au)        # afternoon peak, quiet night
+    assert mix[19] > au[19] + 0.2                                           # SE Asia keeps the evening busy
+    assert max(day(Traffic("office", "au"), 27)) < 0.5                      # Sunday is far quieter
+    assert min(day(Traffic("global-chat"))) > 0.4                           # multi-region: flat
+
+
+def test_a_chat_pool_draws_less_at_night_than_in_the_afternoon():
+    def pool_kw(hour):
+        s = LiveSite(params={"scenario": "inference", "clock_utc": f"2026-12-22T{hour:02d}:00:00+11:00"})
+        for _ in range(int(30 / s.p["dt_s"])):
+            s.step()
+        w = next(w for w in s.summary()["workloads"] if w["id"] == "vllm-1")
+        return w["dc_kw"], w["traffic_pct"]
+    (night, tn), (day, td) = pool_kw(3), pool_kw(14)
+    assert tn < 25 < 80 < td
+    assert night < 0.8 * day

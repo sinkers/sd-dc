@@ -69,6 +69,11 @@ def detail(rack: dict, dc_kw: float, ac_kw: float, shelf, feed_v: list[float], s
     n_sh = rack["shelves"]
     shelf_out = dc_kw / n_sh
     shelf_in = ac_kw / n_sh
+    # The shelves' capacitor stores give (+) or take (-) DC power, so AC in can sit
+    # below DC out on a rising edge. Losses are the PSUs' conversion loss, not ac - dc.
+    store_kw = getattr(shelf, "store_kw", 0.0) if shelf is not None else 0.0
+    loss_kw = max(0.0, ac_kw - (dc_kw - store_kw)) if ac_kw > 0 else 0.0
+    psu_out = (dc_kw - store_kw) / n_sh
     shelf_rated = rack["psus_per_shelf"] * rack["psu_kw"]
     i_bus = dc_kw * 1000 / DC_V
     feeds, k = [], 0
@@ -81,7 +86,8 @@ def detail(rack: dict, dc_kw: float, ac_kw: float, shelf, feed_v: list[float], s
                           "shelf_u": f["shelf_u"][j] if j < len(f["shelf_u"]) else None})
             k += 1
     shelves = [{"id": f"{rack['id']}-PS{s + 1}", "in_kw": shelf_in, "out_kw": shelf_out,
-                "eff_pct": 100 * shelf_out / shelf_in if shelf_in > 0 else 0.0,
+                "psu_out_kw": psu_out, "store_kw": store_kw / n_sh,
+                "eff_pct": 100 * psu_out / shelf_in if shelf_in > 0 else 0.0,
                 "load_pct": 100 * shelf_out / shelf_rated, "rated_kw": shelf_rated,
                 "out_v": DC_V, "out_a": shelf_out * 1000 / DC_V,
                 "store_pct": shelf.snapshot().get("store_pct") if shelf is not None else None}
@@ -109,6 +115,6 @@ def detail(rack: dict, dc_kw: float, ac_kw: float, shelf, feed_v: list[float], s
         kw = PARTS["switch_tray"][1] + PARTS["switch_tray"][2] * x
         trays.append({"id": f"{rack['id']}-S{s + 1}", "kind": "nvlink_switch", "kw": kw, "v": DC_V,
                       "a": kw * 1000 / DC_V})
-    return {"id": rack["id"], "dc_kw": dc_kw, "ac_kw": ac_kw, "loss_kw": ac_kw - dc_kw, "busbar_v": DC_V,
+    return {"id": rack["id"], "dc_kw": dc_kw, "ac_kw": ac_kw, "loss_kw": loss_kw, "store_kw": store_kw, "busbar_v": DC_V,
             "busbar_a": i_bus, "x": x, "parts_kw": parts, "feeds": feeds, "shelves": shelves, "trays": trays,
             "gpus": gpus, "basis": BASIS}

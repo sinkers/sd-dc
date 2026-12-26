@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Power Sim: 40 MW site, live</title>
+<title>Power Sim: live site</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Condensed:wght@500;600&family=JetBrains+Mono:wght@400;500;600&display=swap">
@@ -14,35 +14,60 @@
 <header class="bar">
   <div class="bar-inner">
     <div class="title">
-      <h1>40 MW site, live</h1>
-      <span class="sub">Four RD110 blocks, 192 GB300 NVL72 racks, one training job</span>
+      <h1 id="site-title">Live site</h1>
+      <span class="sub" id="site-sub">Loading…</span>
     </div>
     <span class="grow"></span>
     <span class="fold-all-bar" data-collapse-all></span>
     <span id="clock" class="status"></span>
+    <a href="3d.html" class="sub">3D</a>
     <a href="site.html" class="sub">A year on the Tasmanian grid</a>
   </div>
 </header>
 <div class="lv-kpis" id="kpis"></div>
 <main class="lv">
   <aside>
-    <h3>Training job</h3>
+    <h3 data-info="These buttons drive every training job at once; each job in Pods and workloads has its own.
+
+A job is a state machine: idle, init (loading weights), train, checkpoint, failed. While it trains, each rack follows the TrainingJob component&#x27;s iteration waveform: compute near full power, a communication dip, an optimizer step. One iteration takes 2 s by default. Its racks sit in 8 phase groups, in lock-step unless desync is set. A failed GPU stops every GPU in its job until the restart from the last checkpoint.">Training jobs (all)</h3>
     <div class="btns" id="job-btns">
       <button data-cmd="start">Start</button>
       <button data-cmd="checkpoint">Checkpoint</button>
       <button data-cmd="fail" class="warn">Fail a GPU</button>
       <button data-cmd="stop">Stop</button>
     </div>
-    <h3>Grid</h3>
+    <h3 data-info="A pod is one block of the site (an RD110 block, a Hypercube). Every pod runs one workload: a training job, a vLLM inference pool, or nothing (idle at the rack&#x27;s idle power). Move pods between workloads under Assign pods.
+
+A starting scenario replaces every workload with a mix (all training, training with serving and idle pods, two training jobs, an inference fleet, early ramp-up) and starts what it runs. The mixes are illustrative, not measured fleet data.
+
+Inference pools follow a measured time-of-day curve in their users' time zones: office hours (Azure LLM inference trace 2024, code service), API/batch (BurstGPT) or a global chat service (Azure, conversation service). A pool serving Australia and South-East Asia adds the curves at each zone's local hour. The offered-load slider is the load at the busiest hour of the week. Region user shares are estimates. The site clock runs from real time; jump it to see another hour.
+
+vLLM inference is one aggregate per pool, stepped every 50 ms. Requests arrive as a Poisson stream at the offered load (% of the pool&#x27;s sustainable rate), with a slow random swing and optional surges. Prompts queue for prefill, then decode with continuous batching up to max_num_seqs. Rack power = idle + (max − idle) × (prefill share × 0.95 + decode share × 0.65). TTFT = queue wait + prefill time, and ITL comes from the batch size.
+
+Throughput and power figures per rack are estimates (70B-class model, FP8, TP8, 9 engines per NVL72). Replace them with a measured vllm bench serve run before quoting them.">Pods and workloads</h3>
+    <label class="field"><span>Starting scenario</span>
+      <select id="scenario"></select></label>
+    <p id="scenario-note" class="note"></p>
+    <div class="btns"><button id="scenario-go">Load scenario</button></div>
+    <label class="field"><span id="site-clock">Site clock</span>
+      <select id="clock-hour"></select></label>
+    <div class="btns"><button id="clock-go">Jump to that hour</button></div>
+    <div id="workloads" class="wl"></div>
+    <details class="wl-pods"><summary>Assign pods</summary><div id="pod-assign"></div></details>
+    <h3 data-info="Sag: the supply voltage drops to the residual for the duration. The UPS rides through on battery and the racks see nothing.
+
+Trip: the named intake transformer opens. The normally open MV coupler or alternative incomer closes, and the next transformer carries both sections; its loading shows in All assets.
+
+Replay: a recorded Tasmanian frequency event (AEMO high-speed data) is played in real time from 20 s before its lowest point. Below the trigger frequency, the UPS batteries give fast frequency response, rising linearly to full at the full-response frequency.">Grid</h3>
     <div class="btns">
       <button data-cmd="sag" data-args='{"residual_pct":70,"duration_ms":150}'>Sag to 70 %, 150 ms</button>
-      <button data-cmd="trip_tx" data-args='{"tx":"TX-HV-B"}' class="warn">Trip TX-HV-B</button>
+      <button id="trip-btn" data-cmd="trip_tx" data-args='{"tx":"TX-HV-B"}' class="warn">Trip TX-HV-B</button>
       <button data-cmd="restore_tx">Restore intake</button>
     </div>
     <label class="field"><span>Recorded Tasmanian frequency event</span>
       <select id="freq-event"></select></label>
     <div class="btns"><button id="freq-go">Replay it</button></div>
-    <h3>Smoothing</h3>
+    <h3 data-info="Three layers that keep the training swing off the grid, each from its own component. GPU: a power floor and ramp limits in the GPU firmware (TrainingJob settings). Power shelf: energy storage inside the shelves (PowerShelf component). UPS: input smoothing that serves the fast part of the swing from battery (UPS component).">Smoothing</h3>
     <label class="tog"><input type="checkbox" data-set="gpu_smoothing"> GPU floor and ramp limits</label>
     <label class="tog"><input type="checkbox" data-set="shelf_storage"> Power-shelf energy storage</label>
     <label class="tog"><input type="checkbox" data-set="ups_smoothing"> UPS input smoothing</label>
@@ -64,14 +89,23 @@
       <button data-tab="rack">Rack</button>
       <button data-tab="sld">SLD</button>
       <button data-tab="assets">All assets</button>
+      <button data-tab="model">Model</button>
     </nav>
     <section class="panel tab" id="tab-site">
-      <h2>Grid connection</h2>
+      <h2 data-info="The site as a one-line, traced from the site file: grid supplies, intake transformers, MV boards, the blocks each board feeds, and site-level (house) generators. Block generators sit on each block&#x27;s LV board as its standby source: in the simulation they stay on standby, because the UPS batteries carry a grid sag and a transformer trip is covered by the normally open coupler or alternative incomer.
+
+Live values come from the same 50 ms load flow as every other panel: MW through each transformer and its loading against its rating, each board&#x27;s MW and voltage. A tripped transformer turns red, and the transformer that picks up its section shows its new loading.">Site overview: grid connection</h2>
+      <div id="overview" class="overview"></div>
+      <h2 data-info="Read from the site file this server loaded: racks counted per block (lumped racks by their count), the scalable units (clusters) inside each block, and each block&#x27;s GPU count and rack nameplate. Max IT is racks × rack max kW, at full power with nothing capped. The workload column shows what each block runs now.">Blocks and clusters</h2>
+      <div class="sizes" id="sizes"></div>
+      <h2 data-info="Each step is 50 ms of site time. (1) Every workload sets each rack&#x27;s DC power. (2) Each rack&#x27;s power shelves turn that into AC input, with their loss curve and any stored energy. (3) The cooling plant follows the heat with a 30 s lag, spread over the plant by rating. (4) A backward sweep adds load up the electrical tree, and each UPS steps with its own model, including frequency response. (5) A forward sweep sets voltages down the tree, from the grid&#x27;s impedance and each transformer&#x27;s.
+
+Identical racks in lock-step are held once and weighted by their count, so a 340 MW site still runs in real time. The traces show the last 10 minutes at 10 Hz.">Grid connection</h2>
       <div class="plot" id="p-grid"></div>
       <div class="plot" id="p-freq"></div>
-      <h2>By block</h2>
+      <h2 data-info="Totals per block (pod) from the same 50 ms step: rack DC power, rack AC input after the shelves, network and storage racks (fixed kW per block), the block&#x27;s cooling plant, and its UPS state of charge and mode. Click a row to open that hall&#x27;s floor.">By block</h2>
       <div class="tbl"><table id="blocks"></table></div>
-      <h2>Where the power goes</h2>
+      <h2 data-info="Every kW the grid supplies this step, by where it ends up: IT (GPUs, CPUs, switches), power-shelf losses, shelf storage charging or discharging, network and storage racks, busway and cable I²R losses, UPS double-conversion losses (from the UPS component&#x27;s loss curve at its loading), transformer losses, and cooling. The rows sum to the grid import, plus the UPS battery when it gives frequency response.">Where the power goes</h2>
       <div class="tbl"><table id="losses"></table></div>
     </section>
     <section class="panel tab" id="tab-layout" hidden>
@@ -82,7 +116,7 @@
     </section>
     <section class="panel tab" id="tab-floor" hidden>
       <h2>Every AI rack, live</h2>
-      <p class="note">Four halls, one per RD110 block, as laid out by dcforge. Colour is rack power, % of 142 kW.
+      <p class="note" id="floor-note">Four halls, one per RD110 block, as laid out by dcforge. Colour is rack power, % of 142 kW.
         Click a rack to open it.</p>
       <div id="floor"></div>
       <div class="tbl"><table id="rollup"></table></div>
@@ -95,6 +129,9 @@
         <span class="note" id="sld-note"></span></div>
       <div id="sld"></div>
     </section>
+    <section class="panel tab" id="tab-model" hidden>
+      <div id="model"></div>
+    </section>
     <section class="panel tab" id="tab-assets" hidden>
       <div class="sld-bar"><input id="filter" placeholder="Filter by id, name or kind"></div>
       <div class="tbl"><table id="assets"></table></div>
@@ -102,6 +139,6 @@
   </div>
 </main>
 <script type="module" src="views/live.js"></script>
-<script type="module">import { collapsible } from './ui/collapse.js'; collapsible(document.body, { narrowFold: 'aside > h3' });</script>
+<script type="module">import { collapsible } from './ui/collapse.js'; import { infoIcons } from './ui/info.js'; infoIcons(); collapsible(document.body, { narrowFold: 'aside > h3' });</script>
 </body>
 </html>

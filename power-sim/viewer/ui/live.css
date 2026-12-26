@@ -1,5 +1,4 @@
 main.lv { max-width: 1440px; margin: 0 auto; padding: 12px 16px 40px; display: grid; gap: 16px; grid-template-columns: 300px minmax(0, 1fr); }
-@media (max-width: 900px) { main.lv { grid-template-columns: 1fr; } }
 .lv aside, .lv section.panel { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 12px 14px; }
 .lv aside { align-self: start; position: sticky; top: 8px; max-height: calc(100vh - 16px); overflow: auto; }
 .lv aside h3 { font: 600 12px/1.2 var(--font-label, sans-serif); text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin: 14px 0 6px; }
@@ -67,3 +66,57 @@ main.lv { max-width: 1440px; margin: 0 auto; padding: 12px 16px 40px; display: g
 .lv #sld g.hl.sel > :not(text):not(title) { stroke-width: .9 !important; }
 .lv #sld g.hl > text { fill: #c44100; }
 .lv a.lnk { color: var(--accent); cursor: pointer; }
+
+.wl .w { border: 1px solid var(--line); border-radius: 6px; padding: 6px 8px; margin: 0 0 6px; }
+.wl .w header { display: flex; justify-content: space-between; gap: 6px; font-weight: 600; }
+.wl .w .meta { color: var(--muted); font-size: 12px; margin: 2px 0 4px; }
+.wl .w dl { display: grid; grid-template-columns: auto 1fr; gap: 1px 8px; margin: 0 0 4px; font-size: 12px; }
+.wl .w dt { color: var(--muted); } .wl .w dd { margin: 0; font-variant-numeric: tabular-nums; }
+.wl .w .btns button { font-size: 12px; padding: 2px 6px; }
+.wl .w input[type=range] { width: 100%; }
+.wl-pods #pod-assign { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 4px; margin-top: 6px; }
+.wl-pods label { font-size: 12px; display: flex; gap: 4px; align-items: center; }
+.wl-pods select { font-size: 12px; max-width: 80px; }
+
+.overview svg.ov { width: 100%; height: auto; display: block; }
+.ov-node rect { fill: var(--panel-2); stroke: var(--line); }
+.ov-node.sup rect { fill: none; stroke: var(--ink); }
+.ov-node.tx rect, .ov-node.board rect { stroke: var(--ink); }
+.ov-node.gen rect { stroke: var(--plant, #6a7); stroke-dasharray: 4 3; }
+.ov-node.trip rect { stroke: var(--alarm); stroke-width: 2; fill: color-mix(in srgb, var(--alarm) 12%, transparent); }
+.ov-node.hot rect { stroke: var(--alarm); stroke-width: 2; }
+.ov-node text { font: 12px var(--font-mono, monospace); fill: var(--ink); }
+.ov-node text.t { font-weight: 600; }
+.ov-node text.l { fill: var(--muted); }
+.ov-node text.live { fill: var(--accent); }
+.ov-edge { fill: none; stroke: var(--ink); stroke-width: 1.5; }
+.ov-edge.open { stroke-dasharray: 6 4; stroke: var(--muted); }
+.ov-cap { font: 11px var(--font-body, sans-serif); fill: var(--muted); }
+
+/* phones */
+@media (max-width: 900px) {
+  main.lv { grid-template-columns: minmax(0, 1fr); padding: 8px 8px 40px; gap: 10px; }
+  .lv aside { position: static; max-height: none; }
+  .lv aside, .lv section.panel { padding: 10px; }
+  .lv-kpis { padding: 0 8px; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+  .lv-kpis .k { padding: 4px 7px; }
+  .lv-kpis .v { font-size: 15px; }
+  .lv-kpis .l { font-size: 10px; }
+  nav.tabs#tabs { position: sticky; top: 0; z-index: 5; background: var(--bg); padding: 4px 0; }
+  #overview { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+  #overview svg { min-width: 760px; }
+}
+.ov-node:not(.grp):not(.gen):hover rect { stroke: var(--accent); stroke-width: 2; }
+.ov-blk { cursor: pointer; }
+.ov-blk rect { fill: #c8ced6; stroke: var(--ink); stroke-width: .6; }
+.ov-blk:hover rect { stroke: var(--accent); stroke-width: 2; }
+.ov-blk text { font: 600 10px var(--font-num, monospace); fill: #10151a; pointer-events: none; }
+.lv .halls.one { grid-template-columns: 1fr; }
+.lv .hall text { fill: var(--ink); font-family: var(--font-num, monospace); pointer-events: none; }
+.lv .hall text.blk { pointer-events: auto; cursor: pointer; fill: var(--accent); font-weight: 600; }
+.lv a.lnk { color: var(--accent); cursor: pointer; text-decoration: none; }
+.lv a.lnk:hover { text-decoration: underline; }
+.lv .hall svg { max-height: 62vh; }
+.lv .halls.one .hall svg { max-width: 720px; }
+.ov-fdr { font: 10px var(--font-num, monospace); fill: var(--muted); }
+.ov-pat { font: 11px var(--font-num, monospace); fill: var(--muted); }

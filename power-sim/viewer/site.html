@@ -3,14 +3,17 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Power Sim: 40 MW site, a year on the Tasmanian grid</title>
+<title>Power Sim: a year on the grid</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Condensed:wght@500;600&family=JetBrains+Mono:wght@400;500;600&display=swap">
 <link rel="stylesheet" href="ui/theme.css">
 <style>
   main.tg { max-width: 1280px; margin: 0 auto; padding: 16px; display: grid; gap: 16px; grid-template-columns: 360px minmax(0, 1fr); }
-  @media (max-width: 900px) { main.tg { grid-template-columns: 1fr; } }
+  .settings-link { display: none; }
+  .tg aside .ctl, .tg aside label { min-width: 0; }
+  .tg aside select, .tg aside input:not([type=checkbox]):not([type=radio]) { max-width: 100%; min-width: 0; box-sizing: border-box; }
+  .tg aside select { width: 100%; }
   .tg aside, .tg section.panel { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 12px 14px; }
   .tg aside h3 { font: 600 13px/1.2 var(--font-label, sans-serif); text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin: 14px 0 6px; }
   .tg aside h3:first-child { margin-top: 0; }
@@ -35,20 +38,26 @@
   .tg .src { font-size: 12px; color: var(--muted); }
   .tg aside .controls { display: flex; flex-direction: column; gap: 8px; }
   .tg aside { align-self: start; }
+  @media (max-width: 900px) {
+    main.tg { grid-template-columns: minmax(0, 1fr); padding: 8px; gap: 10px; }
+    main.tg > aside { order: 2; }             /* results first on a phone; settings below, linked from the header */
+    .tg aside, .tg section.panel { padding: 10px; }
+    .settings-link { display: inline !important; }
+  }
 </style>
 </head>
 <body>
 <header class="bar">
   <div class="bar-inner">
     <div class="title">
-      <h1>40 MW site, a year on the Tasmanian grid</h1>
+      <h1>A year on the grid</h1>
       <span class="sub" id="current-scenario">Loading…</span>
     </div>
     <span class="grow"></span>
     <label class="field-inline" for="scenario"><span>Scenario</span><select id="scenario"></select></label>
     <span class="fold-all-bar" data-collapse-all></span>
     <span id="status" class="status"></span>
-    <a href="live.html" class="sub">Live site</a> <a href="training.html" class="sub">Training run to grid</a>
+    <a href="#tg-settings" class="sub settings-link">Settings</a> <a href="live.html" class="sub">Live site</a> <a href="training.html" class="sub">Training run to grid</a>
   </div>
 </header>
 <main class="tg">
@@ -56,35 +65,51 @@
   <div class="stack">
     <section class="panel"><div class="answer" id="answer"></div><p class="note" id="desc"></p></section>
     <section class="panel">
-      <h2>The site</h2>
+      <h2 data-info="The site&#x27;s counts (blocks, racks, GPUs, UPS units) come from the site profile: the built-in RD110 40 MW site, or the private site file named by DTPOWER_SITE. Settings on the left (racks, rack type, network and storage kW, cooling, UPS mode) re-run the year at once.
+
+IT power at training is one TrainingJob iteration integrated exactly, so this page and the sub-second simulations share their physics. Grid power = IT + power-shelf loss + UPS loss (the UPS component&#x27;s loss curve at its loading) + transformer loss + cooling.">The site</h2>
       <p class="note" id="site"></p>
       <div class="tbl"><table id="site-table"></table></div>
     </section>
     <section class="panel">
-      <h2>What each price response saves and costs over the year</h2>
+      <h2 data-info="The year runs in 5-minute intervals over 12 months of recorded TAS1 spot prices (AEMO dispatch). Each strategy runs over the same prices: flat out; cap GPUs above the cap price (power cap, with the throughput the cap keeps); pause training above the pause price (idle power, no work); shave peaks from the UPS batteries above the shave price, down to the minimum charge, recharging when the price is below it; and all three together.
+
+Net = energy saved minus the value of lost GPU-hours at the setting&#x27;s $/GPU-h. Job interruptions (Poisson, at the failures-per-day setting, each idling the job for the restart time; fixed seed) apply to every strategy alike.
+
+Cooling: flat % of IT, or, when a climate is chosen, an hourly cooling-plant run (dtcool) on that weather station&#x27;s years, as the mean by month and hour of day.">What each price response saves and costs over the year</h2>
       <p class="note">Every strategy runs against the same 365 days of TAS1 5-minute prices and the same job interruptions.
         Saving is against training flat out; lost GPU-hours are valued at the setting on the left.</p>
       <div class="tbl"><table id="strategies"></table></div>
     </section>
     <section class="panel">
-      <h2>Daily cost of power</h2>
+      <h2 data-info="Each day&#x27;s cost and mean MW for each strategy, from the same 5-minute run. Cost = Σ (grid MW × 5 min × the interval&#x27;s TAS1 price).">Daily cost of power</h2>
       <p class="note">Each day's spend, training flat out and with every price response on. The spikes are the days
         the price passed $1,000/MWh.</p>
       <div class="plot" id="daily"></div>
     </section>
+    <section class="panel" id="weather-panel" hidden>
+      <h2 data-info="Recorded hourly air temperature for the same days as the prices, lined up by local (market) hour. The source is named under the heading: a site&#x27;s station record where it covers the year, otherwise ERA5 reanalysis for the station&#x27;s location (a gridded model of the weather, typically within about 1 &#xB0;C of the station).
+When the cooling setting is a recorded year, each hour&#x27;s cooling load is the dtcool cooling-plant model run on that hour&#x27;s dry and wet bulb, so a hot afternoon costs what it did on the day. Below it, on the same days: the site&#x27;s mean grid draw (train flat out, the 5-minute run) and its cooling power (the day&#x27;s mean cooling % of IT at training load); Tasmanian regional demand (AEMO TOTALDEMAND, from the same dispatch files as the prices); and the day&#x27;s mean TAS1 price.">Ambient temperature against site power, demand and price</h2>
+      <p class="note" id="weather-note"></p>
+      <div class="plot" id="weather-t"></div>
+      <div class="plot" id="weather-mw"></div>
+      <div class="plot" id="weather-cool"></div>
+      <div class="plot" id="weather-dem"></div>
+      <div class="plot" id="weather-p"></div>
+    </section>
     <section class="panel">
-      <h2>TAS1 price duration</h2>
+      <h2 data-info="The year&#x27;s 5-minute TAS1 prices sorted high to low, shown up to $400/MWh. Read a threshold (cap, pause or shave price) across to see the share of the year that response acts.">TAS1 price duration</h2>
       <p class="note" id="price-note"></p>
       <div class="plot" id="duration"></div>
       <div class="tbl"><table id="monthly"></table></div>
     </section>
     <section class="panel">
-      <h2>Tasmanian frequency over the year</h2>
+      <h2 data-info="Recorded Tasmanian grid frequency (AEMO high-speed monitoring) over the same year: the daily minimum and maximum. The fast frequency response trigger and full-response frequencies are the settings on the left.">Tasmanian frequency over the year</h2>
       <p class="note" id="freq-note"></p>
       <div class="plot" id="freq-year"></div>
     </section>
     <section class="panel">
-      <h2>The largest frequency events, and what the UPS batteries could do</h2>
+      <h2 data-info="Each of the largest recorded events, run at the data&#x27;s own resolution. Below the trigger frequency the UPS batteries give power, rising linearly to the full response MW at the full-response frequency, ramped at the setting&#x27;s rate. Energy used is the integral over the event, set against the battery energy held above the minimum charge.">The largest frequency events, and what the UPS batteries could do</h2>
       <p class="note">Each recorded event at the data's own resolution. With fast frequency response on, the UPS
         batteries carry part of the IT load as frequency falls below the trigger, so the site's grid draw drops.
         The Galaxy VXL is one-directional: it can stop drawing, not export.</p>
@@ -94,17 +119,17 @@
       <div class="plot" id="event-mw"></div>
     </section>
     <section class="panel">
-      <h2>The training job's own swing, at site scale</h2>
+      <h2 data-info="The sub-second training swing, from the training-grid simulation run for one UPS cell (the racks on one UPS) and multiplied by the number of cells. This is exact while the racks run in lock-step; desync between racks only lowers it. The swing is shown before and after the GPU, power-shelf and UPS smoothing layers.">The training job's own swing, at site scale</h2>
       <p class="note" id="swing-note"></p>
       <div class="tbl"><table id="swing"></table></div>
     </section>
     <section class="panel">
-      <h2>Sources and assumptions</h2>
+      <h2 data-info="Every setting carries its basis in its help text. Prices and frequency are recorded AEMO data in the repository; rack figures come from the rack library (vendor figures where published, estimates labelled).">Sources and assumptions</h2>
       <div class="src" id="sources"></div>
     </section>
   </div>
 </main>
 <script type="module" src="views/site.js"></script>
-<script type="module">import { collapsible } from './ui/collapse.js'; collapsible();</script>
+<script type="module">import { collapsible } from './ui/collapse.js'; import { infoIcons } from './ui/info.js'; infoIcons(); collapsible();</script>
 </body>
 </html>

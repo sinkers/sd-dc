@@ -66,3 +66,24 @@ def test_stream_pushes_frames(base):
                 break
     assert frames[1]["summary"]["t"] >= frames[0]["summary"]["t"]
     assert len(frames[0]["racks"]) == 192 and frames[0]["rack"]["id"] == "H1-C01"
+
+
+def test_component_drill_down_shows_the_model_the_step_uses(base):
+    # a rack's power shelves: the fitted loss curve, its operating point on it, and the store controller
+    sh = get(base, "/api/live/component/H3-C07%2Fshelves")
+    assert sh["kind"] == "power_shelf" and sh["rack"] == "H3-C07"
+    assert any("k0 =" in e["text"] for e in sh["equations"])
+    state = {p["key"]: p["value"] for p in sh["state"]}
+    assert state["ac"] >= state["psu"] > 0 and 90 < state["eff"] < 99
+    x, eff = sh["curve"]["op"]
+    near = min(sh["curve"]["points"], key=lambda p: abs(p[0] - x))
+    assert abs(near[1] - eff) < 0.3                      # the operating point sits on the curve
+    # a transformer and a UPS: their own coefficients; the trace fills once the component is open
+    tx = get(base, "/api/live/component/TX-HV-A")
+    assert tx["kind"] == "transformer" and tx["racks_total"] > 0 and tx["upstream"]
+    ups = next(n["id"] for n in get(base, "/api/live/topology")["nodes"] if n["kind"] == "ups")
+    u = get(base, f"/api/live/component/{ups}")
+    assert u["kind"] == "ups" and u["params"] and u["curve"]["points"]
+    import time
+    time.sleep(1.0)
+    assert len(get(base, "/api/live/component/TX-HV-A")["trace"]["rows"]) > 1

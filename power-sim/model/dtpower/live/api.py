@@ -6,10 +6,12 @@
     GET  /api/live/racks               per AI rack [id, DC kW, AC kW, % of max, lowest feed V, state]
     GET  /api/live/rack/<id>           inside one rack: feeds, shelves, busbar, trays, 72 GPUs
     GET  /api/live/rollup/<level>      totals by site | block | hall | row | group
+    GET  /api/live/model3d             the 3D model (tools/build_site_3d.py); model3d/site.glb|step|FCStd files
     GET  /api/live/history             the last 10 minutes at 10 Hz
     GET  /api/live/stream?...          server-sent events: the views above, pushed at ?hz= (default 4),
                                        chosen by ?assets=1&sheet=..., ?racks=1, ?rack=<id>, ?rollup=<level>
-    POST /api/live/command             {"cmd": start|stop|checkpoint|fail|sag|freq_event|trip_tx|restore_tx, ...}
+    POST /api/live/command             {"cmd": start|stop|checkpoint|fail|sag|freq_event|trip_tx|restore_tx|scenario, ...}
+                                       scenario: {"name": "mixed"} replaces every workload (scenarios.py)
     POST /api/live/configure           {"gpu_smoothing": true, "speed": 2, ...}
     POST /api/live/reset               a fresh site, job not started
 
@@ -59,10 +61,12 @@ def topology() -> dict:
     return {
         "source": g.source, "estimates": g.estimates,
         "nodes": [{k: n.get(k) for k in ("id", "name", "kind", "v_nom", "block", "sheet", "rating", "plant_kw")}
-                  | {"sources": [{"id": s["id"], "conn": s["conn"], "standby": s["standby"]} for s in n["sources"]]}
+                  | {"sources": [{"id": s["id"], "conn": s["conn"], "standby": s["standby"],
+                                  "normally_open": s.get("normally_open", False)} for s in n["sources"]]}
                   for n in (g.nodes[k] for k in g.order)],
         "racks": [{k: r[k] for k in ("id", "hall", "block", "row", "position", "x_mm", "y_mm", "front", "su", "group",
                                      "max_kw", "idle_kw", "shelves")}
+                  | {"count": r.get("count", 1)}
                   | {"feeds": [{"busway": f["busway"], "node": f["node"]} for f in r["feeds"]]} for r in g.racks],
         "support": [{k: s[k] for k in ("id", "hall", "block", "row", "position", "type", "title", "group", "busways")}
                     for s in g.support],
@@ -72,6 +76,7 @@ def topology() -> dict:
         "commands": ["start", "stop", "checkpoint", "fail", "sag", "freq_event", "trip_tx", "restore_tx"],
         "freq_events": _freq_event_names(),
         "plan": _plan(),
+        "view": g.profile.get("view", {}),
     }
 
 
@@ -80,6 +85,39 @@ def _plan() -> dict | None:
     from .graph import DATA
     p = DATA.with_name(DATA.stem + ".plan.json")
     return json.loads(p.read_text()) if p.exists() else None
+
+
+MODEL3D_FILES = {"model3d.json": "application/json", "site.glb": "model/gltf-binary",
+                 "site.step": "model/step", "site.FCStd": "application/zip"}
+
+
+def _model3d_dir():
+    """The 3D model built by tools/build_site_3d.py: <site>.model3d/ beside the site file, or model3d/."""
+    from .graph import DATA
+    for d in (DATA.with_name(DATA.stem + ".model3d"), DATA.parent / "model3d"):
+        if (d / "model3d.json").exists():
+            return d
+    return None
+
+
+def _site_stem() -> str:
+    from .graph import DATA
+    return DATA.stem
+
+
+def _model3d_file(h, name: str) -> None:
+    d = _model3d_dir()
+    if d is None or name not in MODEL3D_FILES or not (d / name).is_file():
+        return h._error(404, "no 3D model: run power-sim/tools/build_site_3d.py")
+    data = (d / name).read_bytes()
+    h.send_response(200)
+    h.send_header("Content-Type", MODEL3D_FILES[name])
+    h.send_header("Content-Length", str(len(data)))
+    h.send_header("Cache-Control", "no-cache")
+    if name != "model3d.json" and name != "site.glb":
+        h.send_header("Content-Disposition", f'attachment; filename="{_site_stem()}-{name}"')
+    h.end_headers()
+    h.wfile.write(data)
 
 
 def _freq_event_names() -> list:
@@ -121,8 +159,15 @@ def get(h, path: str, query: str) -> None:
             return h._json(s.racks())
         if sub.startswith("rack/"):
             return h._json(s.rack(sub.split("/", 1)[1]))
+        if sub.startswith("component/"):
+            from urllib.parse import unquote
+            return h._json(s.component(unquote(sub.split("/", 1)[1])))
         if sub.startswith("rollup/"):
             return h._json(s.rollup(sub.split("/", 1)[1]))
+        if sub == "model3d":
+            return _model3d_file(h, "model3d.json")
+        if sub.startswith("model3d/"):
+            return _model3d_file(h, sub.split("/", 1)[1])
         if sub == "history":
             return h._json({"columns": ["t", "grid_kw", "gpu_dc_kw", "rack_ac_kw", "mech_kw", "freq_hz", "ffr_kw",
                                         "v_11kv_a", "job"], "rows": list(s.history)})
