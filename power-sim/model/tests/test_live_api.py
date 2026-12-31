@@ -87,3 +87,11 @@ def test_component_drill_down_shows_the_model_the_step_uses(base):
     import time
     time.sleep(1.0)
     assert len(get(base, "/api/live/component/TX-HV-A")["trace"]["rows"]) > 1
+
+
+def test_hall_view_over_http(base):
+    h = get(base, "/api/live/hall/H1")
+    assert h["hall"] == "H1" and len(h["racks"]) == 48
+    assert {"cdus", "fan_walls", "busways", "workloads", "totals", "basis"} <= set(h)
+    with pytest.raises(urllib.error.HTTPError):
+        get(base, "/api/live/hall/H9")

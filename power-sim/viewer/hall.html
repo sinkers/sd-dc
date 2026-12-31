@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Power Sim: AI hall, live</title>
+<meta name="description" content="One AI hall in 3D with the live load on it: what each rack is running, the power it draws, the heat it puts into the coolant and air, and its network traffic.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Condensed:wght@500;600&family=JetBrains+Mono:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="ui/theme.css">
+<style>
+  html, body { height: 100%; }
+  body { margin: 0; display: flex; flex-direction: column; background: #dfe3e6; color: var(--ink); font-family: var(--font-ui); }
+  .hall { flex: 1; display: flex; min-height: 0; }
+  .stage { position: relative; flex: 1; min-width: 0; touch-action: none; overflow: hidden; }
+  .stage canvas { display: block; width: 100%; height: 100%; }
+  .card { position: absolute; z-index: 3; background: rgba(22, 30, 36, .88); color: #e9eef1; border-radius: 10px;
+    box-shadow: 0 6px 24px rgba(0,0,0,.18); backdrop-filter: blur(6px); }
+  .brand { left: 14px; top: 14px; padding: 12px 16px; max-width: 330px; }
+  .brand h1 { font: 600 20px var(--font-label); margin: 0; color: #7ee0b5; letter-spacing: .01em; }
+  .brand p { margin: 4px 0 0; font-size: 13px; color: #b9c6cd; line-height: 1.35; }
+  .brand .hallpick { margin-top: 8px; display: flex; gap: 4px; flex-wrap: wrap; }
+  .chip { font: 500 12px var(--font-ui); border: 1px solid #44525b; background: transparent; color: #d6dee3; border-radius: 14px;
+    padding: 4px 10px; cursor: pointer; }
+  .chip[aria-pressed="true"] { background: #7ee0b5; color: #10201a; border-color: #7ee0b5; }
+  .layers { right: 14px; top: 14px; padding: 10px 12px; width: 210px; }
+  .layers h2 { font: 600 11px var(--font-label); text-transform: uppercase; letter-spacing: .08em; color: #9fb0b9; margin: 0 0 6px; }
+  .layers label { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 13px; padding: 4px 0; cursor: pointer; }
+  .layers label span.sw { width: 30px; height: 16px; border-radius: 8px; background: #46535b; position: relative; flex: none; transition: background .15s; }
+  .layers label span.sw::after { content: ""; position: absolute; left: 2px; top: 2px; width: 12px; height: 12px; border-radius: 50%; background: #e9eef1; transition: left .15s; }
+  .layers input { display: none; }
+  .layers input:checked + span.sw { background: #36b37e; }
+  .layers input:checked + span.sw::after { left: 16px; }
+  .layers .colour { margin-top: 8px; border-top: 1px solid #39454c; padding-top: 8px; }
+  .layers select { width: 100%; font: inherit; font-size: 13px; background: #2a353c; color: #e9eef1; border: 1px solid #44525b; border-radius: 6px; padding: 4px; }
+  .legend { right: 14px; bottom: 60px; padding: 8px 10px; font-size: 11px; width: 210px; }
+  .legend .ramp { height: 8px; border-radius: 3px; margin: 4px 0 2px; }
+  .legend .row { display: flex; justify-content: space-between; color: #9fb0b9; font-family: var(--font-num); }
+  .legend .keys { display: flex; flex-wrap: wrap; gap: 4px 10px; margin-top: 4px; }
+  .legend .keys i { display: inline-block; width: 9px; height: 9px; border-radius: 2px; margin-right: 4px; vertical-align: -1px; }
+  .toolbar { left: 50%; transform: translateX(-50%); bottom: 12px; padding: 6px; display: flex; gap: 4px; }
+  .toolbar button { font: 500 13px var(--font-ui); background: transparent; color: #d6dee3; border: 0; border-radius: 6px; padding: 7px 11px; cursor: pointer; }
+  .toolbar button:hover { background: #33414a; }
+  .toolbar button[aria-pressed="true"] { background: #7ee0b5; color: #10201a; }
+  .caption { left: 50%; transform: translateX(-50%); bottom: 64px; padding: 10px 18px; font-size: 16px; max-width: min(760px, 80%);
+    text-align: center; display: none; line-height: 1.35; }
+  .caption b { color: #7ee0b5; font-weight: 600; }
+  .tip { position: absolute; pointer-events: none; z-index: 4; background: rgba(22,30,36,.92); color: #e9eef1; border-radius: 6px;
+    padding: 5px 8px; font-size: 12px; display: none; white-space: nowrap; font-family: var(--font-num); }
+  .msg { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; color: var(--muted); padding: 20px; text-align: center; }
+  .panel { width: 360px; flex: none; overflow-y: auto; background: #f6f7f8; border-left: 1px solid var(--line); padding: 14px 16px; font-size: 14px; }
+  .panel h2 { font: 600 13px var(--font-label); text-transform: uppercase; letter-spacing: .07em; color: var(--muted); margin: 14px 0 6px; }
+  .panel h2:first-child { margin-top: 0; }
+  .kpis { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  .kpi { background: #fff; border: 1px solid var(--line); border-radius: 8px; padding: 7px 9px; }
+  .kpi b { display: block; font: 600 18px var(--font-num); }
+  .kpi span { font-size: 11px; color: var(--muted); }
+  .job { background: #fff; border: 1px solid var(--line); border-left: 5px solid var(--c, #888); border-radius: 8px; padding: 8px 10px; margin-bottom: 6px; cursor: pointer; }
+  .job[aria-pressed="true"] { outline: 2px solid var(--c); }
+  .job .top { display: flex; justify-content: space-between; align-items: baseline; gap: 6px; }
+  .job .name { font-weight: 600; }
+  .job .ph { font: 500 11px var(--font-num); padding: 2px 6px; border-radius: 10px; background: #eef1f3; }
+  .job .meta { font-size: 12px; color: var(--muted); margin-top: 2px; font-family: var(--font-num); }
+  .job .bar { height: 5px; background: #eef1f3; border-radius: 3px; margin-top: 6px; overflow: hidden; }
+  .job .bar i { display: block; height: 100%; background: var(--c); }
+  .ctl { display: flex; flex-wrap: wrap; gap: 4px; margin: 6px 0; }
+  .ctl button, .ctl select { font: inherit; font-size: 12px; padding: 5px 9px; border-radius: 6px; border: 1px solid var(--line); background: #fff; cursor: pointer; }
+  .ctl select { flex: 1; min-width: 0; }
+  .halls { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; }
+  .halls button { font: 500 11px var(--font-num); padding: 6px 2px; border: 1px solid var(--line); border-radius: 6px; background: #fff; cursor: pointer;
+    border-top: 4px solid var(--c, #ccc); }
+  .halls button[aria-pressed="true"] { outline: 2px solid var(--ink); }
+  table.t { width: 100%; border-collapse: collapse; font-size: 13px; }
+  table.t td { padding: 3px 2px; border-bottom: 1px solid var(--line); }
+  table.t td:last-child { text-align: right; font-family: var(--font-num); }
+  .gpus { display: grid; grid-template-columns: repeat(12, 1fr); gap: 2px; margin: 6px 0; }
+  .gpus i { height: 14px; border-radius: 2px; }
+  .spark { width: 100%; height: 60px; display: block; background: #fff; border: 1px solid var(--line); border-radius: 8px; }
+  .note { color: var(--muted); font-size: 11.5px; line-height: 1.4; }
+  .est { color: var(--discharge, #b5651d); }
+  a.lnk { color: var(--accent); }
+  @media (max-width: 860px) {
+    .hall { flex-direction: column; overflow-y: auto; }
+    .stage { flex: none; height: 64vh; height: 64svh; }
+    .panel { width: auto; border-left: 0; border-top: 1px solid var(--line); overflow: visible; }
+    .layers { width: 170px; padding: 8px; } .legend { display: none; } .brand p { display: none; }
+    .layers h2:first-child { cursor: pointer; margin: 0; }
+    .layers h2:first-child::after { content: " ▾"; }
+    .layers:not(.open) > :not(h2:first-child) { display: none; }
+    .layers:not(.open) { width: auto; }
+    .brand { max-width: 190px; padding: 8px 10px; } .brand h1 { font-size: 16px; }
+    .toolbar { bottom: 6px; } .toolbar button { padding: 6px 7px; font-size: 12px; }
+  }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<div class="hall">
+  <div class="stage" id="stage">
+    <div class="card brand">
+      <h1 id="title">AI hall, live</h1>
+      <p id="subtitle">48 GB300 NVL72 racks with the live load on them: what each rack runs, the power it draws, where its heat goes and the traffic it sends.</p>
+      <div class="hallpick" id="hallpick"></div>
+    </div>
+    <div class="card layers" id="layers">
+      <h2>Layers</h2>
+      <label>Jobs <input type="checkbox" data-layer="jobs" checked><span class="sw"></span></label>
+      <label>Power <input type="checkbox" data-layer="power" checked><span class="sw"></span></label>
+      <label>Coolant <input type="checkbox" data-layer="coolant" checked><span class="sw"></span></label>
+      <label>Network <input type="checkbox" data-layer="network" checked><span class="sw"></span></label>
+      <label>Air and heat <input type="checkbox" data-layer="air"><span class="sw"></span></label>
+      <label>Building <input type="checkbox" data-layer="building" checked><span class="sw"></span></label>
+      <div class="colour">
+        <h2>Colour racks by</h2>
+        <select id="colourby">
+          <option value="jobs">Job and phase</option>
+          <option value="power">Power, % of rack max</option>
+          <option value="coolant">Coolant return, °C</option>
+          <option value="network">Scale-out traffic</option>
+        </select>
+      </div>
+    </div>
+    <div class="card legend" id="legend"></div>
+    <div class="card caption" id="caption"></div>
+    <div class="card toolbar" id="toolbar">
+      <button data-view="overview">Hall</button>
+      <button data-view="row">Row</button>
+      <button data-view="overhead">Overhead</button>
+      <button data-view="plant">CDUs</button>
+      <button id="explode" title="Open the selected rack">Open rack</button>
+      <button id="tour" title="A guided tour of about 80 seconds">Tour</button>
+    </div>
+    <div class="tip" id="tip"></div>
+    <div class="msg" id="msg">Loading the hall…</div>
+  </div>
+  <aside class="panel" id="panel"></aside>
+</div>
+<script type="module" src="views/hall3d.js"></script>
+</body>
+</html>
