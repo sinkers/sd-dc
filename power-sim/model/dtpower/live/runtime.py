@@ -632,8 +632,11 @@ class Runner:
     def _loop(self) -> None:
         wall = time.monotonic()
         sim0 = self.site.t
+        speed = self.site.p["speed"]
         while not self.stop_flag.is_set():
-            target = sim0 + (time.monotonic() - wall) * self.site.p["speed"]
+            if self.site.p["speed"] != speed:   # re-anchor, or a slower speed leaves the target behind sim time
+                wall, sim0, speed = time.monotonic(), self.site.t, self.site.p["speed"]
+            target = sim0 + (time.monotonic() - wall) * speed
             n = 0
             while self.site.t < target and n < 200:
                 a = time.perf_counter()

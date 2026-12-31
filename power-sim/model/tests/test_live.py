@@ -275,3 +275,20 @@ def test_a_chat_pool_draws_less_at_night_than_in_the_afternoon():
     (night, tn), (day, td) = pool_kw(3), pool_kw(14)
     assert tn < 25 < 80 < td
     assert night < 0.8 * day
+
+
+def test_runner_keeps_stepping_after_speed_drops():
+    """Lowering the speed must not leave the pacing target behind sim time (the sim used to freeze)."""
+    import time
+    from dtpower.live.runtime import Runner
+    s = LiveSite()
+    r = Runner(s).start()
+    try:
+        time.sleep(1.0)
+        s.p["speed"] = 0.5
+        t0 = s.t
+        time.sleep(1.0)
+        assert s.t > t0 + 0.2
+    finally:
+        r.stop_flag.set()
+        r.thread.join(timeout=5)
