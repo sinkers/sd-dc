@@ -80,3 +80,42 @@ def test_every_constant_has_a_basis(site):
     h = hall_view(site, "H1")
     assert set(h["basis"]) == {"power", "heat", "coolant", "network"}
     assert all("estimate" in v or "live simulation" in v for v in h["basis"].values())
+
+
+def test_rack_figures_come_from_the_site(site):
+    sp = hall_view(site, "H1")["spec"]
+    assert sp["name"] == "GB300 NVL72" and sp["gpus"] == 72 and sp["max_kw"] == 142.0
+    assert sp["scaleout_tbps"] == pytest.approx(57.6) and sp["nvlink_tbps"] == 130
+    assert sp["busways_per_rack"] == 4 and sp["busway_rating_a"] == 800
+    assert len(sp["elevation"]["compute_u"]) == 18 and len(sp["elevation"]["switch_u"]) == 9
+    assert sp["gpus_per_tray"] == 4 and sp["cpus_per_tray"] == 2
+
+
+def _other_site(tmp_path):
+    """The same site with a different rack: other maximum, line rates, name and no elevation."""
+    import json
+    from dtpower.live import graph as graphmod
+    g = json.loads(graphmod.DATA.read_text())
+    for r in g["racks"]:
+        r["max_kw"], r["idle_kw"] = 200.0, 60.0
+    g["profile"]["rack"] = {"name": "Test rack", "gpus": 72, "nvlink_tbps": 50, "scaleout_gbps_per_gpu": 400,
+                            "source": "test"}
+    p = tmp_path / "other.json"
+    p.write_text(json.dumps(g))
+    return LiveSite(graph=graphmod.SiteGraph(p))
+
+
+def test_a_different_rack_changes_every_figure_the_page_shows(tmp_path):
+    s = _other_site(tmp_path)
+    run(s, 2)
+    h = hall_view(s, "H1")
+    sp = h["spec"]
+    assert sp["name"] == "Test rack" and sp["max_kw"] == 200.0
+    assert sp["scaleout_tbps"] == pytest.approx(28.8) and sp["nvlink_tbps"] == 50
+    # no elevation in the profile: a plain one from the rack model's counts, every U used once
+    e = sp["elevation"]
+    us = e["shelf_u"] + e["compute_u"] + e["switch_u"]
+    assert len(e["compute_u"]) == 18 and len(e["switch_u"]) == 9 and len(us) == len(set(us))
+    for r in h["racks"]:
+        assert r["nvlink_tbps"] <= 50 + 1e-9 and r["scaleout_gbps"] <= 400 * 72 + 1e-9
+    assert "test" in h["basis"]["network"]

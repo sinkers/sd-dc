@@ -21,12 +21,21 @@ const CAPTURE = qs.get('capture') === '1';
 const VT = { t: 0, timers: [] };
 const after = (sec, fn) => { const x = { at: VT.t + sec, fn }; VT.timers.push(x); return x; };
 
-// ── rack internals (NVL72 front, top to bottom; U positions are an estimate after the MGX NVL72 front view) ──────
+// ── rack internals: the rack front (U positions of shelves, compute and switch trays) comes from the hall view's
+// `spec.elevation`, which is the site profile's rack block or a plain layout from the rack model ──────────────────
 const U = 0.04445, PLINTH = 0.1;
-const SHELF_U = [42, 41, 40, 39, 9, 8, 7, 6];
-const COMPUTE_U = [37, 36, 35, 34, 33, 32, 31, 30, 29, 28, 18, 17, 16, 15, 14, 13, 12, 11];
-const SWITCH_U = [27, 26, 25, 24, 23, 22, 21, 20, 19];
-const BUS_LETTERS = ['A', 'B', 'C', 'D'];
+let SHELF_U = [], COMPUTE_U = [], SWITCH_U = [];
+function busLetters() {
+  const L = S.frame?.hall?.racks?.[0]?.busway_letters?.filter(Boolean) || [];
+  return L.length > 1 ? `, ${L[0]} to ${L[L.length - 1]}` : '';
+}
+function useSpec(spec) {
+  const e = spec?.elevation || {};
+  SHELF_U = e.shelf_u || []; COMPUTE_U = e.compute_u || []; SWITCH_U = e.switch_u || [];
+}
+const spec = () => S.frame?.hall?.spec || {};
+const WORDS = ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight'];
+const count = (n) => WORDS[n] ?? fix(n);
 
 const WL_COL = ['#36b37e', '#4c9aff', '#ff8b00', '#b07cf0', '#e8c547', '#ff5c8a'];
 const PHASE_LVL = { compute: 1, comm: 0.8, optimizer: 0.65, serving: 0.9, init: 0.5, ckpt: 0.55, draining: 0.45,
@@ -300,7 +309,7 @@ function buildSupport() {
   S.support = sup;
 }
 
-// power: four busways per row, from the west wall over the row, a tap-off and drop to each rack
+// power: the row's busways (as many as feed its racks), from the west wall over the row, a tap-off and drop to each rack
 function buildPower() {
   const g = layer('power');
   const live = S.frame?.hall;
@@ -318,8 +327,11 @@ function buildPower() {
     const xs = rs.map((r) => r.box[0]), x1 = Math.max(...xs) + rs[0].box[3] + 0.3;
     const y0 = rs[0].box[1], d = rs[0].box[4];
     const nodes = rs[0].live?.busways || [];
-    BUS_LETTERS.forEach((L, k) => {
-      const yy = y0 + d * (0.2 + 0.2 * k);
+    const letters = rs[0].live?.busway_letters || [];
+    const nb = nodes.length;
+    nodes.forEach((node, k) => {
+      const L = letters[k] || String.fromCharCode(65 + k);
+      const yy = y0 + d * (k + 1) / (nb + 1);
       const zz = 2.55 + (k % 2) * 0.16;
       const a = P(westX, yy, zz), b = P(x1, yy, zz);
       const len = a.distanceTo(b);
@@ -331,7 +343,7 @@ function buildPower() {
       band.position.copy(bar.position); band.position.y -= 0.03;
       const riser = new THREE.Mesh(new THREE.BoxGeometry(0.15, zz, 0.12), MAT.busway);
       riser.position.copy(P(westX, yy, zz / 2));
-      bar.userData = { kind: 'busway', id: nodes[k], letter: L, row };
+      bar.userData = { kind: 'busway', id: node, letter: L, row };
       g.add(bar, glow, band, riser);
       S.pick.push(bar);
       const taps = [];
@@ -341,7 +353,7 @@ function buildPower() {
         const top = 2.25;
         const cord = new THREE.Mesh(cordGeo, new THREE.MeshBasicMaterial({ color: '#888', toneMapped: false }));
         const h = zz - 0.2 - top;
-        cord.scale.y = h; cord.position.copy(P(r.box[0] + r.box[3] / 2 + (k - 1.5) * 0.08, yy, top + h / 2));
+        cord.scale.y = h; cord.position.copy(P(r.box[0] + r.box[3] / 2 + (k - (nb - 1) / 2) * 0.08, yy, top + h / 2));
         g.add(tp, cord);
         taps.push({ rack: r.id, cord });
       }
@@ -553,7 +565,7 @@ function rackColour(l) {
   switch (S.colourBy) {
     case 'power': return ramp(l.load_pct / 100);
     case 'coolant': return coolCol(l.return_c);
-    case 'network': return ramp(l.scaleout_gbps / 57600);
+    case 'network': return ramp(l.scaleout_gbps / (1000 * spec().scaleout_tbps || 1));
     default: {
       const base = wlColour(l.workload).clone();
       const lvl = PHASE_LVL[l.phase] ?? 0.3;
@@ -583,7 +595,7 @@ function update(f) {
     const shelfCol = S.layers.power ? new THREE.Color('#ffffff').lerp(ramp(l.load_pct / 100), 0.45) : new THREE.Color('#e3e6e8');
     for (let k = 0; k < SHELF_U.length; k++) sh.setColorAt(i * SHELF_U.length + k, focused ? shelfCol : dim);
     const ledC = focused ? c.clone().multiplyScalar(1.6) : dim;
-    const nv = l.nvlink_tbps / 130;
+    const nv = l.nvlink_tbps / (spec().nvlink_tbps || 1);
     for (let k = 0; k < nL; k++) {
       led.setColorAt(i * nL + k, k < nC ? ledC : (S.layers.network && nv > 0.01 && focused
         ? new THREE.Color('#5ff2ff').multiplyScalar(0.4 + 1.4 * nv) : new THREE.Color('#33404a')));
@@ -603,7 +615,7 @@ function update(f) {
     const pct = b.load_pct ?? 0;
     v.band.material.color.copy(ramp(pct / 100)).multiplyScalar(1.3);
     v.glow.material.color.copy(ramp(pct / 100)).multiplyScalar(1.2);
-    v.speed = 0.15 + (b.a / (b.rating_a || 800)) * 3.0;
+    v.speed = 0.15 + (b.rating_a ? b.a / b.rating_a : 0) * 3.0;
     v.data = b;
     for (const t of v.taps) {
       const rl = live.get(t.rack);
@@ -630,7 +642,7 @@ function update(f) {
   const byRow = {};
   for (const r of h.racks) byRow[r.row] = (byRow[r.row] || 0) + r.scaleout_gbps;
   for (const p of S.pulses) {
-    const rowMax = (S.rows.get(p.row)?.length || 8) * 57600;
+    const rowMax = (S.rows.get(p.row)?.length || 8) * 1000 * (spec().scaleout_tbps || 1);
     p.n = Math.round(p.max * clamp((byRow[p.row] || 0) / rowMax, 0, 1));
     if ((byRow[p.row] || 0) > 0 && p.n < 2) p.n = 2;
   }
@@ -645,11 +657,11 @@ function update(f) {
   for (const a of S.aisles || []) {
     const ids = new Set(a.rows.flat().map((r) => r.id));
     const air = h.racks.filter((r) => ids.has(r.id)).reduce((s, r) => s + r.air_kw, 0);
-    const max = ids.size * 142 * 0.15;
+    const max = ids.size * spec().max_kw * (1 - spec().liquid_share);
     a.mesh.material.color.copy(ramp(air / max));
     a.mesh.material.opacity = 0.1 + 0.22 * clamp(air / max, 0, 1);
   }
-  if (S.air) S.air.speed = 0.4 + 1.6 * clamp(h.totals.air_kw / (h.racks.length * 142 * 0.15 + h.totals.support_kw), 0, 1);
+  if (S.air) S.air.speed = 0.4 + 1.6 * clamp(h.totals.air_kw / (h.racks.length * spec().max_kw * (1 - spec().liquid_share) + h.totals.support_kw), 0, 1);
   S.hist.push([f.summary.t, h.totals.dc_kw, h.totals.liquid_kw, h.totals.scaleout_tbps,
     h.cdus.length ? h.cdus.reduce((s, c) => s + c.return_c, 0) / h.cdus.length : null]);
   if (S.hist.length > 900) S.hist.shift();
@@ -690,8 +702,9 @@ function openRack(id) {
       pcb.position.y = -th * 0.22;
       t.add(pcb);
       const gpus = [];
-      // GB300 compute tray: 2 Grace CPUs and 4 Blackwell Ultra GPUs, each under a cold plate (layout illustrative)
-      for (let gI = 0; gI < 4; gI++) {
+      // a compute tray: its GPUs and CPUs (counts from the hall spec), each under a cold plate (layout illustrative)
+      const nG = spec().gpus_per_tray || 0, nCpu = spec().cpus_per_tray || 0, cols = 2, gRows = Math.ceil(nG / cols);
+      for (let gI = 0; gI < nG; gI++) {
         const pkg = new THREE.Group();
         const die = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.006, 0.1), MAT.chip);
         const plate = new THREE.Mesh(new THREE.BoxGeometry(0.085, 0.012, 0.085), MAT.copper);
@@ -699,13 +712,13 @@ function openRack(id) {
         const glow = new THREE.Mesh(new THREE.PlaneGeometry(0.11, 0.11), new THREE.MeshBasicMaterial({ color: '#36b37e', toneMapped: false, transparent: true, opacity: 0.9 }));
         glow.rotation.x = -Math.PI / 2; glow.position.y = 0.0035;
         pkg.add(glow, die, plate);
-        pkg.position.set((gI % 2 ? 0.12 : -0.12), -th * 0.22 + 0.006, sgn * (0.06 + (gI < 2 ? 0.0 : 0.16)) - sgn * 0.05);
+        pkg.position.set((gI % 2 ? 0.12 : -0.12), -th * 0.22 + 0.006, sgn * (0.06 + Math.floor(gI / cols) * 0.32 / Math.max(gRows, 2)) - sgn * 0.05);
         t.add(pkg);
         gpus.push(glow);
       }
-      for (let c = 0; c < 2; c++) {
+      for (let c = 0; c < nCpu; c++) {
         const cpu = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.014, 0.07), MAT.copper);
-        cpu.position.set(c ? 0.12 : -0.12, -th * 0.22 + 0.01, -sgn * 0.24);
+        cpu.position.set(nCpu === 1 ? 0 : -0.12 + 0.24 * c / (nCpu - 1), -th * 0.22 + 0.01, -sgn * 0.24);
         t.add(cpu);
       }
       const hoseS = new THREE.Mesh(new THREE.CylinderGeometry(0.006, 0.006, depth - 0.2, 6), new THREE.MeshStandardMaterial({ color: '#3d7bd9' }));
@@ -758,15 +771,16 @@ function updateOpened() {
   const gpus = d.gpus || [];
   for (const t of S.opened.trays) {
     if (t.userData.kind === 'compute') {
+      const mine = gpus.filter((x) => x.tray === t.userData.idx + 1);
       t.userData.gpus.forEach((gl, k) => {
-        const gp = gpus.find((x) => x.tray === t.userData.idx + 1 && x.index % 4 === k);
+        const gp = mine[k];
         gl.material.color.copy(gp?.state === 'failed' ? new THREE.Color('#d6402f') : ramp((gp?.load_pct ?? 0) / 100)).multiplyScalar(1.3);
       });
       const l = S.opened.rack.live;
       if (l) t.userData.hoseR.material.color.copy(coolCol(l.return_c));
     } else if (t.userData.nv) {
       const l = S.opened.rack.live;
-      t.userData.nv.material.opacity = 0.15 + 0.7 * clamp((l?.nvlink_tbps || 0) / 130, 0, 1);
+      t.userData.nv.material.opacity = 0.15 + 0.7 * clamp((l?.nvlink_tbps || 0) / (spec().nvlink_tbps || 1), 0, 1);
     }
   }
 }
@@ -914,7 +928,7 @@ function renderPanel() {
         <tr><td>Scale-out <span class="est">est.</span></td><td>${fix(l.scaleout_gbps / 1000, 1)} Tb/s</td></tr>
         ${d ? `<tr><td>Rack busbar</td><td>${fix(d.busbar_v, 1)} V · ${fix(d.busbar_a)} A</td></tr>` : ''}
       </table>
-      ${gp.length ? `<div class="note">72 GPUs, % of 1.4 kW board power</div><div class="gpus">${gp.map((g) => `<i title="${esc(g.id)} ${fix(g.load_pct)} %" style="background:${g.state === 'failed' ? '#d6402f' : `#${ramp(g.load_pct / 100).getHexString()}`}"></i>`).join('')}</div>` : ''}
+      ${gp.length ? `<div class="note">${fix(gp.length)} GPUs, % of ${fix(spec().gpu_board_kw, 1)} kW board power</div><div class="gpus">${gp.map((g) => `<i title="${esc(g.id)} ${fix(g.load_pct)} %" style="background:${g.state === 'failed' ? '#d6402f' : `#${ramp(g.load_pct / 100).getHexString()}`}"></i>`).join('')}</div>` : ''}
       <div class="ctl"><button id="b-open">${S.opened ? 'Close rack' : 'Open rack'}</button><button id="b-failhere">Fail a GPU here</button><button id="b-clear">Back to hall</button></div>`;
   } else if (sel) {
     const pick = sel.type === 'busway' ? h.busways.find((x) => x.id === sel.id) : sel.type === 'cdu' ? h.cdus.find((x) => x.id === sel.id)
@@ -943,7 +957,7 @@ function renderPanel() {
       <div class="job" data-wl="${esc(w.id)}" aria-pressed="${S.focusWl === w.id}" style="--c:#${wlColour(w.id).getHexString()}">
         <div class="top"><span class="name">${esc(w.label || w.id)}</span><span class="ph">${esc(w.phase || w.state)}</span></div>
         <div class="meta">${esc(w.id)} · ${esc(w.type)} · halls ${(w.pods || []).map(hallOfPod).join(', ')} · ${fix(w.racks)} racks · ${fix(w.gpus)} GPUs · ${kw(w.dc_kw)}${w.iteration ? ` · iteration ${fix(w.iteration)}` : ''}</div>
-        <div class="bar"><i style="width:${clamp(100 * w.dc_kw / (w.racks * 142), 0, 100)}%"></i></div>
+        <div class="bar"><i style="width:${clamp(100 * w.dc_kw / (w.racks * (spec().max_kw || 1)), 0, 100)}%"></i></div>
         <div class="ctl">${w.type === 'training'
           ? `<button data-c="start">Start</button><button data-c="checkpoint">Checkpoint</button><button data-c="fail">Fail a GPU</button><button data-c="stop">Stop</button>`
           : w.type === 'inference' ? `<button data-c="serve-on">Serve</button><button data-c="surge">Surge +50 %</button><button data-c="serve-off">Drain</button>` : ''}</div>
@@ -985,9 +999,9 @@ function renderLegend() {
   let body = '';
   if (k === 'jobs') {
     body = `<div>Racks: job colour, brighter = busier phase</div><div class="keys">${(S.summary?.workloads || []).map((w) => `<span><i style="background:#${wlColour(w.id).getHexString()}"></i>${esc(w.id)}</span>`).join('')}<span><i style="background:#d6402f"></i>failed</span></div>`;
-  } else if (k === 'power') body = `<div>Racks: % of rack maximum (142 kW)</div><div class="ramp" style="background:${rampCss}"></div><div class="row"><span>0</span><span>55</span><span>100</span></div>`;
+  } else if (k === 'power') body = `<div>Racks: % of rack maximum (${fix(spec().max_kw, 0)} kW)</div><div class="ramp" style="background:${rampCss}"></div><div class="row"><span>0</span><span>55</span><span>100</span></div>`;
   else if (k === 'coolant') body = `<div>Racks: coolant return, °C (estimate)</div><div class="ramp" style="background:${rampCss}"></div><div class="row"><span>${COOL_MIN}</span><span>${(COOL_MIN + COOL_MAX) / 2}</span><span>${COOL_MAX}</span></div>`;
-  else body = `<div>Racks: scale-out traffic, % of 57.6 Tb/s</div><div class="ramp" style="background:${rampCss}"></div><div class="row"><span>0</span><span>55</span><span>100</span></div>`;
+  else body = `<div>Racks: scale-out traffic, % of ${fix(spec().scaleout_tbps, 1)} Tb/s</div><div class="ramp" style="background:${rampCss}"></div><div class="row"><span>0</span><span>55</span><span>100</span></div>`;
   el.innerHTML = `${body}<div class="note" style="color:#9fb0b9;margin-top:6px">Busways: % of rating · Pipes: °C · Cyan: NVLink and network traffic</div>`;
 }
 
@@ -1027,6 +1041,8 @@ async function switchHall(h) {
   const [hall, summary] = await Promise.all([fetch(`${API}/hall/${h}`).then((r) => r.json()), fetch(`${API}/summary`).then((r) => r.json())]);
   S.frame = { hall, summary };
   S.summary = S.frame.summary;
+  useSpec(hall.spec);
+  $('#subtitle').textContent = `${hall.racks.length} ${hall.spec?.name || 'GPU'} racks with the live load on them: what each rack runs, the power it draws, where its heat goes and the traffic it sends.`;
   build();
   renderHallPick();
   setView('overview', false);
@@ -1057,11 +1073,11 @@ function tourSteps() {
   const first = () => S.racks[Math.floor(S.racks.length / 2) - 4] || S.racks[0];
   return [
     { view: 'overview', layers: { jobs: true, power: false, coolant: false, network: false, air: false }, colour: 'jobs', dur: 7,
-      text: () => `<b>Hall ${S.hall}</b>: ${S.racks.length} GB300 NVL72 racks, ${fix(S.racks.length * 72)} GPUs, drawing ${kw(h().totals.dc_kw)} right now.` },
+      text: () => `<b>Hall ${S.hall}</b>: ${S.racks.length} ${esc(spec().name)} racks, ${fix(S.racks.length * spec().gpus)} GPUs, drawing ${kw(h().totals.dc_kw)} right now.` },
     { view: 'row', colour: 'jobs', dur: 8,
       text: () => `Each rack shows the <b>job</b> it runs. ${esc(h().workloads?.[0]?.id || '')} is in its <b>${esc(h().racks[0]?.phase || '')}</b> phase: the trays light by how busy it is.` },
     { view: 'overhead', layers: { power: true }, colour: 'power', dur: 9,
-      text: () => `<b>Power</b>: four busways per row, A to D, each from its own UPS line-up. Arrows move with the current; colour is % of the 800 A rating.` },
+      text: () => `<b>Power</b>: ${count(spec().busways_per_rack)} busways per row${busLetters()}, each from its own UPS line-up. Arrows move with the current; colour is % of the ${fix(spec().busway_rating_a, 0)} A rating.` },
     { view: 'plant', layers: { coolant: true }, colour: 'coolant', dur: 9,
       text: () => `<b>Coolant</b>: the CDUs send ${fix(h().cdus?.[0]?.supply_c, 0)} °C coolant to the racks. It comes back at ${fix(h().cdus?.[0]?.return_c, 1)} °C, carrying ${kw(h().totals.liquid_kw)} of heat (estimate).` },
     { view: 'overview', layers: { network: true }, colour: 'network', dur: 9,
@@ -1071,7 +1087,7 @@ function tourSteps() {
     { rack: true, colour: 'jobs', dur: 9,
       text: () => `Into one rack: <b>${esc(first().id)}</b>. Eighteen compute trays, nine NVLink switch trays, eight power shelves.` },
     { rack: true, open: true, dur: 10,
-      text: () => `Opened: each compute tray's four GPUs coloured by their live load, under their cold plates.` },
+      text: () => `Opened: each compute tray's ${count(spec().gpus_per_tray)} GPUs coloured by their live load, under their cold plates.` },
     { view: 'overview', close: true, layers: { jobs: true, power: true, coolant: true, network: true, air: false }, colour: 'jobs', dur: 6,
       text: () => `Every number comes from the live simulation; coolant, heat and traffic are labelled estimates.` },
   ];

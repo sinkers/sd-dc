@@ -22,9 +22,7 @@ CP_KJ_KGK = 3.95             # PG25 propylene glycol, about 25 °C (published pr
 RHO_KG_L = 1.02              # PG25 density (published property tables, rounded)
 SUPPLY_C = 30.0              # estimate: CDU secondary supply temperature
 DESIGN_DT_K = 10.0           # estimate: secondary rise at a rack's maximum heat
-# network (published line rates; utilisation by phase is an estimate)
-NVLINK_TBPS = 130.0          # GB300 NVL72: 130 TB/s NVLink bandwidth per rack (NVIDIA, published)
-SCALEOUT_GBPS_PER_GPU = 800  # GB300: one 800 Gb/s ConnectX-8 SuperNIC per GPU (NVIDIA, published)
+# network: line rates come from the site profile's rack block (`profile.rack`); utilisation by phase is an estimate
 PHASE_NET = {                # estimate: (NVLink share, scale-out share) of line rate in each phase
     "compute": (0.45, 0.05), "comm": (0.20, 0.85), "optimizer": (0.10, 0.10), "init": (0.05, 0.30),
     "ckpt": (0.05, 0.60), "serving": (0.30, 0.04), "idle": (0.0, 0.002), "halted": (0.0, 0.002),
@@ -35,9 +33,43 @@ BASIS = {
     "heat": f"estimate: rack AC kW is heat; {LIQUID_SHARE:.0%} to liquid, the rest to air",
     "coolant": (f"estimate: PG25, supply {SUPPLY_C:g} °C, flow per rack fixed for its maximum liquid heat at "
                 f"{DESIGN_DT_K:g} K rise; CDUs take rows in order (no pipe data in the site model)"),
-    "network": (f"NVLink {NVLINK_TBPS:g} TB/s per rack and {SCALEOUT_GBPS_PER_GPU} Gb/s scale-out per GPU "
-                "(published line rates); utilisation by workload phase is an estimate"),
 }
+
+
+def _even_elevation(shelves: int, trays: int, switches: int, top_u: int = 42) -> dict:
+    """A plain rack front when the site gives no elevation: shelves top and bottom, compute trays either side of
+    the switch trays, packed from the top (illustrative)."""
+    u = top_u
+    out = {"shelf_u": [], "compute_u": [], "switch_u": []}
+    for key, n in (("shelf_u", shelves - shelves // 2), ("compute_u", trays - trays // 2), ("switch_u", switches),
+                   ("compute_u", trays // 2), ("shelf_u", shelves // 2)):
+        out[key] += list(range(u, u - n, -1))
+        u -= n
+    return out
+
+
+def rack_spec(g, idx: list[int]) -> dict:
+    """What the hall view needs to know about the racks in it: from the site profile's `rack` block where the site
+    gives it, otherwise from the rack model and the graph. Line rates without a source in the profile are zero."""
+    p = g.profile.get("rack", {})
+    r0 = g.racks[idx[0]]
+    gpus = int(p.get("gpus", rackmod.GPUS))
+    rate = float(p.get("scaleout_gbps_per_gpu", 0.0))
+    return {
+        "name": p.get("name", "GPU rack"),
+        "gpus": gpus,
+        "gpus_per_tray": int(p.get("gpus_per_tray", rackmod.GPUS // rackmod.TRAYS)),
+        "cpus_per_tray": int(p.get("cpus_per_tray", rackmod.CPUS // rackmod.TRAYS)),
+        "liquid_share": LIQUID_SHARE,
+        "gpu_board_kw": round(sum(rackmod.PARTS["gpu"][1:]), 3),
+        "max_kw": max(g.racks[i]["max_kw"] for i in idx),
+        "nvlink_tbps": float(p.get("nvlink_tbps", 0.0)),
+        "scaleout_gbps_per_gpu": rate,
+        "scaleout_tbps": round(rate * gpus / 1000, 3),
+        "busways_per_rack": len(r0.get("feeds", [])),
+        "elevation": p.get("elevation") or _even_elevation(r0.get("shelves", 8), rackmod.TRAYS, rackmod.SWITCH_TRAYS),
+        "source": p.get("source", "rack model defaults; no rack block in the site profile"),
+    }
 
 
 def _flow_kg_s(max_kw: float) -> float:
@@ -66,6 +98,7 @@ def hall_view(s, hall: str) -> dict:
         if not idx:
             raise KeyError(hall)
         block = g.racks[idx[0]]["block"]
+        spec = rack_spec(g, idx)
         racks, rows = [], {}
         for i in idx:
             r = g.racks[i]
@@ -81,9 +114,10 @@ def hall_view(s, hall: str) -> dict:
                 "load_pct": round(100 * s.rack_dc[i] / r["max_kw"], 1),
                 "liquid_kw": round(liq, 2), "air_kw": round(heat - liq, 2),
                 "flow_lpm": round(m / RHO_KG_L * 60, 1), "supply_c": SUPPLY_C, "return_c": round(ret, 2),
-                "nvlink_tbps": round(NVLINK_TBPS * nv, 2),
-                "scaleout_gbps": round(SCALEOUT_GBPS_PER_GPU * rackmod.GPUS * so, 1),
+                "nvlink_tbps": round(spec["nvlink_tbps"] * nv, 2),
+                "scaleout_gbps": round(spec["scaleout_gbps_per_gpu"] * spec["gpus"] * so, 1),
                 "busways": [f["node"] for f in r.get("feeds", [])],
+                "busway_letters": [f.get("busway", "") for f in r.get("feeds", [])],
             })
             rows.setdefault(r["row"], []).append(racks[-1])
         # CDUs: in id order, an equal number per pair of rows (estimate: the model has no pipe data)
@@ -120,9 +154,11 @@ def hall_view(s, hall: str) -> dict:
             w = work.setdefault(x["workload"], {"id": x["workload"], "type": x["type"], "racks": 0, "gpus": 0,
                                                 "dc_kw": 0.0, "phase": x["phase"]})
             w["racks"] += 1
-            w["gpus"] += rackmod.GPUS
+            w["gpus"] += spec["gpus"]
             w["dc_kw"] = round(w["dc_kw"] + x["dc_kw"], 1)
         tot_liq = sum(x["liquid_kw"] for x in racks)
+        ratings = [b["rating_a"] for b in busways if b["rating_a"]]
+        spec["busway_rating_a"] = max(ratings) if ratings else None
         return {
             "hall": hall, "block": block, "t": round(s.t, 2), "racks": racks, "cdus": cdu_out, "fan_walls": fans,
             "busways": busways, "workloads": list(work.values()),
@@ -131,5 +167,8 @@ def hall_view(s, hall: str) -> dict:
                        "air_kw": round(air, 1), "support_kw": round(support, 1),
                        "nvlink_tbps": round(sum(x["nvlink_tbps"] for x in racks), 1),
                        "scaleout_tbps": round(sum(x["scaleout_gbps"] for x in racks) / 1000, 2)},
-            "basis": BASIS,
+            "spec": spec,
+            "basis": {**BASIS, "network": (f"NVLink {spec['nvlink_tbps']:g} TB/s per rack and "
+                                           f"{spec['scaleout_gbps_per_gpu']:g} Gb/s scale-out per GPU (site profile: "
+                                           f"{spec['source']}); utilisation by workload phase is an estimate")},
         }

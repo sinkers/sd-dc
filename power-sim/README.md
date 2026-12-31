@@ -361,10 +361,13 @@ layers; `?tour=1` starts it on load.
 `live/hall.py` derives coolant, heat and traffic from the simulated rack power,
 with every constant labelled: 85 % of rack heat to liquid, PG25 at 30 °C
 supply and a 10 K rise at maximum heat (fixed flow per rack), CDUs assigned to
-pairs of rows in order (the site model has no pipe data), NVLink 130 TB/s per
-rack and 800 Gb/s scale-out per GPU (published line rates) loaded by phase
-(estimate). Positions all come from `model3d`, so another site's hall draws
-the same way.
+pairs of rows in order (the site model has no pipe data), and NVLink and
+scale-out line rates loaded by phase (estimate). What the page shows about the
+racks comes from the hall view's `spec`, built from the site profile's `rack`
+block: name, GPUs, line rates (for RD110, NVIDIA's published 130 TB/s NVLink
+per rack and 800 Gb/s per GPU) and the rack front's U positions; rack maximum
+and busways come from the site graph. Positions all come from `model3d`, so
+another site's hall, or another rack, draws the same way.
 
 `?capture=1` stops the clock: a recorder calls `hallCapture.frame(dt)` and
 `hallCapture.poll()` to render the tour frame by frame at any speed, for a
