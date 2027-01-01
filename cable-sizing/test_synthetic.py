@@ -69,6 +69,17 @@ check("reactance resolves", as3008_2025.reactance_ohm_km(240)[0] > 0)
 check("a.c. resistance resolves", as3008_2025.resistance_ohm_km(240, 90)[0] > 0)
 check("short-circuit limit resolves", as3008_2025.sc_limit_temp_c("V-90", 400) == 140.0)
 
+print("\n5. A passing size still reports when the catalogue omits OD, weight or bend radius")
+import service                                       # noqa: E402
+try:
+    out = service.size({"voltage_v": 415, "rating_kind": "kw", "rating_value": 180, "route_length_m": 45})
+    text = out.get("summary_text") or ""
+    check("service.size returns a passing result", out["passed"])
+    check("the summary says 'not published' for missing catalogue figures",
+          "not published" in text or ("kg/m" in text and " mm (installation)" in text), text[-200:])
+except TypeError as e:   # formatting None: the summary crashed
+    check("service.size returns a summary without crashing", False, f"TypeError: {e}")
+
 print("\n" + "=" * 60)
 if fails:
     print(f"{len(fails)} of the synthetic smoke checks FAILED:")

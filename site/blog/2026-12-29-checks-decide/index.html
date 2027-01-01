@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Let the agent design, and let the checks decide</title>
+<meta name="description" content="Why every tool in SD-DC returns a pass, a fail or a refusal with a reason, and what that looks like for a pipe, a cable and a site layout.">
+<link rel="canonical" href="https://sinkers.github.io/sd-dc/blog/2026-12-29-checks-decide/">
+<link rel="alternate" type="application/rss+xml" title="SD-DC blog" href="https://sinkers.github.io/sd-dc/blog/feed.xml">
+<meta property="og:site_name" content="SD-DC">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://sinkers.github.io/sd-dc/blog/2026-12-29-checks-decide/">
+<meta property="og:title" content="Let the agent design, and let the checks decide">
+<meta property="og:description" content="Why every tool in SD-DC returns a pass, a fail or a refusal with a reason, and what that looks like for a pipe, a cable and a site layout.">
+<meta property="og:image" content="https://sinkers.github.io/sd-dc/blog/2026-12-29-checks-decide/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Let the agent design, and let the checks decide">
+<meta name="twitter:description" content="Why every tool in SD-DC returns a pass, a fail or a refusal with a reason, and what that looks like for a pipe, a cable and a site layout.">
+<meta name="twitter:image" content="https://sinkers.github.io/sd-dc/blog/2026-12-29-checks-decide/og.png">
+<meta property="article:published_time" content="2026-12-29">
+<meta property="article:tag" content="agents">
+<meta property="article:tag" content="mcp">
+<meta property="article:tag" content="data-centre-design">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "BlogPosting", "headline": "Let the agent design, and let the checks decide", "description": "Why every tool in SD-DC returns a pass, a fail or a refusal with a reason, and what that looks like for a pipe, a cable and a site layout.", "datePublished": "2026-12-29", "image": "https://sinkers.github.io/sd-dc/blog/2026-12-29-checks-decide/og.png", "url": "https://sinkers.github.io/sd-dc/blog/2026-12-29-checks-decide/", "mainEntityOfPage": "https://sinkers.github.io/sd-dc/blog/2026-12-29-checks-decide/", "keywords": ["agents", "mcp", "data-centre-design"], "author": {"@type": "Person", "name": "Andrew Sinclair"}, "publisher": {"@type": "Organization", "name": "SD-DC", "url": "https://sinkers.github.io/sd-dc/"}}</script>
+<style>
+:root{--bg:#f6f7f9;--surface:#fff;--ink:#14181f;--muted:#5b6573;--line:#dde1e7;--accent:#1f6fd1;--code:#eef1f5;
+--shadow:0 1px 2px rgba(20,24,31,.06),0 4px 16px rgba(20,24,31,.05)}
+@media (prefers-color-scheme:dark){:root{--bg:#0e1116;--surface:#161b22;--ink:#e6e9ee;--muted:#9aa4b2;--line:#2a313c;
+--accent:#5b9df0;--code:#1d232c;--shadow:0 1px 2px rgba(0,0,0,.4)}}
+*{box-sizing:border-box}html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.65 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif}
+a{color:var(--accent);text-decoration-thickness:1px;text-underline-offset:2px}
+code,pre{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:.86em}
+code{background:var(--code);padding:.1em .35em;border-radius:4px;overflow-wrap:anywhere}
+pre{background:var(--code);padding:14px 16px;border-radius:8px;overflow-x:auto;line-height:1.5}pre code{background:none;padding:0;overflow-wrap:normal}
+header.top{border-bottom:1px solid var(--line);background:var(--surface)}
+header.top .wrap{display:flex;align-items:center;gap:20px;height:56px}
+.wrap{max-width:760px;margin:0 auto;padding:0 16px}
+.brand{font-weight:700;letter-spacing:.02em;color:var(--ink);text-decoration:none}
+nav{margin-left:auto;display:flex;gap:18px}nav a{color:var(--muted);text-decoration:none;font-size:15px}nav a:hover{color:var(--ink)}
+main{padding:28px 0 48px}h1{font-size:2rem;line-height:1.2;margin:.2em 0 .3em}h2,h3{line-height:1.3;margin-top:1.8em}
+.meta{color:var(--muted);font-size:15px}.tags span{display:inline-block;background:var(--code);border-radius:999px;padding:0 10px;margin-right:6px;font-size:13px}
+img{max-width:100%;height:auto;border:1px solid var(--line);border-radius:8px;background:#fff}
+p>em:only-child{display:block;color:var(--muted);font-size:15px;margin-top:-.6em}
+.post-list{list-style:none;padding:0;margin:0}.post-list li{display:flex;gap:16px;padding:18px 0;border-bottom:1px solid var(--line)}
+.post-list img{width:168px;aspect-ratio:1200/630;object-fit:cover;flex:none}.post-list h2{margin:0 0 4px;font-size:1.2rem}
+.post-list p{margin:4px 0 0}@media (max-width:560px){.post-list li{flex-direction:column}.post-list img{width:100%}}
+footer{border-top:1px solid var(--line);color:var(--muted);font-size:14px;padding:18px 0 32px}
+</style>
+</head>
+<body>
+<header class="top"><div class="wrap"><a class="brand" href="https://sinkers.github.io/sd-dc/">SD-DC</a>
+<nav aria-label="Site"><a href="https://sinkers.github.io/sd-dc/blog/">Blog</a><a href="https://sinkers.github.io/sd-dc/blog/feed.xml">RSS</a><a href="https://github.com/sinkers/sd-dc">GitHub</a></nav></div></header>
+<main><div class="wrap">
+<article><p class="meta"><a href="https://sinkers.github.io/sd-dc/blog/">Blog</a> · <time datetime="2026-12-29">29 December 2026</time> · Andrew Sinclair</p>
+<h1>Let the agent design, and let the checks decide</h1>
+<p class="meta tags"><span>agents</span><span>mcp</span><span>data-centre-design</span></p>
+<p>Ask a language model which cable a 400 kW feeder needs and you will get a fluent answer. It will name a size,
+mention derating, perhaps quote a table. Some of the time it will be wrong, and nothing in the answer tells you
+which time. In most software that is an annoyance. In a data centre it is a cable that runs hot, a pipe that can't
+be installed, or a hall that is short of cooling on the hottest hour of the year.</p>
+<p>SD-DC is an open set of data centre design tools built around one rule: <strong>the agent proposes, a deterministic
+check decides.</strong> The agent chooses which tool to call, in what order, and explains the result to a person. It
+doesn't do the engineering arithmetic. Each tool answers one question, and the answer passes or fails against
+something that isn't a language model: a standard, a geometry rule, an energy balance.</p>
+<p>Here is what that looks like in three tools in the repository. Everything below runs on synthetic examples that
+ship with the code.</p>
+<h3>A pipe that can't be built says why</h3>
+<p><img alt="Four DN150 chilled-water pipes routed from two chillers to two CDUs, shown in plan, two elevations and an
+isometric. 4/4 routed." src="../../img/pipe_demo.png" /></p>
+<p><em>The piping tool's review sheet for an invented plant room: four DN150 pipes from two chillers to two CDUs, supply
+blue and return red, elbows to scale. Anything that broke a rule would be drawn red.</em></p>
+<p>The piping tool routes orthogonal pipes from nozzle to nozzle around obstacles, with straights long enough for
+real elbows. A route that succeeds comes back as corner points, straights and elbows, lengths, a bill of materials,
+the validator's verdict, a hash of the request, and a connection ready to write into the shared site model.</p>
+<p>The interesting case is the route that can't be built. The tool doesn't draw something close and hope. It
+refuses, and says why:</p>
+<pre><code class="language-json">{&quot;status&quot;: &quot;failed&quot;, &quot;reason&quot;: &quot;blocked_nozzle&quot;,
+ &quot;nozzle&quot;: &quot;CH2.in&quot;, &quot;obstacle&quot;: &quot;R-1/run2&quot;,
+ &quot;suggest&quot;: [&quot;move R-1/run2 at least 218 mm further from CH2.in&quot;,
+             &quot;use DN40, which needs 147 mm&quot;]}
+</code></pre>
+<p>An agent can act on "move it 218 mm" or "drop to DN40". It can't act on a plausible drawing with a clash buried in
+it. There are five refusal reasons, from a blocked nozzle to no path within the length budget, and two of the
+router's test scenarios exist to be refused. A correct refusal is a passing test.</p>
+<h3>A cable size is right or wrong against the standard</h3>
+<p>The cable-sizing tool picks the smallest conductor, with parallel runs, neutral and earth, that passes current
+capacity, voltage drop, short circuit and earth fault loop impedance to AS/NZS 3008.1.1 and AS/NZS 3000, with every
+factor shown. It is verified against the standard's own worked examples.</p>
+<p>Two details matter for agents. First, the browser tool, the REST API and the MCP server all call the same service
+layer, so a person and an agent can't get different answers to the same question. Second, if an agent asks for a
+size under a standard whose rating table isn't loaded, it gets a tool error naming the table it needs, not a
+number that looks right.</p>
+<p>The service engine's test file is 158 checks that run in under a second. That makes it a reward signal as much as
+a test suite: an agent changing the design can run it after every step.</p>
+<h3>A layout either passes every rule or it doesn't</h3>
+<p><img alt="Yard plant placed around a data hall on the synthetic 50 MW example, with the worst pair of each clearance rule
+dimensioned." src="../../img/placement_search.png" /></p>
+<p><em>site-placement on the synthetic 50 MW example: the best passing layout found by the search.</em></p>
+<p>Site placement puts the yard plant (transformers, power skids, generators, chillers) around a building and tests
+the layout against a rule list: boundary, overlaps, clearances, crane lifts, tray routes. On the 50 MW example that
+is 124 pieces of plant, 172 links generated from an ontology of what connects to what, and 14 rules.</p>
+<p>The search tried 796 layouts. 525 passed every rule. Of those, the best needs 85.1 tonnes of conductor, against
+274.7 tonnes for the same plant in plain rows. The costs in the example are at invented rates and only rank layouts
+against each other, but the ranking is the point: once every candidate has a verdict, "cheapest layout that passes"
+is a search, not an argument.</p>
+<h3>Why build it this way</h3>
+<p>Data centre design suits agents for a plain reason: almost every answer is checkable. A cable passes the standard
+or it doesn't. A pipe route closes or it doesn't. A layout meets the clearances or it doesn't. That turns the work
+into a loop an agent can run: propose, check, read the reason, change the design, check again.</p>
+<p>The repository has about 950 tests and checks today, about 620 of which run without the licensed standards tables.
+<code>./run-tests.sh</code> runs them all.</p>
+<h3>What isn't there yet</h3>
+<p>Two tools speak MCP (cable sizing with five tools, piping with six). Most of the rest are command-line tools that
+take their own JSON rather than the shared site model. There is no orchestrator that takes a brief and returns a
+design package, no layout engine for a whole hall, and no costing beyond site placement's ranking. Every result is
+a draft for an engineer to check, and the audit trail exists so a person can disagree with it.</p>
+<h3>Try it</h3>
+<pre><code>git clone https://github.com/sinkers/sd-dc
+cd sd-dc
+./run-tests.sh
+claude mcp add cable-sizing -- python3 cable-sizing/mcp_server.py
+claude mcp add piping -- python3 piping/mcp_server.py
+python3 site-placement/placement.py evaluate site-placement/example/project.json --plot
+</code></pre>
+<p>The code is on GitHub at <a href="https://github.com/sinkers/sd-dc">sinkers/sd-dc</a> under the MIT licence. Next week:
+what an AI training run does to a data centre's grid connection, and which layer smooths it.</p>
+</article>
+</div></main>
+<footer><div class="wrap">SD-DC · code under the <a href="https://github.com/sinkers/sd-dc/blob/main/LICENSE">MIT licence</a> ·
+<a href="https://sinkers.github.io/sd-dc/blog/">all posts</a> · <a href="https://sinkers.github.io/sd-dc/blog/feed.xml">RSS feed</a></div></footer>
+</body>
+</html>
