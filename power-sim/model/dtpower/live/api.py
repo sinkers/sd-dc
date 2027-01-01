@@ -6,10 +6,11 @@
     GET  /api/live/racks               per AI rack [id, DC kW, AC kW, % of max, lowest feed V, state]
     GET  /api/live/rack/<id>           inside one rack: feeds, shelves, busbar, trays, 72 GPUs
     GET  /api/live/rollup/<level>      totals by site | block | hall | row | group
+    GET  /api/live/hall/<id>           one hall, every layer: jobs, power, coolant and heat, network (hall.py)
     GET  /api/live/model3d             the 3D model (tools/build_site_3d.py); model3d/site.glb|step|FCStd files
     GET  /api/live/history             the last 10 minutes at 10 Hz
     GET  /api/live/stream?...          server-sent events: the views above, pushed at ?hz= (default 4),
-                                       chosen by ?assets=1&sheet=..., ?racks=1, ?rack=<id>, ?rollup=<level>
+                                       chosen by ?assets=1&sheet=..., ?racks=1, ?rack=<id>, ?rollup=<level>, ?hall=<id>
     POST /api/live/command             {"cmd": start|stop|checkpoint|fail|sag|freq_event|trip_tx|restore_tx|scenario, ...}
                                        scenario: {"name": "mixed"} replaces every workload (scenarios.py)
     POST /api/live/configure           {"gpu_smoothing": true, "speed": 2, ...}
@@ -31,6 +32,7 @@ import time
 from urllib.parse import parse_qs
 
 from . import rack as rackmod
+from .hall import hall_view
 from .runtime import DEFAULTS, LiveSite, Runner
 
 _lock = threading.Lock()
@@ -137,6 +139,8 @@ def frame(q: dict) -> dict:
         out["rack"] = s.rack(q["rack"])
     if q.get("rollup"):
         out["rollup"] = s.rollup(q["rollup"])
+    if q.get("hall"):
+        out["hall"] = hall_view(s, q["hall"])
     return out
 
 
@@ -162,6 +166,8 @@ def get(h, path: str, query: str) -> None:
         if sub.startswith("component/"):
             from urllib.parse import unquote
             return h._json(s.component(unquote(sub.split("/", 1)[1])))
+        if sub.startswith("hall/"):
+            return h._json(hall_view(s, sub.split("/", 1)[1]))
         if sub.startswith("rollup/"):
             return h._json(s.rollup(sub.split("/", 1)[1]))
         if sub == "model3d":

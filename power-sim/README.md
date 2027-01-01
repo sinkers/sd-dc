@@ -329,7 +329,7 @@ How it works (`model/dtpower/live/`):
   inside a rack (GPU, CPU, NVLink switch, the rest), on a 50 V DC busbar.
 - `runtime.py`: steps at 50 ms (about 15 ms of compute) using the same
   PowerShelf and UPS components as the other simulations.
-- `api.py`: `GET /api/live/{topology,summary,assets,racks,rack/<id>,rollup/<level>,history}`,
+- `api.py`: `GET /api/live/{topology,summary,assets,racks,rack/<id>,rollup/<level>,hall/<id>,history}`,
   `POST /api/live/{command,configure,reset}`, and `GET /api/live/stream`
   (server-sent events, the views chosen by query string).
 
@@ -337,6 +337,41 @@ The SLD sheets come from IndustroML's `--svg` output, copied in by
 `tools/build_live_drawings.py`. Every number is modelled, not measured: the
 stream is shaped so a site's real telemetry could replace the model asset by
 asset.
+
+### One hall in 3D, with the load on it
+
+`hall.html?hall=H1` draws one hall at rack and tray level and puts the live
+load on it, one layer per question:
+
+| Layer | Shows | Comes from |
+|---|---|---|
+| Jobs | Each rack coloured by the workload it runs, brighter in a busier phase (compute, comm, optimizer, serving) | The live simulation |
+| Power | Four busways per row (A to D), arrows moving with the current, colour by % of rating; tap-off drops by rack load; power shelves by load | The live simulation |
+| Coolant | CDU supply and return headers to each pair of rows, a drop to every rack, coloured by temperature; CDU panels by load | `live/hall.py`: estimate |
+| Network | Fibre trays from each row to the network racks, pulses by scale-out traffic; switch trays glow with NVLink traffic | `live/hall.py`: estimate |
+| Air and heat | Fan walls turning with the heat they remove, contained hot aisles tinted by their heat, air flow | `live/hall.py`: estimate |
+
+Click a rack for its job, power, coolant, traffic and 72 GPUs; **Open rack**
+slides its trays out and shows each compute tray's four GPUs coloured by load.
+The side panel lists what runs where on the site, with the job and serving
+controls, and switches hall. **Tour** is a guided walk of about 80 seconds through the
+layers; `?tour=1` starts it on load.
+
+`GET /api/live/hall/<id>` (or `stream?hall=<id>`) returns the layers.
+`live/hall.py` derives coolant, heat and traffic from the simulated rack power,
+with every constant labelled: 85 % of rack heat to liquid, PG25 at 30 °C
+supply and a 10 K rise at maximum heat (fixed flow per rack), CDUs assigned to
+pairs of rows in order (the site model has no pipe data), and NVLink and
+scale-out line rates loaded by phase (estimate). What the page shows about the
+racks comes from the hall view's `spec`, built from the site profile's `rack`
+block: name, GPUs, line rates (for RD110, NVIDIA's published 130 TB/s NVLink
+per rack and 800 Gb/s per GPU) and the rack front's U positions; rack maximum
+and busways come from the site graph. Positions all come from `model3d`, so
+another site's hall, or another rack, draws the same way.
+
+`?capture=1` stops the clock: a recorder calls `hallCapture.frame(dt)` and
+`hallCapture.poll()` to render the tour frame by frame at any speed, for a
+video.
 
 ## Scenario timeline and report
 

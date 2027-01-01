@@ -239,9 +239,63 @@ def build(model_path, racks_path):
             "plant": "plant kW from the feeding breaker rating",
         },
         "nodes": nodes, "racks": racks, "support": support,
-        "profile": {"view": {"title": "40 MW site, live", "subtitle": "Four RD110 blocks, 192 GB300 NVL72 racks, every pod training or serving"}},
+        "profile": {"view": {"title": "40 MW site, live", "subtitle": "Four RD110 blocks, 192 GB300 NVL72 racks, every pod training or serving"},
+                    "rack": RACK_PROFILE},
     }
 
+
+# what the hall view shows about each rack (line rates published; elevation an estimate)
+RACK_PROFILE = {
+    "name": "GB300 NVL72",
+    "gpus": 72,
+    "nvlink_tbps": 130,
+    "scaleout_gbps_per_gpu": 800,
+    "source": "NVIDIA published: 130 TB/s NVLink per NVL72 rack, one 800 Gb/s ConnectX-8 SuperNIC per GPU",
+    "elevation": {
+        "shelf_u": [
+            42,
+            41,
+            40,
+            39,
+            9,
+            8,
+            7,
+            6
+        ],
+        "compute_u": [
+            37,
+            36,
+            35,
+            34,
+            33,
+            32,
+            31,
+            30,
+            29,
+            28,
+            18,
+            17,
+            16,
+            15,
+            14,
+            13,
+            12,
+            11
+        ],
+        "switch_u": [
+            27,
+            26,
+            25,
+            24,
+            23,
+            22,
+            21,
+            20,
+            19
+        ],
+        "note": "estimate, after the MGX NVL72 front view"
+    }
+}
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
