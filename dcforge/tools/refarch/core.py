@@ -106,6 +106,62 @@ class RefArchError(ValueError):
     pass
 
 
+class NoCompliantItem(RefArchError):
+    """The catalogue in use has no item that meets the request. Raised instead of widening the search: a
+    single-vendor or otherwise filtered catalogue says what it lacks (PLAN.md section 0.1a)."""
+
+
+def subset_catalogue(catalogue, vendors=None, categories=None):
+    """A copy of the catalogue holding only these vendors (case-insensitive) and/or category prefixes: the build
+    input for a single-vendor tool. What was left out is recorded in catalogue["subset"]["excluded"], so a later
+    lookup can say an item exists but this build doesn't include it."""
+    vs = {v.lower() for v in vendors} if vendors else None
+    cs = tuple(categories) if categories else None
+    out = dict(catalogue)
+    excluded = {}
+    for key in ("equipment", "seed"):
+        keep = {}
+        for eid, e in (catalogue.get(key) or {}).items():
+            vendor_ok = vs is None or str(e.get("vendor") or "").lower() in vs
+            cat_ok = cs is None or str(e.get("category") or "").startswith(cs)
+            if vendor_ok and cat_ok:
+                keep[eid] = e
+            else:
+                excluded[eid] = {"vendor": e.get("vendor"), "category": e.get("category"),
+                                 "why": "vendor" if not vendor_ok else "category"}
+        out[key] = keep
+    out["subset"] = {"vendors": sorted(vendors) if vendors else None, "categories": list(cs) if cs else None,
+                     "excluded": excluded}
+    return out
+
+
+def select_items(catalogue, category, vendor=None, test=None, need=None):
+    """Items in this catalogue whose category starts with `category`, from `vendor` if given, passing `test` if
+    given. Never empty: raises NoCompliantItem saying how far the search got (`need` describes `test`)."""
+    pool = {**(catalogue.get("seed") or {}), **(catalogue.get("equipment") or {})}
+    in_cat = [e for e in pool.values() if str(e.get("category") or "").startswith(category)]
+    by_vendor = [e for e in in_cat if vendor is None or str(e.get("vendor") or "").lower() == vendor.lower()]
+    ok = [e for e in by_vendor if test is None or test(e)]
+    if ok:
+        return sorted(ok, key=lambda e: e["id"])
+    sub = catalogue.get("subset") or {}
+    scope = (f" (this build holds only {', '.join(sub['vendors'])})" if sub.get("vendors") else "")
+    elsewhere = [eid for eid, x in (sub.get("excluded") or {}).items()
+                 if str(x.get("category") or "").startswith(category)
+                 and (vendor is None or str(x.get("vendor") or "").lower() == vendor.lower())]
+    if not in_cat:
+        msg = f"no {category} item in this catalogue{scope}"
+    elif not by_vendor:
+        others = sorted({str(e.get("vendor")) for e in in_cat})
+        msg = f"no {category} item from {vendor} in this catalogue{scope}; it has {category} from {', '.join(others)}"
+    else:
+        msg = (f"no {category} item{' from ' + vendor if vendor else ''} meets {need or 'the requirement'} in this "
+               f"catalogue{scope}; {len(by_vendor)} checked")
+    if elsewhere:
+        msg += f"; left out of this build: {', '.join(sorted(elsewhere)[:5])}"
+    raise NoCompliantItem(msg + ". The search was not widened.")
+
+
 # ---------------------------------------------------------------- helpers
 
 def _merge(base, over):
@@ -608,6 +664,7 @@ class Gen:
             self.override_log.append(rec)
         self.node_eq = req.get("node") or self.arch["node"]["default_equipment"]
         if self.node_eq not in self.eq:
+            self.e(self.node_eq)   # says so if a subset left it out
             raise RefArchError(f"no equipment {self.node_eq!r}")
         self.su_def = su_definition(self.arch)
         if req.get("sus"):
@@ -631,6 +688,10 @@ class Gen:
     # ---- equipment helpers
     def e(self, eid):
         if eid not in self.eq:
+            gone = ((self.cat.get("subset") or {}).get("excluded") or {}).get(eid)
+            if gone:
+                raise NoCompliantItem(f"{eid!r} ({gone['vendor']}, {gone['category']}) is not in this build's "
+                                      f"catalogue (subset by {gone['why']}). The search was not widened.")
             raise RefArchError(f"equipment {eid!r} not in the catalogue")
         return self.eq[eid]
 

@@ -317,10 +317,13 @@ class SizingResult:
         ]
         if self.max_loop_length_m is not None:
             lines.append(f"  Max loop length   {self.max_loop_length_m:.0f} m")
+        # OD, weight and bend radius come from the cable catalogue, which may not publish them
         lines += [
-            f"  Cable OD          {self.od_mm:g} mm",
-            f"  Weight            {self.weight_kg_per_m:.2f} kg/m per core",
-            f"  Bend radius       {self.bend_radius_mm:g} mm (installation)",
+            f"  Cable OD          {self.od_mm:g} mm" if self.od_mm is not None else "  Cable OD          not published",
+            f"  Weight            {self.weight_kg_per_m:.2f} kg/m per core" if self.weight_kg_per_m is not None
+            else "  Weight            not published",
+            f"  Bend radius       {self.bend_radius_mm:g} mm (installation)" if self.bend_radius_mm is not None
+            else "  Bend radius       not published",
             "  Checks:",
         ]
         for c in self.checks:

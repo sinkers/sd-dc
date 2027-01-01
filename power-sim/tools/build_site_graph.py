@@ -20,6 +20,9 @@ What it writes, for the live runtime (dtpower.live):
 - an impedance for every feeding cable and busway. RD110 publishes cable sizes for
   none of the LV circuits, so these are estimates from the breaker rating (parallel
   240 mm2 Cu cables at about 400 A each) and a typical run length, labelled as such.
+  11 kV cables are sized for the transformer at either end (3c 95 mm2 up to 200 A,
+  else parallel 3c 300 mm2 at about 400 A each); an 11 kV board's own breakers
+  connect to it by busbar.
 """
 
 from __future__ import annotations
@@ -40,6 +43,9 @@ PLANT = {"cdu", "chiller", "crah", "pump", "load"}
 # Cable estimates. Cu XLPE at 90 C, ohm/km: (R, X).
 CU_240 = (0.0977, 0.080)
 CU_95_11KV = (0.247, 0.110)
+CU_300_11KV = (0.0769, 0.095)   # 3c 300 mm2 Cu 11 kV: IEC 60228 0.0601 ohm/km x 1.28 for 90 C; X estimate
+MV_A_PER_300 = 400.0             # amps per 3c 300 mm2 11 kV cable in a parallel set (estimate)
+MV_RUN_M = {"intake_secondary": 30, "feeder": 200}   # intake transformer beside the MV room; feeders to blocks
 BUSWAY_800A_PER_M = (0.000080, 0.000030)    # ohm/m per phase, typical 800 A Cu busway (estimate)
 RACK_TAPOFF = (1.47, 0.090)                  # 16 mm2 Cu, ohm/km, tap-off to a rack feed (estimate)
 RUN_M = {"tx_secondary": 15, "ups": 20, "busway_feed": 25, "plant": 40, "default": 20}
@@ -73,8 +79,21 @@ def cable_estimate(child, parent, v):
     if v > 50000:
         return [0.0, 0.0], "110 kV line entry: not modelled"
     if v > 1000:
-        km = 0.2
-        return [CU_95_11KV[0] * km, CU_95_11KV[1] * km], "3c 95 mm2 Cu 11 kV, 200 m (model)"
+        # A board's own breakers (incomers, ties, feeders) connect to it by busbar, not cable.
+        if kind == "switchboard" or parent["kind"] == "switchboard":
+            return [0.0, 0.0], "internal to the board"
+        # Size the cable for what it carries: the transformer at either end, else the breaker rating.
+        tx = parent if parent["kind"] == "transformer" else child if kind == "transformer" else None
+        kva = rating(tx).get("power_kva") if tx else None
+        amps = kva * 1000 / (math.sqrt(3) * v) if kva else (rating(parent).get("rating_a") or 630.0)
+        run = MV_RUN_M["intake_secondary"] if parent["kind"] == "transformer" else MV_RUN_M["feeder"]
+        km = run / 1000
+        if amps <= 200:
+            return ([CU_95_11KV[0] * km, CU_95_11KV[1] * km],
+                    f"estimate: 1 x 3c 95 mm2 Cu 11 kV for {amps:.0f} A, {run} m")
+        n = math.ceil(amps / MV_A_PER_300)
+        return ([CU_300_11KV[0] * km / n, CU_300_11KV[1] * km / n],
+                f"estimate: {n} x 300 mm2 Cu 3-core 11 kV cables in parallel for {amps:.0f} A, {run} m")
     if parent["kind"] in BREAKERS:
         amps = rating(parent).get("rating_a") or rating(parent).get("trip_a") or 400.0
         if kind == "switchboard" and parent["attributes"].get("designation", "").startswith(("TX", "MECH TX", "GEN", "MECH GEN")):
