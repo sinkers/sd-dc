@@ -13,7 +13,23 @@ COOLING = {"air", "dlc", "hybrid", "immersion", "passive"}
 KINDS = {"port", "usb", "video", "serial", "power_inlet", "psu", "fan", "fan_zone", "drive_bay", "pcie_slot",
          "ocp_slot", "module_bay", "button", "led", "display", "label", "liquid_connector", "handle", "ear",
          "latch", "vent", "cable_exit", "ground_stud", "other", "io_zone", "psu_zone", "drive_zone", "zone"}
-REQUIRED = ["schema", "id", "category", "vendor", "model", "ru", "confidence", "sources"]
+REQUIRED = ["schema", "id", "category", "vendor", "model", "confidence", "sources"]
+RACK_MOUNTED = ("it.",)          # these take `ru`; plant (power.*, cooling.*) may leave it out
+PHASE_MODES = {"3-phase", "1-phase", "dc"}
+# Electrical port ratings under cable sizing's names (voltage_v, kva, ...); NetBox's maximum_draw_w still accepted.
+PORT_NUMBERS = ("voltage_v", "kva", "kw", "current_a", "maximum_draw_w", "allocated_draw_w")
+
+
+def load_categories(models_root):
+    """The fixed category list from the data checkout that holds `models_root` (<data>/catalogue/models):
+    <data>/schema/<VERSION>/categories.yaml. None when that file doesn't exist (an older dcforge-data)."""
+    data = Path(models_root).resolve().parents[1]
+    try:
+        version = (data / "schema" / "VERSION").read_text().split()[0]
+        doc = yaml.safe_load((data / "schema" / version / "categories.yaml").read_text())
+    except (OSError, IndexError):
+        return None
+    return set(doc["categories"]), tuple(doc.get("rack_mounted_prefixes") or RACK_MOUNTED)
 
 
 def val(x):
@@ -79,13 +95,20 @@ def walk_conf(node, path, errors):
             walk_conf(v, f"{path}[{i}]", errors)
 
 
-def validate(doc, path=""):
+def validate(doc, path="", categories=None):
+    """categories: (allowed set, rack-mounted prefixes) from load_categories, or None to skip the list check."""
     errors, warns = [], []
     if not isinstance(doc, dict):
         return [f"{path}: not a mapping"], []
     for k in REQUIRED:
         if k not in doc:
             errors.append(f"missing {k}")
+    cat = val(doc.get("category")) or ""
+    allowed, rack = categories if categories else (None, RACK_MOUNTED)
+    if allowed is not None and cat not in allowed:
+        errors.append(f"category '{cat}' is not in schema categories.yaml")
+    if cat.startswith(rack) and "ru" not in doc:
+        errors.append("missing ru (rack-mounted category)")
     if doc.get("confidence") not in CONF:
         errors.append(f"confidence '{doc.get('confidence')}' not in enum")
     if doc.get("platform") and doc["platform"] not in PLATFORMS:
@@ -138,6 +161,12 @@ def validate(doc, path=""):
             names.add(n)
             if p.get("feature") and p["feature"] not in feat_ids:
                 errors.append(f"{lst}.{n}: feature {p['feature']} not found")
+            if lst == "power_ports":
+                for k in PORT_NUMBERS:
+                    if k in p and val(p[k]) is not None and not isinstance(val(p[k]), (int, float)):
+                        errors.append(f"power_ports.{n}: {k} must be a number, got {val(p[k])!r}")
+                if p.get("phase_mode") is not None and val(p["phase_mode"]) not in PHASE_MODES:
+                    errors.append(f"power_ports.{n}: phase_mode '{val(p['phase_mode'])}' not in {sorted(PHASE_MODES)}")
     return errors, warns
 
 

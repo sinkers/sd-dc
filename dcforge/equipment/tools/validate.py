@@ -4,20 +4,23 @@ exit 1 on errors. Default: the models of the dcforge-data checkout ($DCFORGE_DAT
 import sys
 from pathlib import Path
 
-from schema import load, validate, lod_reached
+from schema import load, load_categories, validate, lod_reached
 
 if len(sys.argv) > 1:
     root = Path(sys.argv[1])
 else:
     import _data
     root = _data.models()
+categories = load_categories(root)
+if categories is None:
+    print("note: no schema/<version>/categories.yaml in this data checkout; category list not checked")
 bad = 0
 for p in sorted(root.rglob("*.yaml")):
     if p.name.startswith("_"):
         continue
     try:
         d = load(p)
-        e, w = validate(d, str(p))
+        e, w = validate(d, str(p), categories)
     except Exception as ex:  # YAML error
         e, w, d = [f"parse: {ex}"], [], {}
     bad += bool(e)
